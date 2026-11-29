@@ -6,3 +6,6 @@ dist
 
 .vercel
 dist-painel-at
+
+# cache do Python (kits da SCON testados fora do navegador)
+__pycache__/
