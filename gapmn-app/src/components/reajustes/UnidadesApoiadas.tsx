@@ -7,6 +7,7 @@ import { removerUnidade, salvarUnidade } from "../../lib/apostilamento/unidadesB
 // blocos de antes (Ordenador, ACI, unidade de apoio, texto fixo do "I – CONTRATANTE") e o que os aditivos usam (sigla e
 // outras grafias, nome por extenso, UG, artigo, CEFA). Qualquer usuário edita; cada cadastro mostra quem mexeu por último.
 // Substituição temporária (férias): basta editar e salvar; os documentos já gerados não mudam.
+// O mesmo cadastro abre pelo "⚙ Configurar" do Gerar Contrato (pacote de 27/11/2026): salvou em uma aba, vale nas três.
 
 type Props = {
   unidades: UnidadeApoiada[]; tabela: boolean; nomeUsuario: string; aoMudar: () => void;
@@ -74,7 +75,7 @@ export default function UnidadesApoiadas({ unidades, tabela, nomeUsuario, aoMuda
                 return (
                   <li key={u.sigla} className="flex flex-wrap items-center gap-2 py-2">
                     <div className="min-w-0 flex-1">
-                      <b className="text-slate-800">{u.sigla}</b>{u.grafias.length ? <span className="text-slate-500"> ({u.grafias.join(", ")})</span> : null} <span className="text-slate-600">— {u.nome || "sem nome por extenso"}{u.ug ? ` · UG ${u.ug}` : ""}{u.cefa ? " · CEFA" : ""}</span>
+                      <b className="text-slate-800">{u.sigla}</b>{u.grafias.length ? <span className="text-slate-500"> ({u.grafias.join(", ")})</span> : null} <span className="text-slate-600">— {u.nome || "sem nome por extenso"}{u.ug ? ` · UG ${u.ug}` : ""}{u.sufixo_numero_contrato ? ` · nº …/${u.sufixo_numero_contrato}/…` : ""}{u.cefa ? " · CEFA" : ""}</span>
                       {u.padrao && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] text-slate-600">padrão</span>}
                       {u.rascunho && <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] text-amber-800">rascunho</span>}
                       <div className="text-slate-500">Ordenador: {u.ordenador.nome ? [u.ordenador.posto, u.ordenador.nome].filter(Boolean).join(" ") : "—"} · ACI: {u.aci.nome ? [u.aci.posto, u.aci.nome].filter(Boolean).join(" ") : "—"}{u.atualizado_em ? ` · atualizado em ${new Date(u.atualizado_em).toLocaleDateString("pt-BR")}${u.atualizado_nome ? ` por ${u.atualizado_nome}` : ""}` : ""}</div>
@@ -114,6 +115,7 @@ function Formulario({ edicao, unidades, ocupado, onChange, onSalvar, onCancelar 
           <div className="sm:col-span-2"><Campo rotulo="Outras siglas/grafias (separe por vírgula)" valor={u.grafias.join(", ")} onChange={(v) => set("grafias", v.split(",").map((x) => x.trim().toUpperCase()).filter((x, i, l) => x || i === l.length - 1))} placeholder="DACTA IV, CINDACTAIV" /></div>
           <div className="sm:col-span-2"><Campo rotulo="Nome por extenso (cabeçalho dos documentos)" valor={u.nome ?? ""} onChange={(v) => set("nome", v)} placeholder="Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo" /></div>
           <Campo rotulo="Código da UG" valor={u.ug ?? ""} onChange={(v) => set("ug", v.replace(/\D/g, ""))} dica="Declaração orçamentária e item 2 da Ficha" />
+          <Campo rotulo="Sufixo do nº do contrato" valor={u.sufixo_numero_contrato ?? ""} onChange={(v) => set("sufixo_numero_contrato", v.toUpperCase().replace(/\s+/g, ""))} placeholder="GAPMN-DACTAIV" dica="Gerar Contrato: 013/<sufixo>/2026" />
           <label className="block"><span className="mb-0.5 block text-[11px] font-medium text-slate-600">Artigo</span>
             <select className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm" value={u.artigo} onChange={(e) => set("artigo", e.target.value as "do" | "da")}><option value="do">do ({`do ${u.sigla || "GAP-MN"}`})</option><option value="da">da ({`da ${u.sigla || "BAMN"}`})</option></select></label>
           <div className="sm:col-span-2">

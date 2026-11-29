@@ -4,7 +4,7 @@ import { supabase } from "../supabase";
 import { CONFIG_VAZIA, type ConfigApostilamento } from "./tipos";
 import { normalizarUnidade, siglaLimpa, unidadeDaConfig, type UnidadeApoiada } from "./unidades";
 
-const COLUNAS = "sigla, grafias, nome, ug, artigo, cefa, autoridade_superior, padrao, rascunho, ordenador, aci, ug_apoio, cidade, texto_fixo, dias_alerta, atualizado_em, atualizado_nome";
+const COLUNAS = "sigla, grafias, nome, ug, artigo, cefa, autoridade_superior, padrao, rascunho, ordenador, aci, ug_apoio, cidade, texto_fixo, dias_alerta, sufixo_numero_contrato, atualizado_em, atualizado_nome";
 
 async function configAntiga(): Promise<ConfigApostilamento | null> {
   const { data } = await supabase.from("apostilamento_config").select("ordenador, aci, cidade, ug_apoio, textos_fixos_om, dias_alerta").eq("id", "padrao").maybeSingle();
@@ -35,6 +35,7 @@ export async function salvarUnidade(u: UnidadeApoiada, quem: string, siglaAntes?
     artigo: u.artigo, cefa: u.cefa, autoridade_superior: u.autoridade_superior?.trim() || null, padrao: u.padrao, rascunho: false,
     ordenador: { ...u.ordenador, om_sigla: sigla }, aci: u.aci, ug_apoio: { ...u.ug_apoio, sigla: u.ug_apoio.sigla || sigla }, cidade: u.cidade || "Manaus",
     texto_fixo: u.texto_fixo?.trim() || null, dias_alerta: u.padrao ? u.dias_alerta : null,
+    sufixo_numero_contrato: u.sufixo_numero_contrato?.trim().toUpperCase() || null,
     atualizado_em: new Date().toISOString(), atualizado_por: s.session?.user.id ?? null, atualizado_nome: quem || null,
   };
   const { error } = await supabase.from("apostilamento_unidades").upsert(linha, { onConflict: "sigla" });

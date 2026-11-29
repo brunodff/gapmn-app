@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "contrato.json - Gerar Contrato (gapmn.app)",
+  "description": "Entrada do gerar_contrato.py. A IA devolve tudo MENOS numero, pag_tr (se o formulário já tiver), pag_desmembrado e unidade, que o site preenche a partir do formulário e do cadastro de unidades apoiadas. Texto: **negrito** e [[pendente]] (amarelo).",
+  "type": "object",
+  "required": [
+    "numero",
+    "pag_tr",
+    "unidade",
+    "contratada",
+    "licitacao",
+    "itens",
+    "valor_total",
+    "blocos"
+  ],
+  "properties": {
+    "numero": {
+      "type": "string",
+      "description": "Do formulário. Ex.: 013/GAPMN-DACTAIV/2026"
+    },
+    "pag_tr": {
+      "type": "string",
+      "description": "PAG original, lido do TR (00000.000000/0000-00)"
+    },
+    "pag_desmembrado": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Do formulário, só quando marcado 'PAG desmembrado'. Vai no topo do contrato e, no preâmbulo, logo após o PAG do TR."
+    },
+    "licitacao": {
+      "type": "string",
+      "description": "Exatamente como no título do termo de homologação: PREGÃO 184/2026 → Pregão Eletrônico nº 184/2026 (Concorrência Eletrônica / Dispensa Eletrônica). Sem converter o número."
+    },
+    "unidade": {
+      "type": "object",
+      "description": "Registro do cadastro de unidades apoiadas (ver unidades_apoiadas_inicial.json). Nunca vem da IA."
+    },
+    "contratada": {
+      "type": "object",
+      "required": [
+        "razao_social",
+        "cnpj"
+      ],
+      "properties": {
+        "razao_social": {
+          "type": "string"
+        },
+        "cnpj": {
+          "type": "string"
+        },
+        "endereco": {
+          "type": "string"
+        },
+        "representante": {
+          "type": "object",
+          "properties": {
+            "tratamento": {
+              "enum": [
+                "Sr.",
+                "Sra.",
+                "[[Sr./Sra.]]"
+              ]
+            },
+            "nome": {
+              "type": "string"
+            },
+            "instrumento": {
+              "type": "string",
+              "description": "Ex.: [[procuração apresentada nos autos]]"
+            }
+          }
+        }
+      }
+    },
+    "itens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "quantidade",
+          "valor_unitario",
+          "valor_total"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "number"
+          },
+          "meses": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "valor_unitario": {
+            "type": "number"
+          },
+          "valor_mensal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "valor_total": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "valor_total": {
+      "type": "number"
+    },
+    "blocos": {
+      "type": "array",
+      "description": "Corpo do contrato, da Cláusula 1 até o Foro. Preâmbulo, ementa e assinaturas NÃO entram aqui (o gerador monta).",
+      "items": {
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "properties": {
+          "tipo": {
+            "enum": [
+              "clausula",
+              "item",
+              "linha",
+              "tabela",
+              "reajuste",
+              "dotacao"
+            ]
+          },
+          "texto": {
+            "type": "string"
+          },
+          "nivel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "manter_com_proximo": {
+            "type": "boolean"
+          },
+          "colunas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "larguras_cm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Opcional; soma até 17"
+          },
+          "num": {
+            "type": "integer",
+            "description": "reajuste: nº da cláusula"
+          },
+          "remissao": {
+            "type": "string",
+            "description": "reajuste: ex. 'item 8, subitens 8.40 a 8.48'"
+          },
+          "data_orcamento": {
+            "type": "string",
+            "description": "reajuste: dd/mm/aaaa ou mm/aaaa"
+          },
+          "indice": {
+            "type": "string",
+            "description": "reajuste: nome por extenso + sigla"
+          },
+          "introducao": {
+            "type": "string",
+            "description": "dotacao: texto do 15.1"
+          },
+          "gestao_unidade": {
+            "type": "string"
+          },
+          "fonte": {
+            "type": "string"
+          },
+          "programa_trabalho": {
+            "type": "string"
+          },
+          "natureza_despesa": {
+            "type": "string"
+          },
+          "plano_interno": {
+            "type": "string"
+          },
+          "nota_empenho": {
+            "type": "string"
+          },
+          "origem": {
+            "enum": [
+              "nota_empenho",
+              "tr"
+            ],
+            "description": "dotacao: 'nota_empenho' (sem destaque) ou 'tr' (tudo em amarelo para conferir)"
+          }
+        }
+      }
+    },
+    "local_data": {
+      "type": "string",
+      "default": "MANAUS, DATA CONFORME ASSINATURA DIGITAL."
+    },
+    "relatorio": {
+      "type": "object",
+      "properties": {
+        "valor_homologado": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "extraidos": {
+          "type": "object",
+          "description": "Dados lidos dos documentos, mostrados na tela de conferência"
+        },
+        "pendencias": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "onde": {
+                "type": "string"
+              },
+              "o_que": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "ajustes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "onde": {
+                "type": "string"
+              },
+              "o_que": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "inconsistencias": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dotacao_tr": {
+          "type": "object",
+          "description": "Dotação como está no TR (gestao_unidade, fonte, programa_trabalho, natureza_despesa, plano_interno)"
+        }
+      }
+    },
+    "nota_empenho": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Opcional. Dados lidos do PDF da nota de empenho anexada. Quando existe, a dotação vem dela.",
+      "properties": {
+        "numero": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "data": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ug_emitente": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "gestao": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "favorecido_cnpj": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "favorecido_nome": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "natureza_despesa": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "subelemento": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "fonte": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ptres": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "plano_interno": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "valor": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "tipo": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "licitacao": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "processo": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -29,6 +29,7 @@ import AcompanhamentoPca from "../components/pca/AcompanhamentoPca";
 import { consultarCota, ErroAssistente, lerLinkApp, perguntar as perguntarAssistente, textoCota, type Cota as CotaIA, type Fonte as FonteAssistente } from "../lib/assistente/cliente";
 import PesquisaPrecos from "../components/PesquisaPrecos";
 import TermosAditivos from "../components/aditivos/TermosAditivos";
+import GerarContrato from "../components/gerar-contrato/GerarContrato";
 
 // ── Design tokens ──────────────────────────────────────────────────────────────
 // Neutros do shell em variáveis CSS: trocam entre noite e dia pelo data-tema do <html>
@@ -65,10 +66,10 @@ type View =
   | "dashboard" | "processos" | "contratos" | "indicadores" | "atas" | "solicitacoes"
   | "calendario" | "pca" | "pesquisa-precos"
   | "painel-orcamento" | "painel-rp" | "painel-processos" | "painel-execucao"
-  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "tcu" | "agu" | "mapa-compras" | "dou";
+  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "gerar-contrato" | "tcu" | "agu" | "mapa-compras" | "dou";
 
 // Telas que abrem pelo endereço (?vista=…): o Painel de Governança usa ?painel=governanca; administração fica fora
-const VISTAS_URL: View[] = ["processos", "contratos", "reajustes", "reajuste-om", "aditivos", "tcu", "agu", "mapa-compras", "dou", "indicadores", "atas",
+const VISTAS_URL: View[] = ["processos", "contratos", "reajustes", "reajuste-om", "aditivos", "gerar-contrato", "tcu", "agu", "mapa-compras", "dou", "indicadores", "atas",
   "solicitacoes", "calendario", "pca", "pesquisa-precos", "painel-orcamento", "painel-rp", "painel-execucao", "painel-contratos", "ferramentas"];
 const vistaDaUrl = (v: string | null): View | null => (v && (VISTAS_URL as string[]).includes(v) ? (v as View) : null);
 
@@ -83,6 +84,7 @@ const VIEW_LABELS: Record<View, string> = {
   reajustes:          "Reajustes (apostilamento)",
   "reajuste-om":      "Reajuste de contratos de outra UG",
   aditivos:           "Termos Aditivos",
+  "gerar-contrato":   "Gerar Contrato",
   tcu:                "TCU — jurisprudência e sanções",
   agu:                "AGU — pareceres referenciais",
   "mapa-compras":     "Mapa das compras",
@@ -367,6 +369,7 @@ const NAV: NavNode[] = [
     { label: "Reajustes",             path: "view:reajustes",   icon: "📈" },
     { label: "Reajuste de outra UG",  path: "view:reajuste-om", icon: "🗂️" },
     { label: "Termos Aditivos",       path: "view:aditivos",    icon: "📝" },
+    { label: "Gerar Contrato",        path: "view:gerar-contrato", icon: "🖋️", sconOnly: true },
   ]},
   { id: "eo",      label: "Exec. Orçamentária",   icon: "💰", children: [
     { label: "Indicadores de Lotação", path: "view:indicadores",    icon: "📊" },
@@ -1364,6 +1367,7 @@ export default function AppChat() {
     if (v === "aditivos") { p.set("vista", "aditivos"); if (aditivo) p.set("aditivo", aditivo); }
     if (v === "pesquisa-precos" && aditivo) { p.set("vista", "pesquisa-precos"); p.set("aditivo", aditivo); }
     if (v === "reajuste-om") p.set("vista", "reajuste-om");
+    if (v === "gerar-contrato") p.set("vista", "gerar-contrato");
     if (v === "painel-governanca") p.set("painel", "governanca");
     else if (p.get("painel") === "governanca") for (const k of ["painel", "div", "cat", "st", "q", "comp"]) p.delete(k);
     if (p.toString() !== params.toString()) setParams(p, { replace: true });
@@ -1910,6 +1914,10 @@ export default function AppChat() {
             {/* overflow visível: a barra de ações do reajuste fica presa no rodapé da área rolável */}
             {view === "reajustes"     && <div className="svdark" style={{ overflow: "visible", padding: 16 }}><Reajustes /></div>}
             {view === "reajuste-om"   && <div className="svdark" style={{ overflow: "visible", padding: 16 }}><ReajusteOM /></div>}
+            {/* Gerar Contrato: só a Seção de Contratos (ADMIN e DEV para suporte); o banco e a função da IA também recusam os outros */}
+            {view === "gerar-contrato" && (user.setor === "SCON" || user.setor === "ADMIN" || user.setor === "DEV"
+              ? <div className="svdark" style={{ overflow: "visible", padding: 16 }}><GerarContrato usuario={user.nome} /></div>
+              : <div className="svdark" style={{ padding: 24, fontSize: 14 }}>Esta tela é só da Seção de Contratos (SCON).</div>)}
             {view === "aditivos"      && <div className="svdark" style={{ overflow: "visible", padding: 16 }}><TermosAditivos aditivoId={params.get("aditivo")} usuario={user.nome} onAbrirAditivo={(id) => setView("aditivos", undefined, id)} onAbrir={abrirLink} /></div>}
             {view === "tcu"           && <div className="svdark" style={{ padding: 16 }}><PainelTcu key={`${view}-${alvo.n}`} buscaInicial={alvo.busca} podeAtualizar={isDev || ["SLIC", "SCON", "ADMIN"].includes(user.setor ?? "")} /></div>}
             {view === "agu"           && <div className="svdark" style={{ padding: 16 }}><PainelAgu key={`${view}-${alvo.n}`} buscaInicial={alvo.busca} podeAtualizar={isDev || ["SLIC", "SCON", "ADMIN"].includes(user.setor ?? "")} /></div>}

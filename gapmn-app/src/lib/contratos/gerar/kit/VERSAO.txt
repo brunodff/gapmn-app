@@ -1,0 +1,7 @@
+Kit do Gerar Contrato da SCON importado em 2026-11-29 de Gerar-Contrato_gapmnapp
+gerar_contrato.py  sha256 79e3725c0064
+validar_contrato.py  sha256 5b045757a084
+catalogo_natureza_despesa.json  sha256 69e077863bd9
+contrato_schema.json  sha256 e7b0dd9a20d8
+prompt_motor.md  sha256 7dd5ed9d947b
+brasao.png  sha256 6c471402c3c9

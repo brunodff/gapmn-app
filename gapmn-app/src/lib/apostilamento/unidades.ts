@@ -20,6 +20,8 @@ export interface UnidadeApoiada {
   cidade: string;
   texto_fixo: string | null;
   dias_alerta: number | null;
+  /** completa o nº do contrato no Gerar Contrato (ex.: GAPMN-DACTAIV) */
+  sufixo_numero_contrato?: string | null;
   atualizado_em?: string;
   atualizado_nome?: string | null;
 }
@@ -85,7 +87,7 @@ export function unidadeVazia(sigla = "", copiarDe?: UnidadeApoiada | null): Unid
   const base: UnidadeApoiada = {
     sigla: s, grafias: [], nome: null, ug: null, artigo: "do", cefa: false, autoridade_superior: null, padrao: false, rascunho: false,
     ordenador: { ...CONFIG_VAZIA.ordenador, om_sigla: s }, aci: { nome: "", posto: "", funcao: s ? `Agente de Controle Interno do ${s}` : "" },
-    ug_apoio: { nome: "", sigla: s, endereco: "", cnpj: "" }, cidade: CONFIG_VAZIA.cidade, texto_fixo: null, dias_alerta: null,
+    ug_apoio: { nome: "", sigla: s, endereco: "", cnpj: "" }, cidade: CONFIG_VAZIA.cidade, texto_fixo: null, dias_alerta: null, sufixo_numero_contrato: null,
   };
   if (!copiarDe) return base;
   // copia as pessoas e a cidade; o que identifica a outra unidade (função do ACI "do GAP-MN", unidade de apoio com
