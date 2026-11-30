@@ -1,18 +1,19 @@
-Kit do Gerar Contrato da SCON importado em 2026-11-30 de Gerar-Contrato_gapmnapp_2026-11-30_rev4
+Kit do Gerar Contrato da SCON importado em 2026-11-30 de Gerar-Contrato_gapmnapp_2026-11-30_rev7
 brasao.png  sha256 6c471402c3c9
 catalogo_natureza_despesa.json  sha256 69e077863bd9
-contrato_schema.json  sha256 9835abd07b7f
-gerar_contrato.py  sha256 6bc0fcae1c16
-motor/REGRAS.md  sha256 6879614e09c0
+contrato_schema.json  sha256 dd48724ea8a1
+gerar_contrato.py  sha256 cfdf1f32a56b
+motor/REGRAS.md  sha256 14d5683783e4
 motor/__init__.py  sha256 bc65ea46a1d3
-motor/__main__.py  sha256 e0d94f0b3c5a
-motor/empenho.py  sha256 a47558daedc1
+motor/__main__.py  sha256 29843e96adeb
+motor/empenho.py  sha256 31186e9d48e4
 motor/homologacao.py  sha256 cbe017d6a12a
-motor/minuta.py  sha256 b8acfc8a92c7
-motor/montar.py  sha256 2e167e89500a
-motor/proposta.py  sha256 84e6d9ee7567
+motor/minuta.py  sha256 c8c5f8432113
+motor/montar.py  sha256 0c811d86300c
+motor/proposta.py  sha256 029bc72a9ffd
+motor/representante.py  sha256 987948c4e19b
 motor/texto.py  sha256 b7b0dc659180
-motor/tr.py  sha256 e10a86d72ece
+motor/tr.py  sha256 dd52b4654f42
 requirements.txt  sha256 c229d4d4ae19
-servico.py  sha256 a0f194836c24
-validar_contrato.py  sha256 c0d58e712581
+servico.py  sha256 f6fad01c6ff4
+validar_contrato.py  sha256 9a4e4392ec66

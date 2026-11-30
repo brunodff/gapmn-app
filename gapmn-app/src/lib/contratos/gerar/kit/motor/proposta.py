@@ -1,12 +1,13 @@
 """Leitura da proposta da empresa - sem IA (formato livre: busca por rótulos comuns)."""
 import re
 
+from .representante import achar_representante
 from .texto import limpar, num_br, uma_linha
 
 ROTULO_FIM = r"(?:Fone|Telefone|Tel\.?|E-?mail|Banco|Ag[êe]ncia|Conta|Inscri[çc][ãa]o|CNPJ|Raz[ãa]o)"
 
 
-def ler_proposta(txt, tabelas=None):
+def ler_proposta(txt, tabelas=None, razao_social=None):
     bruto = limpar(txt)
     linhas = [l.strip() for l in bruto.split("\n")]
     r = {}
@@ -22,22 +23,12 @@ def ler_proposta(txt, tabelas=None):
         end = re.sub(r"\bn[ºo°]\s*0+(\d)", r"nº \1", end)
     r["endereco"] = end
 
-    # Representante legal: linha depois de "Representante Legal" (bloco de assinatura) ou "Representante legal: Nome"
-    rep = None
-    m = re.search(r"Representante\s+legal\s*:\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][^\n,;]{5,80})", bruto, re.I)
-    if m:
-        rep = m.group(1).strip()
-    else:
-        for i, l in enumerate(linhas):
-            if re.fullmatch(r"Representante\s+Legal", l, re.I):
-                for nxt in linhas[i + 1:i + 4]:
-                    if re.fullmatch(r"[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ'´ ]{5,80}", nxt) and len(nxt.split()) >= 2:
-                        rep = nxt
-                        break
-                if not rep and i > 0 and re.fullmatch(r"[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ'´ ]{5,80}", linhas[i - 1]):
-                    rep = linhas[i - 1]
-                break
-    r["representante"] = rep.upper() if rep else None
+    # Representante da empresa: várias formas de achar (ver representante.py)
+    rep = achar_representante(bruto, razao_social)
+    r["representante"] = rep["nome"] if rep else None
+    r["representante_tratamento"] = rep["tratamento"] if rep else None
+    r["representante_cpf"] = rep["cpf"] if rep else None
+    r["representante_pista"] = rep["pista"] if rep else None
 
     r["detalhe_itens"] = detalhe_itens(tabelas or [], bruto)
     return r

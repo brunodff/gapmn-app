@@ -53,7 +53,8 @@ def checar_natureza(d, alertas, catalogo):
     ne = d.get("nota_empenho") or {}
     dot = next((b for b in d.get("blocos", []) if b.get("tipo") == "dotacao"), {})
     if ne.get("natureza_despesa"):
-        nd, sub, fonte = digitos(ne["natureza_despesa"])[:6], digitos(ne.get("subelemento"))[:2], "nota de empenho"
+        nd, sub = digitos(ne["natureza_despesa"])[:6], digitos(ne.get("subelemento"))[:2]
+        fonte = "solicitação de empenho" if ne.get("documento") == "solicitacao_empenho" else "nota de empenho"
     else:
         nd, sub, fonte = digitos(dot.get("natureza_despesa"))[:6], "", "TR"
     if not nd:
@@ -73,10 +74,15 @@ def checar_natureza(d, alertas, catalogo):
 def checar_empenho(d, erros, alertas):
     ne = d.get("nota_empenho")
     dot = next((b for b in d.get("blocos", []) if b.get("tipo") == "dotacao"), None)
+    campos_dot = ("gestao_unidade", "fonte", "programa_trabalho", "natureza_despesa", "plano_interno", "nota_empenho")
+    completa = bool(dot) and (set(dot.get("campos_doc") or []) >= set(campos_dot) or
+                              ("campos_doc" not in dot and dot.get("origem") == "conferida"))
     if not ne:
-        if not (dot and dot.get("origem") == "conferida"):
-            alertas.append("Sem nota de empenho: a dotação sai em amarelo (dados do TR) para conferir e completar.")
+        if not completa:
+            alertas.append("Sem solicitação/nota de empenho: a dotação sai em amarelo (dados do TR) para conferir e completar.")
         return
+    if not ne.get("numero") and not (dot and "nota_empenho" in (dot.get("campos_doc") or [])):
+        alertas.append("A solicitação de empenho não traz o nº da Nota de Empenho: preencher à mão (sai em amarelo).")
     c = d.get("contratada") or {}
     if ne.get("favorecido_cnpj") and digitos(ne["favorecido_cnpj"]) != digitos(c.get("cnpj")):
         erros.append(f"A nota de empenho é de outro favorecido ({ne.get('favorecido_cnpj')} {ne.get('favorecido_nome', '')}),"
@@ -95,10 +101,13 @@ def checar_empenho(d, erros, alertas):
     for k_ne, k_tr, nome in pares:
         v_ne = re.sub(r"[^0-9A-Z]", "", str(ne.get(k_ne) or "").upper())
         v_tr = re.sub(r"[^0-9A-Z]", "", str(limpo(tr.get(k_tr)) or "").upper())
+        if k_ne == "natureza_despesa":  # compara o elemento (6 dígitos); o subelemento o TR quase nunca traz
+            v_ne, v_tr = v_ne[:6], v_tr[:6]
         if v_ne and v_tr and v_ne != v_tr:
-            alertas.append(f"{nome} da NE ({v_ne}) diferente do TR ({v_tr}): o contrato usa o da NE.")
+            doc = "da solicitação de empenho" if ne.get("documento") == "solicitacao_empenho" else "da NE"
+            alertas.append(f"{nome} {doc} ({v_ne}) diferente do TR ({v_tr}): o contrato usa o {doc}.")
     if dot is not None and dot.get("origem") not in ("nota_empenho", "conferida"):
-        alertas.append("Há nota de empenho, mas a dotação não foi preenchida com ela (origem diferente de 'nota_empenho').")
+        alertas.append("Há documento de empenho, mas a dotação não foi preenchida com ele (origem diferente de 'nota_empenho').")
 
 
 def limpo(t):
@@ -199,6 +208,15 @@ def validar(d):
     nums = [int(m.group(1)) for b in blocos if b.get("tipo") == "clausula" for m in [re.match(r"(\d+)\.", b.get("texto", ""))] if m]
     if nums and nums != list(range(1, len(nums) + 1)):
         alertas.append(f"Numeração das cláusulas fora de sequência: {nums}")
+    titulos = [re.sub(r"^\d+\.\s*", "", b.get("texto", "")).strip().upper() for b in blocos if b.get("tipo") == "clausula"]
+    repetidos = sorted({t for t in titulos if titulos.count(t) > 1})
+    if repetidos:
+        erros.append(f"Cláusula repetida no contrato: {'; '.join(repetidos)}.")
+    if sum(1 for b in blocos if b.get("tipo") == "tabela") > 1:
+        erros.append("A tabela do objeto saiu mais de uma vez.")
+    n11 = sum(1 for b in blocos if b.get("tipo") == "item" and re.match(r"1\.1\.\s", b.get("texto", "")))
+    if n11 > 1:
+        erros.append("O item 1.1 (objeto) saiu mais de uma vez.")
     return {"erros": erros, "alertas": alertas}
 
 

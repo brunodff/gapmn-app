@@ -12,6 +12,7 @@ import type { Checagem } from "../../lib/contratos/gerar/kitContrato";
 
 type Props = {
   campos: Campos; lidos: Campos; form: FormularioContrato; sufixoUnidade: string | null; checagem: Checagem | null; checando: boolean;
+  dotacaoConfirmada: string[]; onConfirmarDotacao: (campo: string, confirmar: boolean) => void;
   onCampos: (c: Campos) => void; onForm: (f: FormularioContrato) => void;
 };
 const txt = (v: unknown) => (v == null ? "" : String(v));
@@ -47,7 +48,7 @@ function Opcoes({ rotulo, valor, opcoes, onChange, alterado }: { rotulo: string;
   );
 }
 
-export default function Conferencia({ campos: c, lidos, form, sufixoUnidade, checagem, checando, onCampos, onForm }: Props) {
+export default function Conferencia({ campos: c, lidos, form, sufixoUnidade, checagem, checando, dotacaoConfirmada, onConfirmarDotacao, onCampos, onForm }: Props) {
   const set = <K extends keyof Campos>(k: K, v: Campos[K]) => onCampos({ ...c, [k]: v });
   const mudou = (k: keyof Campos) => JSON.stringify(c[k] ?? null) !== JSON.stringify(lidos[k] ?? null);
   const nul = (v: string) => (v.trim() ? v : null);
@@ -144,12 +145,26 @@ export default function Conferencia({ campos: c, lidos, form, sufixoUnidade, che
         </div>
       </Secao>
 
-      <Secao titulo={`Dotação orçamentária — ${dot.origem === "nota_empenho" ? "da nota de empenho" : "do TR (sai em amarelo)"}`}>
+      <Secao titulo={`Dotação orçamentária — ${lidos.dotacao?.documento === "solicitacao_empenho" ? "da solicitação de empenho" : lidos.dotacao?.origem === "nota_empenho" ? "da nota de empenho" : "do TR (sai em amarelo)"}`}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {DOTACAO.map(([k, r]) => <C key={k} rotulo={r} valor={txt(dot[k])} onChange={(v) => setDot(k, v)} alterado={JSON.stringify(dot[k] ?? null) !== JSON.stringify(lidos.dotacao?.[k] ?? null)} />)}
+          {DOTACAO.map(([k, r]) => {
+            const doDoc = (lidos.dotacao?.campos_doc ?? []).includes(k) && (dot[k] ?? null) === (lidos.dotacao?.[k] ?? null);
+            const alterado = (dot[k] ?? null) !== (lidos.dotacao?.[k] ?? null);
+            const confirmado = dotacaoConfirmada.includes(k) || alterado;
+            const situacao = !dot[k] ? <span className="text-amber-700">vazio: sai em amarelo</span>
+              : doDoc ? <span className="text-emerald-700">✓ da {lidos.dotacao?.documento === "solicitacao_empenho" ? "solicitação" : "nota de empenho"}</span>
+              : confirmado ? <span className="text-emerald-700">✓ {alterado ? "digitado" : "confirmado"}: sai sem amarelo</span>
+              : <span>do TR: sai em amarelo · <button type="button" className="text-sky-700 underline" onClick={() => onConfirmarDotacao(k, true)}>confirmar</button></span>;
+            return (
+              <div key={k}>
+                <C rotulo={r} valor={txt(dot[k])} onChange={(v) => setDot(k, v)} alterado={alterado} amarelo={!doDoc && !confirmado} />
+                <span className="mt-0.5 block text-[10px] text-slate-500">{situacao}{dotacaoConfirmada.includes(k) && !alterado && !doDoc && <> · <button type="button" className="underline" onClick={() => onConfirmarDotacao(k, false)}>desfazer</button></>}</span>
+              </div>
+            );
+          })}
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">Preenchendo os 6 campos aqui, a cláusula da dotação sai sem amarelo.{c.dotacao_tr ? ` No TR: ${DOTACAO.slice(0, 5).map(([k]) => c.dotacao_tr?.[k]).filter(Boolean).join(" · ")}.` : ""}</p>
-        {c.nota_empenho && <p className="mt-1 text-[11px] text-slate-500">Nota de empenho lida: {Object.entries(c.nota_empenho).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(" · ")}.</p>}
+        <p className="mt-2 text-[11px] text-slate-500">Cada campo sai sem amarelo se veio do documento anexado ou se você digitar ou confirmar aqui.{c.dotacao_tr ? ` No TR: ${DOTACAO.slice(0, 5).map(([k]) => c.dotacao_tr?.[k]).filter(Boolean).join(" · ")}.` : ""}</p>
+        {c.nota_empenho && <p className="mt-1 text-[11px] text-slate-500">{c.nota_empenho.documento === "solicitacao_empenho" ? "Solicitação de empenho" : "Nota de empenho"} lida: {Object.entries(c.nota_empenho).filter(([k, v]) => k !== "documento" && v != null && v !== "").map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(" · ")}.</p>}
       </Secao>
 
       <Secao titulo="Empresa e representante">
@@ -157,7 +172,8 @@ export default function Conferencia({ campos: c, lidos, form, sufixoUnidade, che
           <C rotulo="Razão social (formulário)" valor={form.empresa} onChange={(v) => onForm({ ...form, empresa: v })} />
           <C rotulo="CNPJ (formulário)" valor={form.cnpj} onChange={(v) => onForm({ ...form, cnpj: mascaraCnpj(v) })} />
           <C rotulo="Endereço (proposta)" valor={txt(c.contratada_endereco)} onChange={(v) => set("contratada_endereco", nul(v))} alterado={mudou("contratada_endereco")} />
-          <C rotulo="Representante (quem assinou a proposta)" valor={txt(c.representante_nome)} onChange={(v) => set("representante_nome", nul(v))} alterado={mudou("representante_nome")} />
+          <C rotulo="Representante (quem assinou a proposta)" valor={txt(c.representante_nome)} onChange={(v) => set("representante_nome", nul(v))} alterado={mudou("representante_nome")}
+            dica={c.representante_pista || c.representante_cpf ? <>{c.representante_pista ? `achado por: ${c.representante_pista}` : ""}{c.representante_pista && c.representante_cpf ? " · " : ""}{c.representante_cpf ? `CPF ${c.representante_cpf}` : ""}</> : "não achado na proposta: digite"} />
           <Opcoes rotulo="Tratamento" valor={txt(c.representante_tratamento)} opcoes={[["", "a definir (amarelo)"], ["Sr.", "Sr."], ["Sra.", "Sra."]]} onChange={(v) => set("representante_tratamento", nul(v))} alterado={mudou("representante_tratamento")} />
           <C rotulo="Instrumento de representação" valor={txt(c.representante_instrumento)} onChange={(v) => set("representante_instrumento", nul(v))} placeholder="procuração / contrato social" alterado={mudou("representante_instrumento")} />
         </div>

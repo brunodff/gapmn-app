@@ -71,18 +71,50 @@ def ref_faixa(fx):
     return f"item {sec}, subitem {a}" if a == b else f"item {sec}, subitens {a} a {b}"
 
 
-def item_texto(linhas, numero):
-    """Texto completo de um item numerado (até o próximo item/subtítulo)."""
+CAB_TABELA = ("ITEM", "GRUPO", "LOTE", "ESPECIFICA", "DESCRI", "CATSER", "CATMAT", "CÓDIGO", "CODIGO", "UNIDADE", "UND",
+              "UNID", "QUANT", "QTD", "VALOR", "MEDIDA", "MESES", "TOTAL", "PREÇO", "PRECO")
+
+
+def _inicio_tabela(l):
+    """A linha já é a tabela de itens? (cabeçalho com nomes de coluna, ou linha em colunas largas).
+    Texto corrido do item (mesmo com "valor", "item" ou "R$") não conta: tem espaçamento simples."""
+    t = l.strip()
+    largos = len(re.findall(r"\S {3,}(?=\S)", t))           # colunas separadas por 3+ espaços
+    up = _sem_acento_up(t)
+    chaves = sum(1 for k in CAB_TABELA if re.search(r"\b" + _sem_acento_up(k), up))
+    maiusculas = sum(ch.isupper() for ch in t) >= 0.6 * max(1, sum(ch.isalpha() for ch in t))
+    if chaves >= 3 and (maiusculas or largos >= 2):
+        return True                                          # cabeçalho da tabela
+    if largos >= 3:
+        return True                                          # linha da tabela (4+ colunas)
+    if largos >= 2 and (re.search(r"R\$\s*\d", t) or re.match(r"\d{1,3}\s{3,}", t)):
+        return True                                          # linha com valores / nº do item
+    if len(re.findall(r"R\$\s*\d", t)) >= 2 or re.match(r"\d{1,3}\s+\S.*R\$\s*\d", t):
+        return True                                          # linha da tabela com espaçamento simples (pdfplumber)
+    return False
+
+
+def _sem_acento_up(t):
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFD", t.upper()) if unicodedata.category(ch) != "Mn")
+
+
+def item_texto(linhas, numero, ate_tabela=True):
+    """Texto do item numerado, como está no documento: para no próximo item/subtítulo e, se
+    ate_tabela, antes da tabela que vem logo depois (o texto acaba no fim do parágrafo)."""
     for i, l in enumerate(linhas):
         m = ITEM_RE.match(l)
         if m and m.group(1) == numero:
             partes = [m.group(2)]
             for j in range(i + 1, len(linhas)):
-                if ITEM_RE.match(linhas[j]) or SECAO_RE.match(linhas[j]) or _eh_titulo(linhas, j):
+                lj = linhas[j]
+                if ITEM_RE.match(lj) or SECAO_RE.match(lj) or _eh_titulo(linhas, j):
                     break
-                if re.match(r"^\s*(GRUPO\s+ITEM|ITEM\s+ESPECIFICA)", linhas[j]):
+                if ate_tabela and lj.strip() and _inicio_tabela(lj):
                     break
-                partes.append(linhas[j])
+                if ate_tabela and not lj.strip() and re.search(r"[.:;]\s*$", partes[-1]):
+                    break  # fim do parágrafo (frase terminada + linha em branco)
+                partes.append(lj)
             return uma_linha("\n".join(partes))
     return None
 
@@ -98,11 +130,8 @@ def ler_tr(txt, tabelas=None):
     r["pag"] = m.group(1) if m else (PAG_RE.search(corrido).group(1) if PAG_RE.search(corrido) else None)
 
     # Objeto (1.1)
-    obj = item_texto(linhas, "1.1")
-    if obj:
-        obj = re.sub(r",?\s*conforme condi[çc][õo]es, quantidades,? exig[êe]ncias e estimativas estabelecidas neste instrumento\.?\s*$", "", obj, flags=re.I)
-        obj = obj.rstrip(" .")
-    r["objeto"] = obj
+    # texto IGUAL ao item 1.1 do TR (sem a tabela, que vai no item 1.2 do contrato)
+    r["objeto"] = item_texto(linhas, "1.1")
 
     # Vigência
     m = re.search(r"O prazo de vig[êe]ncia da contrata[çc][ãa]o [ée] de (\d+\s*\([^)]+\)\s*(?:meses|dias|anos))(.*?)(?:,\s*na forma|\.\s)", corrido, re.I)

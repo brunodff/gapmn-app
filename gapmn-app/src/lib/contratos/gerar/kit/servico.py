@@ -9,7 +9,8 @@ Duas chamadas, uma por tela:
 
     # botão "Ler documentos e conferir"
     r = etapa_ler(arquivos, form, unidade)
-    #   arquivos = {"tr": ..., "minuta": ..., "homologacao": ..., "proposta": ..., "empenho": ... (opcional)}
+    #   arquivos = {"tr": ..., "minuta": ..., "homologacao": ..., "proposta": ...,
+    #               "empenho": ... (opcional: solicitação de empenho do SILOMS ou nota de empenho)}
     #              cada valor: caminho do arquivo OU (nome_do_arquivo, bytes)
     #   form     = dados do formulário (ver exemplos/tim/formulario.json)
     #   unidade  = registro da unidade que assina, do cadastro único de unidades apoiadas
@@ -86,11 +87,15 @@ def _aplicar_edicoes(extraidos, campos_editados):
         c["valor_mensal"] = (round(sum(float(i.get("valor_mensal") or 0) for i in itens), 2)
                              if c["meses"] and all(i.get("valor_mensal") for i in itens) else None)
     if isinstance(ed.get("dotacao"), dict) and ed["dotacao"]:
-        # dotação conferida/digitada pela SCON: não precisa sair em amarelo se veio completa
+        # o que a SCON digitou/confirmou na dotação sai sem amarelo (campo a campo)
         d = c["dotacao"]
         campos_dot = ("gestao_unidade", "fonte", "programa_trabalho", "natureza_despesa", "plano_interno", "nota_empenho")
-        if all(d.get(k) for k in campos_dot):
-            d["origem"] = "nota_empenho" if d.get("origem") == "nota_empenho" else "conferida"
+        if "campos_doc" in d:
+            ja = set(d["campos_doc"])
+        else:
+            ja = set(campos_dot) if d.get("origem") in ("nota_empenho", "conferida") else set()
+        ja |= {k for k, v in ed["dotacao"].items() if k in campos_dot and v}
+        d["campos_doc"] = [k for k in campos_dot if k in ja]
     return ext
 
 
@@ -105,6 +110,7 @@ def _montar_validar(extraidos, form, unidade):
 # ------------------------------------------------------------------ etapas
 def etapa_ler(arquivos, form, unidade):
     with tempfile.TemporaryDirectory() as tmp:
+        arquivos = {**arquivos, "empenho": arquivos.get("empenho") or arquivos.get("solicitacao_empenho")}
         cam = {k: _para_arquivo(arquivos.get(k), tmp, k) for k in ("tr", "minuta", "homologacao", "proposta", "empenho")}
         faltam = [k for k in ("tr", "minuta", "homologacao", "proposta") if not cam[k]]
         if faltam:

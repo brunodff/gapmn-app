@@ -7,7 +7,8 @@
 // Termos Aditivos. Copia kit/*.py, kit/motor/*.py, o catálogo de naturezas de despesa, o esquema, as regras e o
 // brasão para src/lib/contratos/gerar/kit/ (apaga antes o que havia, para não sobrar arquivo de versão antiga) e
 // grava VERSAO.txt com o hash de cada arquivo.
-// NÃO copia kit/unidades_apoiadas_inicial.json nem exemplos/: têm nomes e matrículas (o repositório é público);
+// NÃO copia kit/unidades_apoiadas_inicial.json, kit/testes_motor.py nem exemplos/: têm nomes, CPF e matrículas (o
+// repositório é público); rode o testes_motor.py na pasta do pacote antes de importar (tem que passar);
 // a carga inicial das unidades vai direto para o banco.
 // Recusa arquivo com CPF ou e-mail. Rode de novo sempre que a SCON mandar versão nova do kit.
 import fs from "node:fs";
@@ -20,7 +21,8 @@ const AQUI = decodeURIComponent(path.dirname(new URL(import.meta.url).pathname).
 const DESTINO = path.join(AQUI, "..", "..", "src", "lib", "contratos", "gerar", "kit");
 const KIT = path.join(origem, "kit");
 
-const FORA = new Set(["unidades_apoiadas_inicial.json"]);
+// testes_motor.py: testes do kit com nomes e CPF de representantes (rodam só na máquina de quem importa)
+const FORA = new Set(["unidades_apoiadas_inicial.json", "testes_motor.py"]);
 const ACEITOS = /\.(py|json|md|png|txt)$/;
 const PESSOAL = [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, /[\w.-]+@[\w-]+\.[a-z]{2,}/i];
 

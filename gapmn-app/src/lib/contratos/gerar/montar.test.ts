@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  camposAmarelosUnidade, camposEditados, cnpjValido, errosFormulario, formularioParaKit, formularioVazio, lerItens, mascaraCnpj, mascaraPag,
+  aplicarEditados, camposAmarelosUnidade, camposEditados, cnpjValido, errosFormulario, formularioParaKit, formularioVazio, lerItens, mascaraCnpj, mascaraPag,
   numeroCompleto, ordenarUnidades, recalcularItem, totaisDosItens, unidadeParaKit, valorGarantia,
   type Campos, type FormularioContrato,
 } from "./montar.ts";
@@ -90,8 +90,19 @@ const LIDOS: Campos = {
 
 test("conferência: só as chaves mudadas vão para o etapa_gerar (as de só leitura nunca)", () => {
   assert.deepEqual(camposEditados(LIDOS, { ...LIDOS }), {});
-  const atuais: Campos = { ...LIDOS, representante_tratamento: "Sra.", dotacao: { ...LIDOS.dotacao, programa_trabalho: "123456" }, valor_homologado: 1 };
-  assert.deepEqual(camposEditados(LIDOS, atuais), { representante_tratamento: "Sra.", dotacao: { ...LIDOS.dotacao, programa_trabalho: "123456" } });
+  const atuais: Campos = { ...LIDOS, representante_tratamento: "Sra.", representante_cpf: "000", dotacao: { ...LIDOS.dotacao, programa_trabalho: "123456" }, valor_homologado: 1 };
+  assert.deepEqual(camposEditados(LIDOS, atuais), { representante_tratamento: "Sra.", dotacao: { programa_trabalho: "123456" } });
+});
+
+test("dotação campo a campo: só o digitado e o confirmado saem sem amarelo; confirmar vazio não conta", () => {
+  const atuais: Campos = { ...LIDOS, dotacao: { ...LIDOS.dotacao, nota_empenho: "2026NE000001" } };
+  assert.deepEqual(camposEditados(LIDOS, atuais, ["fonte", "programa_trabalho"]), { dotacao: { nota_empenho: "2026NE000001", fonte: "1000" } });
+  assert.deepEqual(camposEditados(LIDOS, LIDOS, ["plano_interno"]), { dotacao: { plano_interno: "PI0001" } });
+  // rascunho reaberto: a dotação parcial completa a lida, sem perder os outros campos
+  const reaberto = aplicarEditados(LIDOS, { representante_tratamento: "Sra.", dotacao: { programa_trabalho: "123456" } });
+  assert.equal(reaberto.representante_tratamento, "Sra.");
+  assert.deepEqual(reaberto.dotacao, { ...LIDOS.dotacao, programa_trabalho: "123456" });
+  assert.deepEqual(aplicarEditados(LIDOS, null), LIDOS);
 });
 
 test("item mudado refaz mensal e total; totais como o kit", () => {
@@ -111,7 +122,8 @@ test("garantia: percentual × valor total", () => {
 
 test("kit sem IA: servico.py e motor/ presentes, nada de prompt nem de chave de API", () => {
   const kit = new URL("./kit/", import.meta.url);
-  for (const f of ["servico.py", "gerar_contrato.py", "validar_contrato.py", "motor/montar.py", "motor/tr.py", "catalogo_natureza_despesa.json"]) assert.ok(fs.existsSync(new URL(f, kit)), f);
+  for (const f of ["servico.py", "gerar_contrato.py", "validar_contrato.py", "motor/montar.py", "motor/tr.py", "motor/representante.py", "catalogo_natureza_despesa.json"]) assert.ok(fs.existsSync(new URL(f, kit)), f);
+  assert.ok(!fs.existsSync(new URL("testes_motor.py", kit)), "os testes do kit têm nomes e CPF: ficam fora do repositório");
   assert.ok(!fs.existsSync(new URL("prompt_motor.md", kit)));
   assert.ok(!fs.existsSync(new URL("unidades_apoiadas_inicial.json", kit)), "a carga com nomes não entra no repositório");
   const worker = fs.readFileSync(new URL("./contrato.worker.ts", import.meta.url), "utf8");

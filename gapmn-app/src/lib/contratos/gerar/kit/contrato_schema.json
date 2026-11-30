@@ -208,9 +208,31 @@
           "origem": {
             "enum": [
               "nota_empenho",
+              "conferida",
               "tr"
             ],
-            "description": "dotacao: 'nota_empenho' (sem destaque) ou 'tr' (tudo em amarelo para conferir)"
+            "description": "dotacao: 'nota_empenho' (veio da solicitação/nota de empenho), 'conferida' (digitada na conferência) ou 'tr' (dados do TR). O destaque é campo a campo, por campos_doc."
+          },
+          "campos_doc": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "gestao_unidade",
+                "fonte",
+                "programa_trabalho",
+                "natureza_despesa",
+                "plano_interno",
+                "nota_empenho"
+              ]
+            },
+            "description": "(dotacao) campos que vieram da solicitação/nota de empenho ou foram confirmados na conferência: saem sem amarelo; os outros saem em amarelo."
+          },
+          "documento": {
+            "enum": [
+              "solicitacao_empenho",
+              "nota_empenho"
+            ],
+            "description": "(dotacao) tipo do documento de empenho anexado."
           }
         }
       }

@@ -4,6 +4,34 @@ import re
 from .texto import ITEM_RE, limpar, uma_linha
 
 CLAUSULA_RE = re.compile(r"^\s*(\d{1,2})\s*\.\s*(CL[ÁA]USULA\s+.+?)\s*$", re.I)
+# minuta sem o número na frente: "CLÁUSULA PRIMEIRA – OBJETO"
+CLAUSULA_SEM_NUM_RE = re.compile(r"^\s*(CL[ÁA]USULA\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]+)?)\s*[–\-—:].+?)\s*$")
+_UNID = {"PRIMEIRA": 1, "SEGUNDA": 2, "TERCEIRA": 3, "QUARTA": 4, "QUINTA": 5, "SEXTA": 6, "SÉTIMA": 7, "SETIMA": 7,
+         "OITAVA": 8, "NONA": 9}
+_DEZ = {"DÉCIMA": 10, "DECIMA": 10, "VIGÉSIMA": 20, "VIGESIMA": 20, "TRIGÉSIMA": 30, "TRIGESIMA": 30}
+
+
+def _ordinal(txt):
+    p = txt.upper().split()
+    if not p:
+        return None
+    if p[0] in _UNID and len(p) == 1:
+        return _UNID[p[0]]
+    if p[0] in _DEZ:
+        return _DEZ[p[0]] + (_UNID.get(p[1], 0) if len(p) > 1 else 0)
+    return _UNID.get(p[0])
+
+
+def _cabecalho_clausula(l):
+    m = CLAUSULA_RE.match(l)
+    if m:
+        return m.group(1), m.group(2)
+    m = CLAUSULA_SEM_NUM_RE.match(l)
+    if m:
+        n = _ordinal(m.group(2))
+        if n:
+            return str(n), m.group(1)
+    return None
 FIM_RE = re.compile(r"^\s*\[Local\]|^\s*_{5,}|Representante legal do|^\s*TESTEMUNHAS|^\s*\d+\.\s*Respons[áa]veis\s*$", re.I)
 OU_RE = re.compile(r"^\s*OU\s*$")
 
@@ -15,10 +43,10 @@ def ler_minuta(txt):
     for l in linhas:
         if FIM_RE.search(l):
             break
-        m = CLAUSULA_RE.match(l)
-        if m:
-            titulo = re.sub(r"\s*[–-]\s*", " – ", m.group(2).strip(), count=1).upper()
-            atual = {"num": m.group(1), "titulo": titulo, "itens": []}
+        cab = _cabecalho_clausula(l)
+        if cab:
+            titulo = re.sub(r"\s*[–\-—:]\s*", " – ", cab[1].strip(), count=1).upper()
+            atual = {"num": cab[0], "titulo": titulo, "itens": []}
             r["clausulas"].append(atual)
             item = None
             continue
@@ -33,6 +61,7 @@ def ler_minuta(txt):
             atual["itens"].append(item)
         elif item is not None:
             item["texto"] += "\n" + l
+    r["clausulas"], r["duplicadas"] = _sem_repeticao(r["clausulas"])
     for c in r["clausulas"]:
         for it in c["itens"]:
             t = uma_linha(it["texto"])
@@ -46,6 +75,36 @@ def ler_minuta(txt):
     m = re.search(r"representad[oa] pel[oa]\s+(.+?)\s*,\s*com sede", r["preambulo"], re.I)
     r["contratante_minuta"] = m.group(1).strip() if m else None
     return r
+
+
+def _sem_repeticao(clausulas):
+    """A mesma cláusula pode aparecer 2 vezes na minuta (sumário no início, opção "OU" com outro texto,
+    título repetido no topo da página). Fica UMA por número: a que tem itens (a primeira, se as duas tiverem);
+    também cai a cláusula sem itens cujo título já apareceu. Devolve (cláusulas, títulos descartados)."""
+    por_num, ordem, fora = {}, [], []
+    for c in clausulas:
+        n = c["num"]
+        if n not in por_num:
+            por_num[n] = c
+            ordem.append(n)
+            continue
+        guardada = por_num[n]
+        if not guardada["itens"] and c["itens"]:
+            por_num[n] = c          # a 1ª era só o título (sumário): fica a que tem texto
+            fora.append(guardada["titulo"])
+        else:
+            fora.append(c["titulo"])  # repetida (ex.: opção "OU"): fica a primeira
+    out = [por_num[n] for n in ordem]
+    # título repetido com outro número e sem itens (sumário numerado diferente)
+    vistos, final = set(), []
+    for c in out:
+        chave = re.sub(r"\W+", "", c["titulo"].split("–")[-1])
+        if chave in vistos and not c["itens"]:
+            fora.append(c["titulo"])
+            continue
+        vistos.add(chave)
+        final.append(c)
+    return final, fora
 
 
 # ---------------------------------------------------------------- tipos de cláusula

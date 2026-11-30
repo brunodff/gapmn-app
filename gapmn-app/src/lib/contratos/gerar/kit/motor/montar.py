@@ -9,7 +9,7 @@ import copy
 import re
 
 from . import minuta as M
-from .empenho import ler_empenho
+from .empenho import CAMPOS_DOT, dotacao_do_empenho, ler_empenho
 from .homologacao import itens_da_empresa, ler_homologacao
 from .minuta import ler_minuta
 from .proposta import ler_proposta
@@ -26,7 +26,7 @@ def ler(tr, minuta, homologacao, proposta, empenho=None, form=None):
     d_tr = ler_tr(t_tr, tabelas(tr))
     d_min = ler_minuta(ler_texto(minuta))
     d_hom = ler_homologacao(ler_texto(homologacao))
-    d_pro = ler_proposta(ler_texto(proposta), tabelas(proposta))
+    d_pro = ler_proposta(ler_texto(proposta), tabelas(proposta), form.get("empresa"))
     d_ne = ler_empenho(ler_texto(empenho)) if empenho else None
     campos = campos_conferencia(d_tr, d_hom, d_pro, d_ne, form)
     return {"campos": campos, "minuta": d_min, "_lido": {"tr": d_tr, "homologacao": d_hom, "proposta": d_pro, "empenho": d_ne}}
@@ -65,9 +65,7 @@ def campos_conferencia(tr, hom, pro, ne, form):
     mensal = round(sum(i["valor_mensal"] or 0 for i in itens), 2) if (len(meses) == 1 and all(i["valor_mensal"] for i in itens)) else None
     dot_tr = tr["dotacao"]
     if ne:
-        dot = {"origem": "nota_empenho", "gestao_unidade": f"{ne.get('gestao') or '00001'}/{ne['ug_emitente']}" if ne.get("ug_emitente") else None,
-               "fonte": ne.get("fonte"), "programa_trabalho": ne.get("ptres"), "natureza_despesa": ne.get("natureza_despesa"),
-               "plano_interno": ne.get("plano_interno"), "nota_empenho": ne.get("numero")}
+        dot = dotacao_do_empenho(ne, dot_tr)
     else:
         dot = {"origem": "tr", **dot_tr, "nota_empenho": None}
     return {
@@ -98,7 +96,9 @@ def campos_conferencia(tr, hom, pro, ne, form):
         "nota_empenho": ne,
         "contratada_endereco": pro.get("endereco"),
         "representante_nome": pro.get("representante"),
-        "representante_tratamento": None,                     # Sr./Sra. – a SCON escolhe na conferência
+        "representante_tratamento": pro.get("representante_tratamento"),  # Sr./Sra. só se a proposta indicar; senão a SCON escolhe
+        "representante_cpf": pro.get("representante_cpf"),                # informativo (conferência)
+        "representante_pista": pro.get("representante_pista"),            # onde o nome foi achado na proposta (informativo)
         "representante_instrumento": None,                    # ex.: "procuração" ou "contrato social" – vazio sai em amarelo
         "valor_homologado": round(sum(h["valor_total"] or 0 for h in sel), 2) if sel else None,
         "adjudicatario_confere": bool(sel),
@@ -130,17 +130,26 @@ def montar(extraidos, form, unidade):
     nat = c.get("natureza") or "escopo"
     blocos = []
 
+    for t in mn.get("duplicadas") or []:
+        log_aj.append(("Minuta", f"Cláusula repetida na minuta, usada uma vez só: {t}"))
+    feitos = set()       # cláusulas montadas por regra saem UMA vez só (objeto, vigência, preço, reajuste...)
+    UNICOS = {"objeto", "vigencia", "preco", "reajuste", "garantia", "dotacao", "extincao"}
     for cl in mn["clausulas"]:
         tipo = M.tipo_clausula(cl["titulo"])
         n = cl["num"]
+        if tipo in UNICOS and tipo in feitos:
+            if not cl["itens"]:
+                log_aj.append(("Minuta", f"Cláusula repetida retirada: {cl['titulo']}"))
+                continue
+            tipo = "outra"  # título parecido, mas com texto próprio: copia o texto da minuta, sem gerar de novo
+        feitos.add(tipo)
         itens = cl["itens"]
         novos = None  # lista [{'nivel', 'texto'}] quando a cláusula é gerada
 
         if tipo == "objeto":
-            obj = c.get("objeto")
-            t11 = (f"O objeto do presente instrumento é a {obj[0].lower() + obj[1:]}, nas condições estabelecidas no Termo de Referência."
-                   if obj else "O objeto do presente instrumento é [[objeto do TR, item 1.1]], nas condições estabelecidas no Termo de Referência.")
-            novos = [{"nivel": 0, "texto": t11}, {"nivel": 0, "texto": "Objeto da contratação:", "tabela": True}]
+            obj = (c.get("objeto") or "").strip()
+            t11 = obj if obj else "[[copiar aqui o item 1.1 do Termo de Referência]]"
+            novos = [{"nivel": 0, "texto": t11, "literal": True}, {"nivel": 0, "texto": "Objeto da contratação:", "tabela": True}]
             vinc = [i for i in itens if re.search(r"Vinculam esta contrata", i["texto"])]
             if vinc:
                 base = vinc[0]["num"]
@@ -152,7 +161,7 @@ def montar(extraidos, form, unidade):
                         t = ("O Aviso de Dispensa Eletrônica;" if "DISPENSA" in lic else
                              "A Autorização de Contratação Direta;" if "INEXIGIB" in lic else "O Edital da Licitação;")
                     novos.append({"nivel": 1, "texto": t})
-            log_aj.append(("Cláusula 1", "Objeto gerado do TR (item 1.1) e tabela com os itens da empresa"))
+            log_aj.append(("Cláusula 1", "1.1 copiado do item 1.1 do TR (sem a tabela); 1.2 com a tabela dos itens da empresa"))
 
         elif tipo == "vigencia":
             itens = [i for i in itens if not M.VIG_PRAZO(i["texto"]) and not M.EXT_EMERG(i["texto"])]
@@ -259,8 +268,12 @@ def montar(extraidos, form, unidade):
         blocos.append({"tipo": "clausula", "texto": f"{n}. {cl['titulo']}"})
         for it in M.renumerar(n, novos):
             if it.get("tabela"):
+                if any(b["tipo"] == "tabela" for b in blocos):
+                    continue  # a tabela do objeto sai uma vez só
                 blocos.append({"tipo": "item", "texto": f"{it['num']}. {it['texto']}", "nivel": 0, "manter_com_proximo": True})
                 blocos.append(_tabela(c))
+            elif it.get("literal"):  # cópia fiel do TR: sem correções automáticas
+                blocos.append({"tipo": "item", "texto": f"{it['num']}. {it['texto']}", "nivel": it["nivel"]})
             else:
                 blocos.append({"tipo": "item", "texto": f"{it['num']}. {_texto_final(it['texto'])}", "nivel": it["nivel"]})
 
@@ -379,8 +392,18 @@ def pendencias(contrato):
                 if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", m.strip()):
                     m = f"data de início da vigência a confirmar ({m.strip()})"
                 out.append({"onde": atual, "o_que": m})
-        if b["tipo"] == "dotacao" and b.get("origem") not in ("nota_empenho", "conferida"):
-            out.append({"onde": atual, "o_que": "dotação toda em amarelo (sem nota de empenho): conferir e completar"})
+        if b["tipo"] == "dotacao":
+            nomes = {"gestao_unidade": "Gestão/Unidade", "fonte": "Fonte", "programa_trabalho": "Programa de Trabalho (PTRES)",
+                     "natureza_despesa": "Elemento/Natureza de Despesa", "plano_interno": "Plano Interno", "nota_empenho": "nº da Nota de Empenho"}
+            if "campos_doc" in b:
+                faltam = [k for k in CAMPOS_DOT if k not in b["campos_doc"]]
+                for k in faltam:
+                    if k == "nota_empenho":
+                        out.append({"onde": atual, "o_que": "nº da Nota de Empenho: não consta na solicitação de empenho – preencher à mão"})
+                    else:
+                        out.append({"onde": atual, "o_que": f"{nomes[k]}: não consta no documento de empenho – conferir (sai em amarelo)"})
+            elif b.get("origem") not in ("nota_empenho", "conferida"):
+                out.append({"onde": atual, "o_que": "dotação toda em amarelo (sem solicitação/nota de empenho): conferir e completar"})
         if b["tipo"] == "reajuste":
             for k, nome in (("data_orcamento", "data do orçamento"), ("indice", "índice de reajuste")):
                 if not b.get(k):

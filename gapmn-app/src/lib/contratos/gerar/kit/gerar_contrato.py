@@ -301,21 +301,28 @@ def bloco_reajuste(b):
 
 
 def bloco_dotacao(b, ug):
-    """origem = "nota_empenho": dados da NE, sem destaque.
-    Qualquer outra origem (ex.: "tr"): tudo em amarelo, para conferir e completar com a NE."""
-    da_ne = b.get("origem") in ("nota_empenho", "conferida")  # conferida = digitada/confirmada na tela de conferência
+    """Cláusula de dotação. Destaque em amarelo campo a campo (ver campos_doc)."""
+    # campos_doc = campos lidos da solicitação/nota de empenho ou confirmados na conferência: saem normais;
+    # os demais saem em amarelo. Sem campos_doc: origem nota_empenho/conferida = tudo normal; senão tudo amarelo.
+    if "campos_doc" in b:
+        ok = set(b.get("campos_doc") or [])
+    else:
+        ok = set(CAMPOS_DOT) if b.get("origem") in ("nota_empenho", "conferida") else set()
 
-    def v(val, nome):
+    def v(chave, val, nome):
         t = P(val, nome)
-        return t if (da_ne or t.startswith("[[")) else f"[[{t}]]"
+        return t if (chave in ok or t.startswith("[[")) else f"[[{t}]]"
     return [
-        f"Gestão/Unidade: {v(b.get('gestao_unidade') or (f'00001/{ug}' if ug else ''), 'Gestão/Unidade')}",
-        f"Fonte de Recursos: {v(b.get('fonte'), 'fonte')}",
-        f"Programa de Trabalho: {v(b.get('programa_trabalho'), 'PTRES')}",
-        f"Elemento de Despesa: {v(b.get('natureza_despesa'), 'natureza de despesa')}",
-        f"Plano Interno: {v(b.get('plano_interno'), 'PI')}",
-        f"Nota de Empenho: {v(b.get('nota_empenho'), '____NE______')}",
+        f"Gestão/Unidade: {v('gestao_unidade', b.get('gestao_unidade') or (f'00001/{ug}' if ug else ''), 'Gestão/Unidade')}",
+        f"Fonte de Recursos: {v('fonte', b.get('fonte'), 'fonte')}",
+        f"Programa de Trabalho: {v('programa_trabalho', b.get('programa_trabalho'), 'PTRES')}",
+        f"Elemento de Despesa: {v('natureza_despesa', b.get('natureza_despesa'), 'natureza de despesa')}",
+        f"Plano Interno: {v('plano_interno', b.get('plano_interno'), 'PI')}",
+        f"Nota de Empenho: {v('nota_empenho', b.get('nota_empenho'), '____NE______')}",
     ]
+
+
+CAMPOS_DOT = ("gestao_unidade", "fonte", "programa_trabalho", "natureza_despesa", "plano_interno", "nota_empenho")
 
 
 # ---------------------------------------------------------------- documento

@@ -2,14 +2,14 @@
 
   # passo 1 – ler os documentos (gera os campos da tela de conferência)
   python3 -m motor ler --tr TR.pdf --minuta MINUTA.pdf --homologacao HOMOLOGACAO.pdf --proposta PROPOSTA.pdf \
-                       [--empenho NE.pdf] --form formulario.json --saida extraidos.json
+                       [--solicitacao SOLICITACAO_EMPENHO.pdf] --form formulario.json --saida extraidos.json
 
   # passo 2 – montar e gerar (depois da conferência; o site grava as correções em extraidos.json["campos"])
   python3 -m motor gerar --extraidos extraidos.json --form formulario.json --unidades unidades_apoiadas.json \
                          --saida-json contrato.json --saida-docx contrato.docx
 
   # os dois de uma vez (teste)
-  python3 -m motor tudo --tr ... --minuta ... --homologacao ... --proposta ... [--empenho ...] \
+  python3 -m motor tudo --tr ... --minuta ... --homologacao ... --proposta ... [--solicitacao ...] \
                         --form formulario.json --unidades unidades_apoiadas.json --pasta saida/
 """
 import argparse
@@ -42,7 +42,8 @@ def main(argv=None):
         p = sub.add_parser(nome)
         for d in ("tr", "minuta", "homologacao", "proposta"):
             p.add_argument(f"--{d}", required=True)
-        p.add_argument("--empenho")
+        p.add_argument("--empenho", "--solicitacao", dest="empenho",
+                       help="solicitação de empenho (SILOMS) ou nota de empenho – opcional")
         p.add_argument("--form", required=True)
         if nome == "ler":
             p.add_argument("--saida", required=True)

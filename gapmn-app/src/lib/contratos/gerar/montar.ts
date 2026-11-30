@@ -10,7 +10,7 @@ export const DOCUMENTOS: { chave: DocChave; rotulo: string; obrigatorio: boolean
   { chave: "minuta", rotulo: "Minuta", obrigatorio: true, kit: "minuta" },
   { chave: "homologacao", rotulo: "Homologação", obrigatorio: true, kit: "homologacao" },
   { chave: "proposta", rotulo: "Proposta", obrigatorio: true, kit: "proposta" },
-  { chave: "nota_empenho", rotulo: "Nota de empenho", obrigatorio: false, kit: "empenho" },
+  { chave: "nota_empenho", rotulo: "Solicitação de empenho (ou NE)", obrigatorio: false, kit: "empenho" },
 ];
 
 export interface FormularioContrato {
@@ -151,7 +151,7 @@ export interface ItemCampos {
   valor_unitario?: number | null; valor_mensal?: number | null; valor_total?: number | null; fonte_valores?: string | null;
 }
 export interface Dotacao {
-  origem?: string | null; gestao_unidade?: string | null; fonte?: string | null; programa_trabalho?: string | null;
+  origem?: string | null; documento?: string | null; campos_doc?: string[] | null; gestao_unidade?: string | null; fonte?: string | null; programa_trabalho?: string | null;
   natureza_despesa?: string | null; plano_interno?: string | null; nota_empenho?: string | null;
 }
 export interface Campos {
@@ -163,6 +163,7 @@ export interface Campos {
   subcontratacao_admitida?: boolean | null; data_orcamento?: string | null; indice?: string | null;
   dotacao?: Dotacao | null; contratada_endereco?: string | null;
   representante_nome?: string | null; representante_tratamento?: string | null; representante_instrumento?: string | null;
+  representante_cpf?: string | null; representante_pista?: string | null; // informativos (onde o nome foi achado na proposta)
   preposto_item_tr?: string | null;
   // só leitura (checagens)
   valor_homologado?: number | null; adjudicatario_confere?: boolean | null; dotacao_tr?: Dotacao | null; nota_empenho?: Record<string, unknown> | null;
@@ -170,16 +171,35 @@ export interface Campos {
 /** O que o kit devolve no etapa_ler e o site guarda no rascunho para o etapa_gerar */
 export type Extraidos = { campos: Campos } & Record<string, unknown>;
 
-export const SO_LEITURA: (keyof Campos)[] = ["valor_homologado", "adjudicatario_confere", "dotacao_tr", "nota_empenho"];
+export const SO_LEITURA: (keyof Campos)[] = ["valor_homologado", "adjudicatario_confere", "dotacao_tr", "nota_empenho", "representante_cpf", "representante_pista"];
+/** Os 6 campos da cláusula de dotação; cada um sai sem amarelo se veio do documento ou se a SCON digitou/confirmou */
+export const CAMPOS_DOTACAO = ["gestao_unidade", "fonte", "programa_trabalho", "natureza_despesa", "plano_interno", "nota_empenho"] as const;
+export type CampoDotacao = (typeof CAMPOS_DOTACAO)[number];
 
-/** Só as chaves que a SCON mudou na conferência (o resto fica como foi lido) */
-export function camposEditados(lidos: Campos, atuais: Campos): Partial<Campos> {
+/** Só as chaves que a SCON mudou na conferência (o resto fica como foi lido). Na dotação, só os campos que ela
+ *  digitou ou confirmou: o kit (rev5+) tira o amarelo campo a campo de quem vier na correção. */
+export function camposEditados(lidos: Campos, atuais: Campos, dotacaoConfirmada: readonly string[] = []): Partial<Campos> {
   const out: Partial<Campos> = {};
   for (const k of Object.keys(atuais) as (keyof Campos)[]) {
     if (SO_LEITURA.includes(k)) continue;
+    if (k === "dotacao") {
+      const a = atuais.dotacao ?? {}, l = lidos.dotacao ?? {};
+      const d: Dotacao = {};
+      for (const c of CAMPOS_DOTACAO) {
+        if ((a[c] ?? null) !== (l[c] ?? null) || (dotacaoConfirmada.includes(c) && a[c])) d[c] = a[c] ?? null;
+      }
+      if (Object.keys(d).length) out.dotacao = d;
+      continue;
+    }
     if (JSON.stringify(atuais[k] ?? null) !== JSON.stringify(lidos[k] ?? null)) (out as Record<string, unknown>)[k] = atuais[k];
   }
   return out;
+}
+
+/** Campos lidos + correções guardadas no rascunho (a dotação vem só com os campos corrigidos) */
+export function aplicarEditados(lidos: Campos, editados: Partial<Campos> | null | undefined): Campos {
+  const e = editados ?? {};
+  return { ...lidos, ...e, ...(e.dotacao ? { dotacao: { ...(lidos.dotacao ?? {}), ...e.dotacao } } : {}) };
 }
 
 const centavos = (v: number) => Math.round(v * 100) / 100;

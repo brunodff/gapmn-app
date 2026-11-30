@@ -6,7 +6,7 @@ import { acharUnidade, type UnidadeApoiada } from "../../lib/apostilamento/unida
 import { carregarUnidades } from "../../lib/apostilamento/unidadesBanco";
 import { kitContrato, type Checagem, type Geracao, type Pendencia } from "../../lib/contratos/gerar/kitContrato";
 import {
-  DOCUMENTOS, camposAmarelosUnidade, camposEditados, errosFormulario, formularioParaKit, formularioVazio, lerItens,
+  DOCUMENTOS, aplicarEditados, camposAmarelosUnidade, camposEditados, errosFormulario, formularioParaKit, formularioVazio, lerItens,
   mascaraCnpj, mascaraPag, ordenarUnidades, unidadeParaKit,
   type Campos, type DocChave, type Extraidos, type FormularioContrato,
 } from "../../lib/contratos/gerar/montar";
@@ -43,6 +43,7 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
   const [arquivos, setArquivos] = useState<Partial<Record<DocChave, File>>>({});
   const [trab, setTrab] = useState<Trabalho>(NOVO);
   const [campos, setCampos] = useState<Campos>({});
+  const [dotacaoConfirmada, setDotacaoConfirmada] = useState<string[]>([]);
   const [checagem, setChecagem] = useState<Checagem | null>(null);
   const [checando, setChecando] = useState(false);
   const [geracao, setGeracao] = useState<Geracao | null>(null);
@@ -67,7 +68,7 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
 
   const unidade = useMemo(() => acharUnidade(unidades, form.unidade_sigla), [unidades, form.unidade_sigla]);
   const lidos = useMemo(() => trab.extraidos?.campos ?? {}, [trab.extraidos]);
-  const editados = useMemo(() => camposEditados(lidos, campos), [lidos, campos]);
+  const editados = useMemo(() => camposEditados(lidos, campos, dotacaoConfirmada), [lidos, campos, dotacaoConfirmada]);
 
   // o validador do kit roda a cada mudança da conferência (meio segundo depois da última tecla)
   useEffect(() => {
@@ -116,7 +117,7 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
         setProgresso(null); setErro(msg); return;
       }
       const lidosAgora = r.extraidos.campos;
-      setCampos(lidosAgora);
+      setCampos(lidosAgora); setDotacaoConfirmada([]);
       setChecagem({ erros: r.erros, alertas: r.alertas, pendencias: r.pendencias, ajustes: r.ajustes });
       await guardarCom(t, { situacao: "lido", extraidos: r.extraidos }, { editados: {}, resultado: { erros: r.erros, alertas: r.alertas, pendencias: r.pendencias } });
       setProgresso(null); setEtapa("conferencia");
@@ -157,7 +158,8 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
       setTrab({ id: r.id, situacao: r.situacao, extraidos: r.extraidos, docxPath: r.docx_path });
       setProgresso(null);
       if (r.extraidos) {
-        setCampos({ ...r.extraidos.campos, ...(r.campos_editados ?? {}) });
+        setCampos(aplicarEditados(r.extraidos.campos, r.campos_editados));
+        setDotacaoConfirmada(Object.keys(r.campos_editados?.dotacao ?? {}));
         void kitContrato.iniciar().catch(() => undefined);
         setEtapa("conferencia");
         return;
@@ -169,7 +171,7 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
   }
 
   function novo() {
-    setForm(formularioVazio()); setArquivos({}); setTrab(NOVO); setCampos({}); setChecagem(null); setGeracao(null); setDocx(null); setErro(null); setProgresso(null);
+    setForm(formularioVazio()); setArquivos({}); setTrab(NOVO); setCampos({}); setDotacaoConfirmada([]); setChecagem(null); setGeracao(null); setDocx(null); setErro(null); setProgresso(null);
     setEtapa("formulario");
     void kitContrato.iniciar().catch(() => undefined); // o Python do navegador carrega enquanto a pessoa preenche
   }
@@ -203,6 +205,7 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
       {etapa === "conferencia" && trab.extraidos && (
         <>
           <Conferencia campos={campos} lidos={lidos} form={form} sufixoUnidade={unidade?.sufixo_numero_contrato ?? null} checagem={checagem} checando={checando}
+            dotacaoConfirmada={dotacaoConfirmada} onConfirmarDotacao={(k, sim) => setDotacaoConfirmada((l) => (sim ? [...new Set([...l, k])] : l.filter((x) => x !== k)))}
             onCampos={setCampos} onForm={setForm} />
           <div className="flex flex-wrap items-center gap-3">
             <button className={primario} disabled={!!progresso || checando || !!checagem?.erros.length || !unidade} onClick={() => void gerar()}>Confirmar e gerar .docx</button>
@@ -332,7 +335,7 @@ function Formulario({ form, setForm, unidades, unidade, arquivos, setArquivos, o
         <div className="grid gap-2 sm:grid-cols-2">
           {DOCUMENTOS.map((d) => (
             <label key={d.chave} className="block rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-700">
-              <span className="font-semibold">{d.rotulo}{d.obrigatorio ? "*" : " (opcional – preenche a dotação orçamentária)"}</span>
+              <span className="font-semibold">{d.rotulo}{d.obrigatorio ? "*" : " – opcional: SILOMS ou NE; preenche a dotação orçamentária"}</span>
               <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="mt-1 block w-full text-[11px]"
                 onChange={(e) => { const f = e.target.files?.[0]; setArquivos({ ...arquivos, [d.chave]: f }); }} />
               {arquivos[d.chave] && <span className="text-[11px] text-emerald-700">📎 {arquivos[d.chave]!.name}</span>}
