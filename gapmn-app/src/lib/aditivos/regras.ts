@@ -7,8 +7,11 @@ import {
 } from "./tipos.ts";
 import { BIBLIOTECA_PARECERES } from "./bibliotecaPareceres.ts";
 
-export const NOMES: Record<Alteracao, string> = { prorrogacao: "prorrogação de vigência", reajuste: "reajuste", acrescimo: "acréscimo", supressao: "supressão" };
-const COM_ARTIGO: Record<Alteracao, string> = { prorrogacao: "a prorrogação de vigência", reajuste: "o reajuste", acrescimo: "o acréscimo", supressao: "a supressão" };
+export const NOMES: Record<Alteracao, string> = { prorrogacao: "prorrogação de vigência", reajuste: "reajuste", repactuacao: "repactuação", acrescimo: "acréscimo", supressao: "supressão" };
+const COM_ARTIGO: Record<Alteracao, string> = { prorrogacao: "a prorrogação de vigência", reajuste: "o reajuste", repactuacao: "a repactuação", acrescimo: "o acréscimo", supressao: "a supressão" };
+/** Reajuste (índice) e repactuação (dedicação exclusiva) já estão nas cláusulas de todo contrato: não dependem de parecer
+ *  referencial e, sozinhos, não levam o processo à CJU (revisão 10, seção 9.1; PREVISTAS_NO_CONTRATO do kit) */
+export const PREVISTAS_NO_CONTRATO: Alteracao[] = ["reajuste", "repactuacao"];
 export const LIMITE_LEI = 25; // art. 125 da Lei 14.133/2021 (50% só para reforma de edifício/equipamento)
 export const UM_MILHAO = 1_000_000;
 
@@ -46,6 +49,10 @@ export function alteracoes(d: Pick<DadosAditivo, "aditivo">): Alteracao[] {
   return ALTERACOES.filter((k) => !!d.aditivo?.[k]);
 }
 export const temReajuste = (d: Pick<DadosAditivo, "aditivo">) => !!d.aditivo?.reajuste;
+export const temRepactuacao = (d: Pick<DadosAditivo, "aditivo">) => !!d.aditivo?.repactuacao;
+/** Serviço contínuo COM dedicação exclusiva de mão de obra (tem_demo do kit): o único caso de repactuação */
+export const temDemo = (d: Pick<DadosAditivo, "dedicacao_exclusiva" | "natureza_objeto">) =>
+  d.dedicacao_exclusiva === true || /com dedica/i.test(String(d.natureza_objeto ?? ""));
 /** Prorrogação de vigência marcada (formato antigo, sem bloco "aditivo", é sempre prorrogação) */
 export const temProrrogacao = (d: Pick<DadosAditivo, "aditivo">) => (d.aditivo == null ? true : !!d.aditivo.prorrogacao);
 
@@ -74,7 +81,7 @@ export function motivosAnuencia(d: Pick<DadosAditivo, "aditivo">): string[] {
   return m;
 }
 
-/** Valor que o contrato passará a ter: valor atual + reajuste + acréscimo − supressão (ou o informado) */
+/** Valor que o contrato passará a ter: valor atual + reajuste + repactuação + acréscimo − supressão (ou o informado) */
 export function valorNovo(d: Pick<DadosAditivo, "aditivo" | "valor_atual" | "valor_novo">): number | null {
   const atual = numero(d.valor_atual);
   if (atual == null) return null;
@@ -83,6 +90,7 @@ export function valorNovo(d: Pick<DadosAditivo, "aditivo" | "valor_atual" | "val
   let novo = atual;
   const ad = d.aditivo ?? {};
   if (ad.reajuste && numero(ad.reajuste.valor) != null) novo += numero(ad.reajuste.valor)!;
+  if (ad.repactuacao && numero(ad.repactuacao.valor) != null) novo += numero(ad.repactuacao.valor)!;
   if (ad.acrescimo && numero(ad.acrescimo.valor) != null) novo += numero(ad.acrescimo.valor)!;
   if (ad.supressao && numero(ad.supressao.valor) != null) novo -= numero(ad.supressao.valor)!;
   return Math.round(novo * 100) / 100;
@@ -125,6 +133,10 @@ export function objetoDaFicha(d: Pick<DadosAditivo, "aditivo" | "contrato">): st
       : `Prorrogar ${exc}o Contrato nº ${ct} por mais ${prazo}, com renovação do valor contratual`);
   }
   if (ad.reajuste) linhas.push(`Reajustar o Contrato nº ${ct}, conforme índice ${ad.reajuste.indice || "_____"}${ad.reajuste.percentual ? ` (${ad.reajuste.percentual})` : ""}`);
+  if (ad.repactuacao) {
+    const instr = String(ad.repactuacao.instrumento ?? "").trim();
+    linhas.push(`Repactuar os preços do Contrato nº ${ct}${instr ? `, em decorrência ${/^(conven|senten)/i.test(instr) ? "da" : "do"} ${instr}` : ""}`);
+  }
   for (const [chave, verbo] of [["acrescimo", "Acrescer"], ["supressao", "Suprimir"]] as const) {
     const x = ad[chave];
     if (!x) continue;
@@ -179,7 +191,7 @@ export function pareceresDoAditivo(lista: ParecerReferencial[]): ParecerReferenc
 // Parecer fora da biblioteca (seção 2.4.1, item 2): o objeto sai da EMENTA do próprio PDF, sem a parte padrão
 // (manifestação jurídica referencial, ON AGU nº 55, portaria, validade), mais a frase do parecer sobre a alteração.
 const PALAVRAS_ALTERACAO: Record<Alteracao, RegExp> = {
-  prorrogacao: /prorroga[çc][ãa]o|vig[êe]ncia/i, reajuste: /reajuste/i, acrescimo: /acr[ée]scimo|supress[ãa]o|25\s?%/i, supressao: /acr[ée]scimo|supress[ãa]o|25\s?%/i,
+  prorrogacao: /prorroga[çc][ãa]o|vig[êe]ncia/i, reajuste: /reajuste/i, repactuacao: /repactua[çc][ãa]o/i, acrescimo: /acr[ée]scimo|supress[ãa]o|25\s?%/i, supressao: /acr[ée]scimo|supress[ãa]o|25\s?%/i,
 };
 const PADRAO_EMENTA = /manifesta[çc][ãa]o jur[ií]dica referencial|^mjr$|orienta[çc][ãa]o normativa|portaria normativa|^direito administrativo$|^licita[çc][õo]es e contratos$|validade|advocacia-geral da uni[ãa]o/i;
 function caixaDeFrase(s: string): string {
@@ -230,6 +242,10 @@ export interface AnalisePareceres {
   pareceres: (ParecerReferencial & { fundamenta: Alteracao[]; motivo_texto: string })[];
   vencidos: ParecerReferencial[];
   descobertas: string[];
+  /** reajuste/repactuação sem parecer que os cubra: fundamento = cláusula do contrato, sem CJU (revisão 10) */
+  por_clausula: Alteracao[];
+  /** alterações fundamentadas por parecer (o título do Atestado cita só estas) */
+  cobertas: Alteracao[];
   vai_para_cju: boolean;
 }
 export function analisarPareceres(d: Pick<DadosAditivo, "aditivo" | "pareceres_referenciais">, hoje: string): AnalisePareceres {
@@ -243,6 +259,7 @@ export function analisarPareceres(d: Pick<DadosAditivo, "aditivo" | "pareceres_r
   for (const p of todos) { const v = dataBr(p.validade); (v && v < hoje ? vencidos : vigentes).push(p); }
   const cobertura: Partial<Record<Alteracao, string>> = {};
   const descobertas: string[] = [];
+  const porClausula: Alteracao[] = [];
   for (const alt of alts) {
     const pct = alt === "acrescimo" || alt === "supressao" ? numero((ad[alt] as { percentual?: unknown } | null)?.percentual) : null;
     // prorrogação EXCEPCIONAL (art. 57, § 4º, da Lei 8.666; revisão 7): nenhum parecer referencial cobre → CJU
@@ -255,6 +272,7 @@ export function analisarPareceres(d: Pick<DadosAditivo, "aditivo" | "pareceres_r
       ok = p; break;
     }
     if (ok) { cobertura[alt] = ok.numero; continue; }
+    if (PREVISTAS_NO_CONTRATO.includes(alt)) { porClausula.push(alt); continue; }
     let motivo = NOMES[alt];
     const venc = vencidos.find((p) => (p.cobre ?? []).includes(alt));
     if (pct != null && pct > LIMITE_LEI) motivo += ` (${pct2(pct)}, acima do limite de ${LIMITE_LEI}%)`;
@@ -267,7 +285,8 @@ export function analisarPareceres(d: Pick<DadosAditivo, "aditivo" | "pareceres_r
     if (!cobre.length) continue;
     usados.push({ ...p, fundamenta: cobre, motivo_texto: p.motivo || `Fundamenta ${listaJuntada(cobre.map((a) => COM_ARTIGO[a]))} deste termo aditivo.` });
   }
-  return { alteracoes: alts, pareceres: usados, vencidos, descobertas, vai_para_cju: descobertas.length > 0 || !alts.length };
+  return { alteracoes: alts, pareceres: usados, vencidos, descobertas, por_clausula: porClausula,
+    cobertas: alts.filter((a) => a in cobertura), vai_para_cju: descobertas.length > 0 || !alts.length };
 }
 export function fraseObservacaoParecer(an: AnalisePareceres): string | null {
   if (!an.descobertas.length) return null;
@@ -347,6 +366,11 @@ export function itensDaLista(d: DadosAditivo, hoje: string): ItemLista[] {
   const idx = String(d.aditivo?.reajuste?.indice || (d as { reajuste?: { indice?: string } }).reajuste?.indice || "").trim();
   add("calculadora", `Comprovante do índice de reajuste${idx ? ` ${idx}` : ""} – ${fonteDoIndice(idx)} (consulta anexada ao Parecer Técnico).`, temReajuste(d));
   add("memoria_calculo", "Memória de Cálculo – Reajuste.", temReajuste(d));
+  // com repactuação (revisão 10): pedido + instrumento coletivo + análise da planilha, depois da Memória
+  const base = String(d.lei ?? "14133").replace(/\D/g, "") !== "8666" ? "art. 135, § 6º, da Lei nº 14.133/2021" : "art. 57 da IN SEGES/MPDG nº 5/2017";
+  add("repac_pedido", `Pedido de repactuação da contratada, acompanhado da planilha de custos e formação de preços atualizada (${base}).`, temRepactuacao(d));
+  add("repac_instrumento", "Acordo, convenção ou dissídio coletivo de trabalho que fundamenta a repactuação, com o registro no Ministério do Trabalho e Emprego.", temRepactuacao(d));
+  add("repac_analise", "Análise da planilha de custos e formação de preços pela fiscalização (memória de cálculo da repactuação).", temRepactuacao(d));
   add("bol_aci", "Boletim de Designação do Agente de Controle Interno.");
   add("bol_od", "Boletim de Designação do Ordenador de Despesas.");
   add("bol_fiscalizacao", "Boletim de Designação da Fiscalização atualizado.");
@@ -442,6 +466,8 @@ export const NOMES_ITEM: Record<string, string> = {
   consulta_cpf_socio: "Regularidade do CPF do sócio", procuracao: "Procuração", exclusividade: "Atestado de Exclusividade",
   ficha_autorizacao: "Ficha de Autorização da Prorrogação", atestado_adequacao: "Atestado de Adequação ao Parecer Referencial",
   memoria_calculo: "Memória de Cálculo – Reajuste",
+  repac_pedido: "Pedido de repactuação e planilha de custos", repac_instrumento: "Acordo/convenção coletiva (registro no MTE)",
+  repac_analise: "Análise da planilha pela fiscalização",
 };
 /** Itens que o site gera (o resto é anexo do fiscal); boletins ficam no SILOMS e a Calculadora vai dentro do Parecer Técnico */
 export const GERADOS_PELO_SITE = ["disp_orcamentaria", "vantajosidade", "demonstrativo_saldo", "parecer_tecnico", "mapa_riscos", "pesquisa_precos", "ficha_autorizacao", "atestado_adequacao"];
@@ -507,7 +533,7 @@ export function alertasDoAditivo(d: DadosAditivo, e: EstadoAditivo, hoje: string
   extra: { unidadeCadastrada?: boolean | null } = {}): Alerta[] {
   const a: Alerta[] = [];
   const alts = alteracoes(d);
-  if (!alts.length) a.push({ nivel: "critico", texto: "Marque o que o aditivo vai fazer (prorrogação, reajuste, acréscimo ou supressão).", bloqueia: true, secao: "alteracoes" });
+  if (!alts.length) a.push({ nivel: "critico", texto: "Marque o que o aditivo vai fazer (prorrogação, reajuste, repactuação, acréscimo ou supressão).", bloqueia: true, secao: "alteracoes" });
   if (extra.unidadeCadastrada === false) a.push({ nivel: "atencao", texto: `A OM signatária ${d.om_signataria?.sigla || "?"} não está cadastrada em Reajustes › Configurações: cadastre antes de gerar os documentos (o site não usa os dados de outra unidade no lugar).`, secao: "oms" });
   for (const k of ["acrescimo", "supressao"] as const) {
     if (d.aditivo[k] && pctKit(d.aditivo[k]!.percentual) == null) a.push({ nivel: "atencao", texto: `${k === "acrescimo" ? "Acréscimo" : "Supressão"} sem o percentual: os itens de anuência da contratada entram na Lista por segurança. Informe o percentual.`, secao: "alteracoes" });
@@ -529,7 +555,18 @@ export function alertasDoAditivo(d: DadosAditivo, e: EstadoAditivo, hoje: string
     const pct = numero(d.aditivo[k]?.percentual);
     if (pct != null && pct > LIMITE_LEI) a.push({ nivel: "critico", texto: `${k === "acrescimo" ? "Acréscimo" : "Supressão"} de ${pct2(pct)}: passa de ${LIMITE_LEI}% (art. 125 da Lei 14.133/2021; 50% só para reforma de edifício/equipamento).`, secao: "alteracoes" });
   }
-  if (d.aditivo.reajuste && numero(d.aditivo.reajuste.valor) == null) a.push({ nivel: "atencao", texto: "Reajuste sem o valor em R$: traga o total da memória de cálculo (seção Memória de Cálculo).", secao: "memoria" });
+  if (d.aditivo.reajuste && numero(d.aditivo.reajuste.valor) == null) a.push({ nivel: "atencao", texto: "Reajuste sem o valor em R$: complete o cadastro do contrato na aba Reajustes (percentual e print) e clique em ↻ Atualizar na seção 1.", secao: "alteracoes" });
+  // repactuação (revisão 10, seção 9.2)
+  const repac = d.aditivo.repactuacao;
+  if (repac) {
+    if (!temDemo(d)) a.push({ nivel: "critico", texto: "Repactuação marcada, mas o contrato não está como serviço contínuo COM dedicação exclusiva de mão de obra: conferir a natureza do objeto (seção 2) ou a caixa Dedicação exclusiva no Reajustes.", secao: "alteracoes" });
+    if (d.aditivo.prorrogacao) a.push({ nivel: "atencao", texto: "Repactuação junto com a prorrogação: o pedido da contratada precisa ser anterior à assinatura deste termo; repactuação não pedida até a prorrogação fica preclusa (IN SEGES/MPDG nº 5/2017, art. 57, § 7º).", secao: "alteracoes" });
+    const faltam = ([["instrumento", "acordo/convenção coletiva"], ["efeitos", "início dos efeitos"], ["valor", "valor"], ["pedido", "data do pedido"]] as const)
+      .filter(([k]) => repac[k] == null || String(repac[k]).trim() === "").map(([, n]) => n);
+    if (faltam.length) a.push({ nivel: "atencao", texto: `Repactuação sem ${listaJuntada(faltam)}: sai em amarelo nos documentos.`, secao: "alteracoes" });
+  }
+  if (temDemo(d) && d.aditivo.reajuste && !repac) a.push({ nivel: "atencao", texto: "Em contrato com dedicação exclusiva, a mão de obra é repactuada; o reajuste por índice só vale para os itens que o contrato preveja (insumos/materiais) – conferir.", secao: "alteracoes" });
+  if (alts.length && alts.every((x) => PREVISTAS_NO_CONTRATO.includes(x))) a.push({ nivel: "info", texto: `Aditivo só com ${listaJuntada(alts.map((x) => NOMES[x]))}: pode ser formalizado por apostila (Lei 14.133, art. 136, I) – use a ferramenta de Reajustes.`, secao: "alteracoes" });
   const an = analisarPareceres(d, hoje);
   for (const x of an.descobertas) a.push({ nivel: "critico", texto: `${x.charAt(0).toUpperCase()}${x.slice(1)} sem parecer referencial vigente – este termo aditivo deverá ir para análise jurídica (CJU).`, secao: "pareceres" });
   const chaves = itensDaLista(d, hoje).map((i) => i.chave);

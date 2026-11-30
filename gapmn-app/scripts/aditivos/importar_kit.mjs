@@ -27,6 +27,8 @@ const ARQUIVOS = [
   "gerar_mapa_riscos.py", "gerar_pesquisa_precos.py", "gerar_ficha_autorizacao.py", "gerar_atestado_adequacao.py",
   "montar_zip.py", "verificar_sicaf.py", "consultar_regularidade.py", "biblioteca_riscos.json", "biblioteca_pareceres.json",
   "brasao.png",
+  // revisão 10: reajuste do aditivo puxado do cadastro dos Reajustes e filtros da tela inicial
+  "reajuste_vinculo.py", "filtros_contratos.py",
 ];
 const PESSOAL = [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, /[\w.-]+@[\w-]+\.[\w.]+/, /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/];
 

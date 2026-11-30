@@ -299,6 +299,16 @@ def consolidada_json(json_str):
     return json.dumps(cr.analisar_json(json.loads(json_str)), ensure_ascii=False, default=str)
 
 
+def vinculo(cadastro_json, data_ref):
+    """Reajuste do aditivo puxado do cadastro dos Reajustes (revisões 8 e 10): bloco_aditivo do reajuste_vinculo.py do kit.
+    data_ref (dd/mm/aaaa) = início do novo período (com prorrogação) ou hoje."""
+    import datetime
+    import reajuste_vinculo
+    ref = datetime.datetime.strptime(data_ref, "%d/%m/%Y").date()
+    bloco, avisos = reajuste_vinculo.bloco_aditivo(json.loads(cadastro_json), ref)
+    return json.dumps({"bloco": bloco, "avisos": avisos}, ensure_ascii=False, default=str)
+
+
 def juntar(caminhos_json, destino):
     """Item 13: um PDF só (consolidada + certidões que faltaram), na ordem recebida."""
     import consultar_regularidade as cr

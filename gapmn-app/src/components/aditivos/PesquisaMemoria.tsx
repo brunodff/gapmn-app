@@ -107,8 +107,19 @@ export function MemoriaAditivo({ d, numeroContrato, memoria, onReajuste, onMemor
       const r = await motor.simular(dados, config, (t) => setMsg({ ok: true, txt: t }));
       const novos = r.resumo.reajustes.filter((x) => x.novo);
       const pct = novos.map((x) => `${x.indice_pct.toFixed(6).replace(".", ",")}%`).join(" e ");
-      onReajuste({ indice: dados.indice?.nome || null, percentual: pct || null, valor: Math.round(r.resumo.valor_termo * 100) / 100 });
-      setMsg({ ok: true, txt: `Reajuste ${dados.indice?.nome ?? ""} ${pct}: ${brl(r.resumo.valor_termo)} (valor reajustado ${brl(r.resumo.valor_reajustado)}).${r.avisos.length ? ` Avisos: ${r.avisos.join("; ")}` : ""}` });
+      const valor = Math.round(r.resumo.valor_termo * 100) / 100;
+      const avisos = r.avisos.length ? ` Avisos: ${r.avisos.join("; ")}` : "";
+      const quadro = d.aditivo.reajuste?.origem === "reajustes" ? d.aditivo.reajuste : null;
+      // revisão 10: o reajuste da seção 1 vem do cadastro (quadro); aqui o motor da Memória só confere o valor
+      if (quadro) {
+        const igual = quadro.valor != null && Math.abs(quadro.valor - valor) < 0.005;
+        setMsg({ ok: igual, txt: igual
+          ? `✔ Motor da Memória de Cálculo: ${brl(valor)} (${dados.indice?.nome ?? ""} ${pct}), igual ao quadro do reajuste da seção 1.${avisos}`
+          : `Motor da Memória de Cálculo: ${brl(valor)} (${pct || "sem reajuste pedido agora"}); o quadro da seção 1 está com ${quadro.valor == null ? "valor pendente" : brl(quadro.valor)}. Confira no Reajustes os reajustes "Pedido agora" e clique em ↻ Atualizar no quadro.${avisos}` });
+        return;
+      }
+      onReajuste({ indice: dados.indice?.nome || null, percentual: pct || null, valor });
+      setMsg({ ok: true, txt: `Reajuste ${dados.indice?.nome ?? ""} ${pct}: ${brl(r.resumo.valor_termo)} (valor reajustado ${brl(r.resumo.valor_reajustado)}).${avisos}` });
     } catch (e) { setMsg({ ok: false, txt: e instanceof Error ? e.message : String(e) }); } finally { setOcupado(false); }
   }
   async function gerarMemoria() {
@@ -128,7 +139,7 @@ export function MemoriaAditivo({ d, numeroContrato, memoria, onReajuste, onMemor
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap gap-2">
         <button type="button" className={botao} onClick={onAbrirReajustes}>Abrir o contrato nos Reajustes ↗</button>
-        {!ro && <button type="button" className={botao} disabled={ocupado} onClick={() => void calcular()}>🧮 Calcular o reajuste (Termo Aditivo)</button>}
+        {!ro && <button type="button" className={botao} disabled={ocupado} onClick={() => void calcular()}>{d.aditivo.reajuste?.origem === "reajustes" ? "🧮 Conferir o valor no motor da Memória" : "🧮 Calcular o reajuste (Termo Aditivo)"}</button>}
         {!ro && <button type="button" className={botao} disabled={ocupado} onClick={() => void gerarMemoria()}>📊 Gerar a Memória de Cálculo</button>}
       </div>
       {msg && <p className={msg.ok ? "text-slate-600" : "text-red-700"}>{msg.txt}</p>}

@@ -150,7 +150,8 @@ ART = {
     "14133": {
         "prorrogacao": "art. 107", "prorrogacao_escopo": "art. 111", "prorrogacao_com_alteracao": "art. 106, art. 107",
         "prorrogacao_excepcional": "art. 107",            # não há prorrogação excepcional na 14.133 (limite decenal)
-        "reajuste": "art. 92, § 4º", "acrescimo": "art. 124, inciso I, alínea \"b\", e art. 125",
+        "reajuste": "art. 92, § 4º", "repactuacao": "art. 92, § 4º, inciso II, e art. 135",
+        "acrescimo": "art. 124, inciso I, alínea \"b\", e art. 125",
         "supressao": "art. 124, inciso I, alínea \"b\", e art. 125",
         "supressao_acordo": "art. 124, inciso II, alínea \"a\" (acordo entre as partes)",
         "limite": "art. 125",
@@ -159,6 +160,8 @@ ART = {
         "prorrogacao": "art. 57, inciso II", "prorrogacao_escopo": "art. 57, § 1º", "prorrogacao_com_alteracao": "art. 57, inciso II",
         "prorrogacao_excepcional": "art. 57, § 4º",
         "reajuste": "art. 40, inciso XI, e art. 55, inciso III",
+        # a 8.666 não trata de repactuação: o fundamento é o decreto e a IN (texto completo, sem "da Lei nº 8.666")
+        "repactuacao": "art. 12, inciso II, do Decreto nº 9.507/2018 e arts. 54 e 57 da IN SEGES/MPDG nº 5/2017",
         "acrescimo": "art. 65, inciso I, alínea \"b\", e § 1º", "supressao": "art. 65, inciso I, alínea \"b\", e § 1º",
         "supressao_acordo": "art. 65, § 2º, inciso II (acordo entre as partes)",
         "limite": "art. 65, § 1º",
@@ -325,6 +328,15 @@ def artigos_enquadramento(d, lei, avisos):
                          (A["prorrogacao_com_alteracao"] if alt_valor else A["prorrogacao"]))
     if ad.get("reajuste"):
         frags.append(A["reajuste"])
+    repac_8666 = None
+    if ad.get("repactuacao"):
+        if lei == "8666":
+            repac_8666 = A["repactuacao"]          # vai à parte, com as próprias normas
+        else:
+            frags.append(A["repactuacao"])
+        if not tem_demo(d):
+            avisos.append("🔴 Repactuação marcada, mas o contrato não está como serviço contínuo COM dedicação "
+                          "exclusiva de mão de obra – a repactuação só cabe nesse caso (Lei 14.133, art. 135). Conferir.")
     for k in ("acrescimo", "supressao"):
         x = ad.get(k)
         if not x:
@@ -342,10 +354,14 @@ def artigos_enquadramento(d, lei, avisos):
         if f not in vistos:
             vistos.add(f), unicos.append(f)
     if not unicos:
-        return ""
+        return repac_8666 or ""
     if len(unicos) == 1:
-        return f"{unicos[0]}, {LEIS[lei]}"
-    return "; ".join(unicos[:-1]) + "; e " + unicos[-1] + f", todos {LEIS[lei]}"
+        txt = f"{unicos[0]}, {LEIS[lei]}"
+    else:
+        txt = "; ".join(unicos[:-1]) + "; e " + unicos[-1] + f", todos {LEIS[lei]}"
+    if repac_8666:
+        txt += f"; e, quanto à repactuação, {repac_8666}"
+    return txt
 
 
 def art_de(chave, d, lei):
@@ -363,7 +379,35 @@ def art_de(chave, d, lei):
         f = A["supressao_acordo"] if pct > LIMITE_ANUENCIA else A["supressao"]
     else:
         f = A[chave]
+    if chave == "repactuacao" and lei == "8666":
+        return f
     return f"{f}, {LEIS[lei]}"
+
+
+def repac_dados(d, avisos, item):
+    """Campos da repactuação (aditivo.repactuacao) com os avisos do que falta."""
+    rp = (d.get("aditivo") or {}).get("repactuacao") or {}
+    instr = str(rp.get("instrumento") or "").strip()
+    reg = str(rp.get("registro") or "").strip()
+    art = "da " if instr.lower().startswith(("conven", "senten")) else "do "
+    instr_txt = (art + instr) if instr else None
+    reg_txt = f" (registro no MTE nº {reg})" if reg else ""
+    efeitos = rp.get("efeitos")
+    valor = num(rp["valor"]) if rp.get("valor") not in (None, "") else None
+    for campo, val, rot in (("instrumento", instr, "acordo/convenção coletiva que fundamenta a repactuação"),
+                            ("efeitos", efeitos, "início dos efeitos financeiros"),
+                            ("valor", valor, "valor da repactuação (diferença no valor do contrato)")):
+        if val in (None, ""):
+            avisos.append(f"{item}: repactuação sem {rot} (aditivo.repactuacao.{campo}).")
+    return rp, instr_txt, reg_txt, efeitos, valor
+
+
+def tem_demo(d):
+    """Contrato de serviço contínuo COM dedicação exclusiva de mão de obra (único caso de repactuação)."""
+    if d.get("dedicacao_exclusiva") is True:
+        return True
+    nat = str(d.get("natureza_objeto") or "").lower()
+    return "com dedica" in nat
 
 
 def periodo(d, avisos):
@@ -399,6 +443,14 @@ def tipos_alteracao(d, lei, ini, fim, atual, avisos):
             avisos.append("Reajuste sem percentual (todas as casas decimais da Calculadora do Cidadão).")
         linhas.append(["Reajuste de ", p or falta("XX,XXXXXX%"), ", conforme índice ",
                        rj.get("indice") or falta("XXXX"), f", sobre o valor {base} do contrato"])
+    if ad.get("repactuacao"):
+        rp, instr, reg_txt, efeitos, valor = repac_dados(d, avisos, "Item 8")
+        l = ["Repactuação dos preços do contrato, em decorrência ", instr or falta("[acordo/convenção coletiva de trabalho]"),
+             reg_txt, ", com efeitos financeiros a partir de ", efeitos or falta("__/__/____"), ", no valor de ",
+             brl_ext(valor) if valor is not None else falta("R$ ___")]
+        if rp.get("percentual") not in (None, ""):
+            l.append(f" ({pct_txt(num(rp['percentual']))} sobre o valor {base} do contrato)")
+        linhas.append(l)
     for k, nome in (("acrescimo", "Acréscimo"), ("supressao", "Supressão")):
         x = ad.get(k)
         if not x:
@@ -481,6 +533,30 @@ def motivos_sugeridos(d, lei, ini, fim, atual, novo, avisos):
               ", resultando no valor corrigido de ", brl_ext(corrigido) if corrigido is not None else falta("R$ ___"),
               ", fonte de pesquisa: Calculadora do Cidadão (Banco Central do Brasil)."]
         out.append(p)
+    if ad.get("repactuacao"):
+        rp, instr, reg_txt, efeitos, valor = repac_dados(d, [], "Item 9")
+        base_ = {"anual": "anual", "mensal": "mensal", "total": "total"}.get(pt.get("base", "anual"), "anual")
+        crp = pt.get("clausula_repactuacao") or cr
+        abre = ("O presente Termo Aditivo contempla, ainda, a repactuação dos preços do contrato, " if (pr or rj) else
+                "A celebração do presente Termo Aditivo decorre da repactuação dos preços do contrato, ")
+        p = [abre, "solicitada pela contratada em ", rp.get("pedido") or falta("__/__/____"), ", em decorrência ",
+             instr or falta("[acordo/convenção coletiva de trabalho]"), reg_txt, ", conforme estabelece a "]
+        if crp:
+            p.append(crp)
+        else:
+            p.append(falta("CLÁUSULA ___, item ___ (cláusula de repactuação)"))
+            avisos.append("Item 9: cláusula de repactuação não informada (parecer_tecnico.clausula_repactuacao).")
+        p += [" do contrato. A variação dos custos foi demonstrada analiticamente na planilha de custos e formação de "
+              "preços apresentada pela contratada e conferida pela fiscalização, resultando no acréscimo de ",
+              brl_ext(valor) if valor is not None else falta("R$ ___"), f" ao valor {base_} do contrato, com efeitos "
+              "financeiros a partir de ", efeitos or falta("__/__/____"), ", na forma do ", art_de("repactuacao", d, lei), "."]
+        if not rp.get("pedido"):
+            avisos.append("Item 9: data do pedido de repactuação da contratada não informada (aditivo.repactuacao.pedido).")
+        if pr:
+            avisos.append("Repactuação junto com a prorrogação: o pedido da contratada precisa ser anterior à assinatura "
+                          "deste termo; repactuação não pedida até a prorrogação fica preclusa (IN SEGES/MPDG nº 5/2017, "
+                          "art. 57, § 7º). Conferir a data do pedido.")
+        out.append(p)
     for k, nome, verbo in (("acrescimo", "O acréscimo", "justifica-se pela necessidade de"),
                            ("supressao", "A supressão", "decorre de")):
         x = ad.get(k)
@@ -527,6 +603,12 @@ def parecer_fiscal(d, lei, ini, fim, atual, novo):
             p.append(f", no valor de {brl_ext(num(rj['valor']))}")
         p.append(f", nos termos do {art_de('reajuste', d, lei)}")
         partes.append(p)
+    if ad.get("repactuacao"):
+        rp, instr, reg_txt, efeitos, valor = repac_dados(d, [], "Item 11")
+        partes.append(["à repactuação dos preços do contrato, em decorrência ",
+                       instr or falta("[acordo/convenção coletiva de trabalho]"), ", no valor de ",
+                       brl_ext(valor) if valor is not None else falta("R$ ___"), ", com efeitos financeiros a partir de ",
+                       efeitos or falta("__/__/____"), f", nos termos do {art_de('repactuacao', d, lei)}"])
     for k, art_txt in (("acrescimo", "ao acréscimo"), ("supressao", "à supressão")):
         x = ad.get(k)
         if not x:

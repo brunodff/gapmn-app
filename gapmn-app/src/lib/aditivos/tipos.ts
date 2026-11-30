@@ -2,15 +2,33 @@
 // que o kit da SCON (src/lib/aditivos/kit) lê; o app guarda em contratos_aditivos.dados e o entrega ao kit no
 // navegador (Pyodide). Campos e regras: ESPECIFICACAO - Automacao-Aditivos (gapmn.app).md, seções 1 a 5.
 
-export type Alteracao = "prorrogacao" | "reajuste" | "acrescimo" | "supressao";
-export const ALTERACOES: Alteracao[] = ["prorrogacao", "reajuste", "acrescimo", "supressao"];
+export type Alteracao = "prorrogacao" | "reajuste" | "repactuacao" | "acrescimo" | "supressao";
+export const ALTERACOES: Alteracao[] = ["prorrogacao", "reajuste", "repactuacao", "acrescimo", "supressao"];
 
 export interface Prorrogacao {
   modalidade: "com_valor" | "sem_valor"; meses: number | null; inicio: string | null; fim?: string | null;
   /** prorrogação excepcional (art. 57, § 4º, da Lei 8.666; revisão 7): sempre vai para a CJU */
   excepcional?: boolean; justificativa?: string | null;
 }
-export interface ReajusteAditivo { indice: string | null; percentual: string | null; valor: number | null }
+/** Reajuste do aditivo (revisões 8 e 10): o MESMO cadastro do contrato na aba Reajustes. O site preenche o bloco com o
+ *  reajuste_vinculo.py do kit (bloco_aditivo); índice, percentual e valor são os que os documentos leem. */
+export interface PeriodoReajuste { ordem: number; periodo: string; efeitos: string; situacao: string; percentual?: string | number | null; print?: string | null; documento?: string | null; assinatura?: string | null }
+export interface ReajusteAditivo {
+  indice: string | null; percentual: string | null; valor: number | null;
+  origem?: "reajustes"; vinculo_reajuste?: string | null; fonte_indice?: string | null; clausula?: string | null;
+  data_orcamento?: string | null; data_partida?: string | null; data_partida_motivo?: string | null; ultimo_reajuste?: PeriodoReajuste | null;
+  base?: string | null; periodos?: PeriodoReajuste[]; efeitos?: string | null;
+  valor_atual?: number | null; valor_reajustado?: number | null; prints?: string[];
+  /** quando o site leu o cadastro dos Reajustes (e quem o salvou por último lá) */
+  lido_em?: string | null; cadastro_salvo?: string | null;
+  /** data de referência usada (início do novo período ou o dia da leitura) e as pendências do quadro */
+  data_referencia?: string | null; avisos?: string[];
+}
+/** Repactuação (revisão 10, seção 9.2): só em serviço contínuo COM dedicação exclusiva de mão de obra */
+export interface Repactuacao {
+  instrumento: string | null; registro?: string | null; data_base?: string | null; efeitos: string | null; pedido: string | null;
+  valor: number | null; percentual: number | null;
+}
 export interface AlteracaoValor { valor: number | null; percentual: number | null; descricao: string | null }
 
 export interface Ordenador { nome: string; posto: string; feminino: boolean; portaria: string; publicacao: string; matricula: string }
@@ -68,7 +86,11 @@ export interface DadosAditivo {
   om_signataria: OmSignataria;
   numero_aditivo: number | null;
   empenho: Empenho;
-  aditivo: { prorrogacao: Prorrogacao | null; reajuste: ReajusteAditivo | null; acrescimo: AlteracaoValor | null; supressao: AlteracaoValor | null };
+  aditivo: { prorrogacao: Prorrogacao | null; reajuste: ReajusteAditivo | null; repactuacao?: Repactuacao | null; acrescimo: AlteracaoValor | null; supressao: AlteracaoValor | null };
+  /** contrato de serviço contínuo COM dedicação exclusiva de mão de obra (cadastro dos Reajustes ou seção 2): habilita a repactuação */
+  dedicacao_exclusiva?: boolean | null;
+  /** texto da natureza do objeto (seção 2): o kit e os filtros da tela inicial leem */
+  natureza_objeto?: string | null;
   valor_atual: number | null;
   valor_novo?: number | null;
   merito_administrativo: string;
@@ -114,6 +136,8 @@ export interface ParecerTecnico {
   base?: "anual" | "mensal" | "total";
   clausula_vigencia?: string | null;
   clausula_reajuste?: string | null;
+  /** cláusula de repactuação (revisão 10); vazia = a de reajuste, em amarelo */
+  clausula_repactuacao?: string | null;
   /** null = automático (só com reajuste: "Consulta índice <índice>") */
   anexos?: string[] | null;
   /** null = as sugestões do site; lista = sai exatamente essa lista (o que o fiscal deixou na tela) */
@@ -154,6 +178,8 @@ export interface EstadoAditivo {
   tipo_risco: "todos" | "servicos" | "demo" | "fornecimento";
   /** a SCON editou a lista de pareceres (senão ela segue o catálogo conforme as alterações, a natureza e a lei) */
   pareceres_manuais?: boolean;
+  /** a natureza do objeto foi escolhida na seção 2 (vale como confirmada para os filtros da tela inicial; revisão 10) */
+  natureza_conferida?: boolean;
   sicaf?: ResultadoSicaf & { arquivo: string; em: string };
   regularidade?: ResultadoRegularidade & { fonte: "api" | "pdf"; em: string; complementos: Record<string, string> };
   ultimo_empenho?: { ne?: string; data?: string; origem: string } | null;

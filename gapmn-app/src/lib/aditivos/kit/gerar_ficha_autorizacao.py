@@ -156,6 +156,10 @@ def objeto_e_valores(d, erros, avisos):
         idx = rj.get("indice") or "_____"
         pct = f" ({rj['percentual']})" if rj.get("percentual") else ""
         linhas.append(f"Reajustar o Contrato nº {ct}, conforme índice {idx}{pct}")
+    rp = ad.get("repactuacao")
+    if rp:
+        instr = str(rp.get("instrumento") or "").strip()
+        linhas.append(f"Repactuar os preços do Contrato nº {ct}" + (f", em decorrência {'da' if instr.lower().startswith(('conven', 'senten')) else 'do'} {instr}" if instr else ""))
     for chave, verbo, nome in (("acrescimo", "Acrescer", "Acréscimo"), ("supressao", "Suprimir", "Supressão")):
         x = ad.get(chave)
         if x:
@@ -171,7 +175,7 @@ def objeto_e_valores(d, erros, avisos):
                 avisos.append(f"{nome} de {num(x['percentual']):.2f}%".replace(".", ",") + f" passa de {LIMITE_ALTERACAO:.0f}% "
                               "(art. 125 da Lei 14.133/2021; 50% só para reforma) – conferir.")
     if not linhas:
-        erros.append("Nenhuma opção marcada no aditivo (prorrogação, reajuste, acréscimo ou supressão).")
+        erros.append("Nenhuma opção marcada no aditivo (prorrogação, reajuste, repactuação, acréscimo ou supressão).")
     romanos = ["I", "II", "III", "IV", "V", "VI"]
     objeto = "\n".join(f"{romanos[i]} - {t};" if i < len(linhas) - 1 else f"{romanos[i]} - {t}."
                        for i, t in enumerate(linhas))
@@ -187,6 +191,10 @@ def objeto_e_valores(d, erros, avisos):
         novo = atual
         if rj and rj.get("valor") is not None:
             novo += num(rj["valor"])
+        if rp and rp.get("valor") not in (None, ""):
+            novo += num(rp["valor"])
+        elif rp:
+            avisos.append("Repactuação sem valor em R$ (aditivo.repactuacao.valor): o valor novo não a inclui.")
         if ad.get("acrescimo") and ad["acrescimo"].get("valor") is not None:
             novo += num(ad["acrescimo"]["valor"])
         if ad.get("supressao") and ad["supressao"].get("valor") is not None:

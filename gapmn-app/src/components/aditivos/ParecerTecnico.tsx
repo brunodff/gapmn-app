@@ -53,6 +53,7 @@ export default function ParecerTecnico({ d, onChange, prints, printsDoAditivo, o
         <div className="text-[11px] text-slate-500 sm:pt-4">Lei: <b>{p.lei === "8666" ? "8.666/1993" : "14.133/2021"}</b> (campo "Lei do contrato", seção 2)</div>
         {ad.prorrogacao && <div className="sm:col-span-2"><Campo rotulo="Cláusula de vigência" valor={pt.clausula_vigencia ?? ""} onChange={(v) => setPT({ clausula_vigencia: v || null })} placeholder="CLÁUSULA SEGUNDA – VIGÊNCIA E PRORROGAÇÃO, item 2.1" dica="lida do PDF do contrato nos Reajustes; confira" /></div>}
         {ad.reajuste && <div className="sm:col-span-2"><Campo rotulo="Cláusula de reajuste" valor={pt.clausula_reajuste ?? ""} onChange={(v) => setPT({ clausula_reajuste: v || null })} placeholder="CLÁUSULA SÉTIMA – REAJUSTE, item 7.2" /></div>}
+        {ad.repactuacao && <div className="sm:col-span-2"><Campo rotulo="Cláusula de repactuação" valor={pt.clausula_repactuacao ?? ""} onChange={(v) => setPT({ clausula_repactuacao: v || null })} placeholder="CLÁUSULA OITAVA – REPACTUAÇÃO, item 8.1" dica="vazia = usa a de reajuste (sai em amarelo no documento)" /></div>}
       </div>
       {ad.reajuste && <p className="text-slate-600">Anexos (automático): <b>Consulta índice {ad.reajuste.indice || "____"}.</b> Sem reajuste a linha não sai.</p>}
 

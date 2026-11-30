@@ -6,7 +6,7 @@ import type { DadosReajuste } from "../apostilamento/tipos";
 import { acharUnidade, unidadePadrao, type UnidadeApoiada } from "../apostilamento/unidades";
 import { carregarUnidades } from "../apostilamento/unidadesBanco";
 import { AUTORIDADE_CEFA, eCefa, isoParaBr, proximoAditivo, type AguParecer } from "./regras.ts";
-import type { DadosAditivo, EstadoAditivo, Lei, NaturezaObjeto, ParecerTecnico, PesquisaPrecosAditivo, RegistroAditivo } from "./tipos.ts";
+import { NATUREZAS, type DadosAditivo, type EstadoAditivo, type Lei, type NaturezaObjeto, type ParecerTecnico, type PesquisaPrecosAditivo, type RegistroAditivo } from "./tipos.ts";
 import { clausulaParaParecer } from "./parecer.ts";
 import { omParaTermo } from "./termo.ts";
 import { empenhoDoGov } from "./saldo.ts";
@@ -25,20 +25,32 @@ const siglaNorm = (s: string) => s.trim().toUpperCase().replace(/\s+/g, " ");
 
 export interface ContratoParaAditivo {
   numero_contrato: string; contrato: string; objeto: string; empresa: string; om: string; vigencia_fim: string | null; aditivos: number;
+  /** para os filtros da tela inicial (revisão 10, seção 9.4): objeto completo, caixa Dedicação exclusiva dos Reajustes e a
+   *  natureza do objeto confirmada na seção 2 do último aditivo; aditivo em rascunho para o botão "Abrir" */
+  objeto_completo: string; dedicacao_exclusiva: boolean; natureza_objeto: string | null; aditivo_aberto: string | null;
 }
 export async function contratosParaAditivo(): Promise<ContratoParaAditivo[]> {
   const [c, a] = await Promise.all([
-    supabase.from("contratos_apostilamento").select("numero_contrato, dados, carga").limit(2000),
-    supabase.from("contratos_aditivos").select("numero_contrato").limit(5000),
+    supabase.from("contratos_apostilamento").select("numero_contrato, dados, carga, dedicacao_exclusiva").limit(2000),
+    supabase.from("contratos_aditivos").select("id, numero_contrato, situacao, atualizado_em, natureza:estado->>natureza, conferida:estado->>natureza_conferida").order("atualizado_em", { ascending: false }).limit(5000),
   ]);
   if (c.error) throw new Error(c.error.message);
   const contagem = new Map<string, number>();
-  for (const x of (a.data ?? []) as { numero_contrato: string }[]) contagem.set(x.numero_contrato, (contagem.get(x.numero_contrato) ?? 0) + 1);
-  return ((c.data ?? []) as { numero_contrato: string; dados: Partial<DadosReajuste> | null; carga: Record<string, any> | null }[]).map((r) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+  const natureza = new Map<string, string>();
+  const aberto = new Map<string, string>();
+  for (const x of (a.data ?? []) as { id: string; numero_contrato: string; situacao: string; natureza: string | null; conferida: string | null }[]) {
+    contagem.set(x.numero_contrato, (contagem.get(x.numero_contrato) ?? 0) + 1);
+    const nat = x.conferida === "true" ? NATUREZAS.find(([k]) => k === x.natureza)?.[1] : null;
+    if (nat && !natureza.has(x.numero_contrato)) natureza.set(x.numero_contrato, nat);
+    if (x.situacao !== "gerado" && !aberto.has(x.numero_contrato)) aberto.set(x.numero_contrato, x.id);
+  }
+  return ((c.data ?? []) as { numero_contrato: string; dados: Partial<DadosReajuste> | null; carga: Record<string, any> | null; dedicacao_exclusiva: boolean | null }[]).map((r) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
     numero_contrato: r.numero_contrato, contrato: r.dados?.contrato || r.numero_contrato,
     objeto: r.dados?.objeto_resumido || r.carga?.siloms?.descricao_resumida || "", empresa: r.dados?.empresa?.nome || r.carga?.siloms?.empresa_nome_contrato || "",
     om: r.carga?.siloms?.ug_responsavel || r.dados?.om_contratante_sigla || "", vigencia_fim: r.carga?.siloms?.vigencia_fim ?? null,
     aditivos: contagem.get(r.numero_contrato) ?? 0,
+    objeto_completo: [r.dados?.objeto_completo, r.dados?.objeto_resumido, r.carga?.siloms?.descricao_resumida].filter(Boolean).join(" · "),
+    dedicacao_exclusiva: !!r.dedicacao_exclusiva, natureza_objeto: natureza.get(r.numero_contrato) ?? null, aditivo_aberto: aberto.get(r.numero_contrato) ?? null,
   })).sort((x, y) => x.contrato.localeCompare(y.contrato));
 }
 
@@ -189,10 +201,16 @@ export async function apagarAditivo(id: string): Promise<void> {
   const { error } = await supabase.from("contratos_aditivos").delete().eq("id", id);
   if (error) throw new Error(/row-level|permission/i.test(error.message) ? "Só quem criou o aditivo, a SCON, ADMIN e DEV podem apagá-lo." : error.message);
 }
-/** Itens e reajuste do cadastro dos Reajustes (para a pesquisa de preços e a memória de cálculo) */
-export async function cadastroReajuste(numero_contrato: string): Promise<{ dados: DadosReajuste | null; carga: Record<string, unknown> | null }> {
-  const { data } = await supabase.from("contratos_apostilamento").select("dados, carga").eq("numero_contrato", numero_contrato).maybeSingle();
-  return { dados: (data?.dados ?? null) as DadosReajuste | null, carga: (data?.carga ?? null) as Record<string, unknown> | null };
+export interface CadastroDoContrato {
+  dados: DadosReajuste | null; carga: Record<string, unknown> | null;
+  /** caixa "Dedicação exclusiva de mão de obra" dos Reajustes e quem salvou o cadastro por último (revisão 10) */
+  dedicacao_exclusiva: boolean; atualizado_nome: string | null; atualizado_em: string | null;
+}
+/** Itens e reajuste do cadastro dos Reajustes (pesquisa de preços, memória de cálculo e o quadro do reajuste da seção 1) */
+export async function cadastroReajuste(numero_contrato: string): Promise<CadastroDoContrato> {
+  const { data } = await supabase.from("contratos_apostilamento").select("dados, carga, dedicacao_exclusiva, atualizado_nome, atualizado_em").eq("numero_contrato", numero_contrato).maybeSingle();
+  return { dados: (data?.dados ?? null) as DadosReajuste | null, carga: (data?.carga ?? null) as Record<string, unknown> | null,
+    dedicacao_exclusiva: !!data?.dedicacao_exclusiva, atualizado_nome: data?.atualizado_nome ?? null, atualizado_em: data?.atualizado_em ?? null };
 }
 /** TR vinculado ao contrato (Contratos SCON › Documentos › Termo de Referência) */
 export async function trDoContrato(numero_contrato: string): Promise<{ nome: string; url: string } | null> {

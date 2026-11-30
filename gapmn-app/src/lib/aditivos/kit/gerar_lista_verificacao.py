@@ -22,6 +22,7 @@ Itens condicionais (só entram quando se aplicam):
   19 Memória de cálculo ........... reajuste = true
 A numeração é refeita na ordem acima, sem buracos.
 """
+import re
 import json, os, sys, datetime
 from docx import Document
 from docx.shared import Pt, Inches, Cm, RGBColor
@@ -47,6 +48,11 @@ def tem_reajuste(d):
     if ad is not None:
         return bool(ad.get("reajuste"))
     return bool(d.get("reajuste"))
+
+
+def tem_repactuacao(d):
+    """Repactuação marcada (só contratos com dedicação exclusiva de mão de obra)."""
+    return bool((d.get("aditivo") or {}).get("repactuacao"))
 
 
 LIMITE_ANUENCIA = 25.0   # acima disso a contratada não é obrigada a aceitar (art. 125 da Lei 14.133 / art. 65 § 1º da 8.666)
@@ -138,6 +144,15 @@ def itens_da_lista(d):
     add("calculadora", [(f"Comprovante do índice de reajuste{(' ' + idx_) if idx_ else ''} – {fonte_} ", False, False),
                         ("(consulta anexada ao Parecer Técnico).", False, True)], tem_reajuste(d))
     add("memoria_calculo", [("Memória de Cálculo – Reajuste.", False, False)], tem_reajuste(d))
+    # com repactuação (dedicação exclusiva de mão de obra): pedido + instrumento coletivo + análise da planilha
+    lei_ = re.sub(r"\D", "", str(d.get("lei") or "14133"))
+    base_pedido = ("art. 135, § 6º, da Lei nº 14.133/2021" if lei_ != "8666" else "art. 57 da IN SEGES/MPDG nº 5/2017")
+    add("repac_pedido", [("Pedido de repactuação da contratada, acompanhado da planilha de custos e formação de preços "
+                          f"atualizada ({base_pedido}).", False, False)], tem_repactuacao(d))
+    add("repac_instrumento", [("Acordo, convenção ou dissídio coletivo de trabalho que fundamenta a repactuação, com o "
+                               "registro no Ministério do Trabalho e Emprego.", False, False)], tem_repactuacao(d))
+    add("repac_analise", [("Análise da planilha de custos e formação de preços pela fiscalização (memória de cálculo da "
+                           "repactuação).", False, False)], tem_repactuacao(d))
     add("bol_aci", [("Boletim de Designação do Agente de Controle Interno.", False, False)])
     add("bol_od", [("Boletim de Designação do Ordenador de Despesas.", False, False)])
     add("bol_fiscalizacao", [("Boletim de Designação da Fiscalização atualizado.", False, False)])

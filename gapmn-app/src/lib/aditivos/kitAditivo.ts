@@ -1,6 +1,7 @@
 // Cliente do worker do kit de Termos Aditivos: uma instância por aba, pedidos numerados (como o motor de reajuste).
 import type { PedidoAditivo, RespostaAditivo } from "./aditivo.worker";
-import type { DadosAditivo, ResultadoRegularidade, ResultadoSicaf } from "./tipos";
+import type { DadosAditivo, ReajusteAditivo, ResultadoRegularidade, ResultadoSicaf } from "./tipos";
+import type { CadastroVinculo } from "./vinculo";
 
 type Pendente = { ok: (r: { resultado: unknown; arquivo?: ArrayBuffer }) => void; erro: (e: Error) => void; progresso?: (etapa: string) => void };
 let worker: Worker | null = null;
@@ -51,6 +52,9 @@ export interface Conferencia {
 export const kitAditivo = {
   iniciar: (progresso?: (etapa: string) => void) => pedir({ tipo: "iniciar" }, progresso).then(() => true),
   conferir: async (dados: DadosAditivo, progresso?: (etapa: string) => void) => (await pedir({ tipo: "conferir", dados }, progresso)).resultado as Conferencia,
+  /** Reajuste do aditivo pelo cadastro dos Reajustes (reajuste_vinculo.bloco_aditivo do kit; revisões 8 e 10) */
+  vinculo: async (cadastro: CadastroVinculo, dataRef: string, progresso?: (etapa: string) => void) =>
+    (await pedir({ tipo: "vinculo", cadastro, data_ref: dataRef }, progresso)).resultado as { bloco: ReajusteAditivo; avisos: string[] },
   sicaf: async (texto: string, cnpj: string, progresso?: (etapa: string) => void) => (await pedir({ tipo: "sicaf", texto, cnpj }, progresso)).resultado as ResultadoSicaf,
   consolidadaTexto: async (texto: string, progresso?: (etapa: string) => void) => (await pedir({ tipo: "consolidada_texto", texto }, progresso)).resultado as ResultadoRegularidade,
   consolidadaJson: async (json: unknown, progresso?: (etapa: string) => void) => (await pedir({ tipo: "consolidada_json", json }, progresso)).resultado as ResultadoRegularidade,

@@ -1,0 +1,1253 @@
+{
+ "cenarios": [
+  {
+   "nome": "A",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": {
+      "indice": "IPCA",
+      "percentual": null,
+      "valor": null
+     },
+     "repactuacao": null,
+     "acrescimo": null,
+     "supressao": null
+    }
+   },
+   "por_clausula": [
+    "reajuste"
+   ],
+   "cobertas": [
+    "prorrogacao"
+   ],
+   "descobertas": [],
+   "vai_para_cju": false,
+   "pareceres": [
+    "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU"
+   ]
+  },
+  {
+   "nome": "B",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": null,
+     "repactuacao": {
+      "valor": 1000,
+      "instrumento": null,
+      "efeitos": null,
+      "pedido": null,
+      "percentual": null
+     },
+     "acrescimo": null,
+     "supressao": null
+    }
+   },
+   "por_clausula": [
+    "repactuacao"
+   ],
+   "cobertas": [
+    "prorrogacao"
+   ],
+   "descobertas": [],
+   "vai_para_cju": false,
+   "pareceres": [
+    "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU"
+   ]
+  },
+  {
+   "nome": "C",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [],
+    "aditivo": {
+     "prorrogacao": null,
+     "reajuste": {
+      "indice": "IPCA",
+      "percentual": null,
+      "valor": null
+     },
+     "repactuacao": null,
+     "acrescimo": null,
+     "supressao": null
+    }
+   },
+   "por_clausula": [
+    "reajuste"
+   ],
+   "cobertas": [],
+   "descobertas": [],
+   "vai_para_cju": false,
+   "pareceres": []
+  },
+  {
+   "nome": "D",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": null,
+     "repactuacao": null,
+     "acrescimo": {
+      "valor": 30000,
+      "percentual": 30,
+      "descricao": null
+     },
+     "supressao": null
+    }
+   },
+   "por_clausula": [],
+   "cobertas": [
+    "prorrogacao"
+   ],
+   "descobertas": [
+    "acréscimo (30,00%, acima do limite de 25%)"
+   ],
+   "vai_para_cju": true,
+   "pareceres": [
+    "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU"
+   ]
+  },
+  {
+   "nome": "E",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": {
+      "indice": "IPCA",
+      "percentual": null,
+      "valor": null
+     },
+     "repactuacao": null,
+     "acrescimo": null,
+     "supressao": null
+    }
+   },
+   "por_clausula": [
+    "reajuste"
+   ],
+   "cobertas": [],
+   "descobertas": [
+    "prorrogação de vigência"
+   ],
+   "vai_para_cju": true,
+   "pareceres": []
+  },
+  {
+   "nome": "F",
+   "dados": {
+    "lei": "14133",
+    "valor_atual": 100000,
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao",
+       "reajuste"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": {
+      "indice": "IPCA",
+      "percentual": null,
+      "valor": null
+     },
+     "repactuacao": null,
+     "acrescimo": null,
+     "supressao": null
+    }
+   },
+   "por_clausula": [],
+   "cobertas": [
+    "prorrogacao",
+    "reajuste"
+   ],
+   "descobertas": [],
+   "vai_para_cju": false,
+   "pareceres": [
+    "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU"
+   ]
+  }
+ ],
+ "exemplos": [
+  {
+   "nome": "repactuacao/lei14133",
+   "dados": {
+    "om_nome": "[NOME DA OM SOLICITANTE/RESPONSÁVEL PELO CONTRATO]",
+    "om_signataria": {
+     "nome": "[NOME DA ORGANIZAÇÃO MILITAR QUE ASSINA O CONTRATO]",
+     "sigla": "[SIGLA DA OM]",
+     "ug": "[UG]",
+     "artigo": "do",
+     "endereco": "[endereço da OM – ex.: Avenida Exemplo, 100, Bairro, CEP 00000-000]",
+     "cnpj": "[CNPJ da OM]",
+     "cidade": "[Cidade]",
+     "ordenador": {
+      "nome": "[NOME DO ORDENADOR DE DESPESAS]",
+      "posto": "[POSTO/QUADRO]",
+      "feminino": false,
+      "portaria": "[PORTARIA de nomeação nº ___, de __ de ______ de ____]",
+      "publicacao": "[BOLETIM nº ___, de __ de ______ de ____]",
+      "matricula": "[matrícula]"
+     }
+    },
+    "pag": "[NUP/PAG – ex.: 00000.000000/0000-00]",
+    "contrato": "001/SIGLA/2026",
+    "numero_aditivo": 2,
+    "tipo_contrato": "Despesa",
+    "lei": "14133",
+    "licitacao": "[Pregão Eletrônico nº ___/____]",
+    "objeto_contrato": "Prestação de serviços de limpeza e conservação, com dedicação exclusiva de mão de obra",
+    "objeto_resumido": "[Objeto resumido do contrato]",
+    "contratada": {
+     "nome": "[RAZÃO SOCIAL DA CONTRATADA]",
+     "cnpj": "[00.000.000/0000-00]",
+     "endereco": "na [endereço da contratada, em Cidade/UF, CEP 00000-000]",
+     "representante": "[NOME DO REPRESENTANTE DA EMPRESA]"
+    },
+    "valor_atual": 120000.0,
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": null,
+     "acrescimo": null,
+     "supressao": null,
+     "repactuacao": {
+      "instrumento": "Convenção Coletiva de Trabalho 2026/2026",
+      "registro": "AM000045/2026",
+      "data_base": "01/01/2026",
+      "efeitos": "01/01/2026",
+      "valor": 9600.0,
+      "percentual": 8,
+      "pedido": "20/11/2026"
+     }
+    },
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência de contratos de serviços contínuos",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "empenho": {
+     "numero": "[____NE______]",
+     "gestao_unidade": "[Gestão/UG]",
+     "fonte": "[Fonte]",
+     "programa_trabalho": "[PTRES]",
+     "acao": "[Ação]",
+     "plano_interno": "[Plano Interno]",
+     "natureza_despesa": "[Natureza de Despesa]",
+     "exercicio": "[ano]"
+    },
+    "merito_administrativo": "[Justificativa do mérito administrativo, escrita pelo fiscal]",
+    "nao_anexados": {},
+    "observacao": "",
+    "vantajosidade": {
+     "om_cabecalho": null,
+     "objeto": "[objeto do contrato]",
+     "motivos": [
+      "[Motivo 1 – ex.: O índice oficial fixado no contrato é adequado para refletir os valores de mercado.]",
+      "[Motivo 2 – ex.: Os preços praticados no mercado, conforme a Pesquisa de Preços, são superiores aos do contrato.]"
+     ]
+    },
+    "historico": [
+     {
+      "documento": "Contrato inicial",
+      "valor": 100000.0
+     },
+     {
+      "documento": "1º Termo Aditivo",
+      "valor": 100000.0
+     },
+     {
+      "documento": "1º Termo de Apostilamento",
+      "valor": 120000.0
+     }
+    ],
+    "itens": [
+     {
+      "item": "1",
+      "descricao": "[Descrição do item 1, como no contrato]",
+      "valor_atual": 72000.0
+     },
+     {
+      "item": "2",
+      "descricao": "[Descrição do item 2, como no contrato]",
+      "valor_atual": 48000.0
+     }
+    ],
+    "anexos": {},
+    "parecer_tecnico": {
+     "numero": "[___/____]",
+     "natureza": "continuado",
+     "base": "anual",
+     "clausula_vigencia": "[CLÁUSULA ___ – DA VIGÊNCIA, item ___]",
+     "clausula_reajuste": "[CLÁUSULA ___ – DO REAJUSTE, item ___]",
+     "clausula_repactuacao": "CLÁUSULA OITAVA, item 8.1"
+    },
+    "riscos": [
+     {
+      "nome": "[Risco 1 – ex.: Empresa não manter as condições de habilitação]",
+      "probabilidade": "Média",
+      "impacto": "Alto",
+      "dano": "[Dano que o risco pode causar]",
+      "acao_preventiva": "[Ação preventiva]",
+      "acao_contingencia": "[Ação de contingência]"
+     },
+     {
+      "nome": "[Risco 2 – ex.: Atraso na execução dos serviços]",
+      "probabilidade": "Baixa",
+      "impacto": "Médio",
+      "dano": "[Dano que o risco pode causar]",
+      "acao_preventiva": "[Ação preventiva]",
+      "acao_contingencia": "[Ação de contingência]"
+     }
+    ],
+    "pesquisa_precos": {
+     "fonte_tr": "[Termo de Referência da contratação]",
+     "data_pesquisa": "[dd/mm/aaaa]",
+     "atualizacao": "[índice de atualização – ex.: IPCA até mm/aaaa]",
+     "criterio": "mediana",
+     "itens": [
+      {
+       "item": 1,
+       "descricao": "[Descrição do item 1]",
+       "codigo": "[CATSER/CATMAT]",
+       "unidade": "mês",
+       "quantidade": 12,
+       "preco_contratado": 6000.0,
+       "precos": [
+        {
+         "fonte": "[Fonte 1 – ex.: Compras.gov.br – UASG ___ – Pregão ___]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 6100.0,
+         "valor_atualizado": 6150.0
+        },
+        {
+         "fonte": "[Fonte 2]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 6300.0,
+         "valor_atualizado": 6340.0
+        },
+        {
+         "fonte": "[Fonte 3]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 5980.0,
+         "valor_atualizado": 6020.0
+        }
+       ]
+      }
+     ]
+    },
+    "saldo_periodo": {
+     "inicio": "01/01/2026",
+     "fim": "31/12/2026",
+     "documento_periodo": "[documento que fixou o período – ex.: 1º Termo Aditivo]",
+     "empenhos": [
+      {
+       "numero": "[2026NE000001]",
+       "data": "[dd/mm/aaaa]",
+       "empenhado": 90000,
+       "liquidado": 80000,
+       "pago": 80000
+      },
+      {
+       "numero": "[2026NE000002]",
+       "data": "[dd/mm/aaaa]",
+       "empenhado": 30000,
+       "liquidado": 20000,
+       "pago": 15000
+      }
+     ],
+     "pendentes": [
+      {
+       "descricao": "[Serviço executado e ainda não pago – ex.: competência dezembro]",
+       "periodo": "[dd/mm/aaaa a dd/mm/aaaa]",
+       "nf": "[nº da NF]",
+       "valor": 5000,
+       "empenho": "[2026NE000002]"
+      }
+     ],
+     "observacoes": "[Observações da fiscalização]"
+    },
+    "termo_aditivo": {
+     "numero": "[___/____]",
+     "preco_complemento": "",
+     "garantia": {
+      "exige": true,
+      "percentual": 5,
+      "base": "termo"
+     }
+    },
+    "autoridade_superior": "[Cargo da autoridade superior que autoriza a prorrogação]",
+    "dedicacao_exclusiva": true,
+    "natureza_objeto": "serviço contínuo com dedicação exclusiva de mão de obra"
+   },
+   "itens": [
+    "anuencia_consulta",
+    "anuencia_resposta",
+    "disp_orcamentaria",
+    "vantajosidade",
+    "demonstrativo_saldo",
+    "parecer_tecnico",
+    "mapa_riscos",
+    "pesquisa_precos",
+    "repac_pedido",
+    "repac_instrumento",
+    "repac_analise",
+    "bol_aci",
+    "bol_od",
+    "bol_fiscalizacao",
+    "sicaf",
+    "consulta_cnpj",
+    "parecer_referencial",
+    "atestado_adequacao"
+   ],
+   "valor_novo": 129600.0,
+   "objeto": "I - Prorrogar o Contrato nº 001/SIGLA/2026 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Repactuar os preços do Contrato nº 001/SIGLA/2026, em decorrência da Convenção Coletiva de Trabalho 2026/2026.",
+   "documentos": [
+    "lista",
+    "declaracao",
+    "vantajosidade",
+    "demonstrativo",
+    "parecer",
+    "mapa",
+    "pesquisa",
+    "atestado"
+   ],
+   "por_clausula": [
+    "repactuacao"
+   ],
+   "cobertas": [
+    "prorrogacao"
+   ],
+   "vai_para_cju": false
+  },
+  {
+   "nome": "repactuacao/lei8666",
+   "dados": {
+    "om_nome": "[NOME DA OM SOLICITANTE/RESPONSÁVEL PELO CONTRATO]",
+    "om_signataria": {
+     "nome": "[NOME DA ORGANIZAÇÃO MILITAR QUE ASSINA O CONTRATO]",
+     "sigla": "[SIGLA DA OM]",
+     "ug": "[UG]",
+     "artigo": "do",
+     "endereco": "[endereço da OM – ex.: Avenida Exemplo, 100, Bairro, CEP 00000-000]",
+     "cnpj": "[CNPJ da OM]",
+     "cidade": "[Cidade]",
+     "ordenador": {
+      "nome": "[NOME DO ORDENADOR DE DESPESAS]",
+      "posto": "[POSTO/QUADRO]",
+      "feminino": false,
+      "portaria": "[PORTARIA de nomeação nº ___, de __ de ______ de ____]",
+      "publicacao": "[BOLETIM nº ___, de __ de ______ de ____]",
+      "matricula": "[matrícula]"
+     }
+    },
+    "pag": "[NUP/PAG – ex.: 00000.000000/0000-00]",
+    "contrato": "001/SIGLA/2026",
+    "numero_aditivo": 2,
+    "tipo_contrato": "Despesa",
+    "lei": "8666",
+    "licitacao": "[Pregão Eletrônico nº ___/____]",
+    "objeto_contrato": "Prestação de serviços de limpeza e conservação, com dedicação exclusiva de mão de obra",
+    "objeto_resumido": "[Objeto resumido do contrato]",
+    "contratada": {
+     "nome": "[RAZÃO SOCIAL DA CONTRATADA]",
+     "cnpj": "[00.000.000/0000-00]",
+     "endereco": "na [endereço da contratada, em Cidade/UF, CEP 00000-000]",
+     "representante": "[NOME DO REPRESENTANTE DA EMPRESA]"
+    },
+    "valor_atual": 120000.0,
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027",
+      "fim": "31/12/2027"
+     },
+     "reajuste": null,
+     "acrescimo": null,
+     "supressao": null,
+     "repactuacao": {
+      "instrumento": "Convenção Coletiva de Trabalho 2026/2026",
+      "registro": "AM000045/2026",
+      "data_base": "01/01/2026",
+      "efeitos": "01/01/2026",
+      "valor": 9600.0,
+      "percentual": 8,
+      "pedido": "20/11/2026"
+     }
+    },
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CONSU/PGF/AGU",
+      "objeto": "Prorrogação de vigência de contratos de serviços contínuos",
+      "data": "01/01/2025",
+      "validade": "31/12/2030",
+      "cobre": [
+       "prorrogacao"
+      ],
+      "objeto_fixo": true
+     }
+    ],
+    "empenho": {
+     "numero": "[____NE______]",
+     "gestao_unidade": "[Gestão/UG]",
+     "fonte": "[Fonte]",
+     "programa_trabalho": "[PTRES]",
+     "acao": "[Ação]",
+     "plano_interno": "[Plano Interno]",
+     "natureza_despesa": "[Natureza de Despesa]",
+     "exercicio": "[ano]"
+    },
+    "merito_administrativo": "[Justificativa do mérito administrativo, escrita pelo fiscal]",
+    "nao_anexados": {},
+    "observacao": "",
+    "vantajosidade": {
+     "om_cabecalho": null,
+     "objeto": "[objeto do contrato]",
+     "motivos": [
+      "[Motivo 1 – ex.: O índice oficial fixado no contrato é adequado para refletir os valores de mercado.]",
+      "[Motivo 2 – ex.: Os preços praticados no mercado, conforme a Pesquisa de Preços, são superiores aos do contrato.]"
+     ]
+    },
+    "historico": [
+     {
+      "documento": "Contrato inicial",
+      "valor": 100000.0
+     },
+     {
+      "documento": "1º Termo Aditivo",
+      "valor": 100000.0
+     },
+     {
+      "documento": "1º Termo de Apostilamento",
+      "valor": 120000.0
+     }
+    ],
+    "itens": [
+     {
+      "item": "1",
+      "descricao": "[Descrição do item 1, como no contrato]",
+      "valor_atual": 72000.0
+     },
+     {
+      "item": "2",
+      "descricao": "[Descrição do item 2, como no contrato]",
+      "valor_atual": 48000.0
+     }
+    ],
+    "anexos": {},
+    "parecer_tecnico": {
+     "numero": "[___/____]",
+     "natureza": "continuado",
+     "base": "anual",
+     "clausula_vigencia": "[CLÁUSULA ___ – DA VIGÊNCIA, item ___]",
+     "clausula_reajuste": "[CLÁUSULA ___ – DO REAJUSTE, item ___]",
+     "clausula_repactuacao": "CLÁUSULA OITAVA, item 8.1"
+    },
+    "riscos": [
+     {
+      "nome": "[Risco 1 – ex.: Empresa não manter as condições de habilitação]",
+      "probabilidade": "Média",
+      "impacto": "Alto",
+      "dano": "[Dano que o risco pode causar]",
+      "acao_preventiva": "[Ação preventiva]",
+      "acao_contingencia": "[Ação de contingência]"
+     },
+     {
+      "nome": "[Risco 2 – ex.: Atraso na execução dos serviços]",
+      "probabilidade": "Baixa",
+      "impacto": "Médio",
+      "dano": "[Dano que o risco pode causar]",
+      "acao_preventiva": "[Ação preventiva]",
+      "acao_contingencia": "[Ação de contingência]"
+     }
+    ],
+    "pesquisa_precos": {
+     "fonte_tr": "[Termo de Referência da contratação]",
+     "data_pesquisa": "[dd/mm/aaaa]",
+     "atualizacao": "[índice de atualização – ex.: IPCA até mm/aaaa]",
+     "criterio": "mediana",
+     "itens": [
+      {
+       "item": 1,
+       "descricao": "[Descrição do item 1]",
+       "codigo": "[CATSER/CATMAT]",
+       "unidade": "mês",
+       "quantidade": 12,
+       "preco_contratado": 6000.0,
+       "precos": [
+        {
+         "fonte": "[Fonte 1 – ex.: Compras.gov.br – UASG ___ – Pregão ___]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 6100.0,
+         "valor_atualizado": 6150.0
+        },
+        {
+         "fonte": "[Fonte 2]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 6300.0,
+         "valor_atualizado": 6340.0
+        },
+        {
+         "fonte": "[Fonte 3]",
+         "data": "[dd/mm/aaaa]",
+         "valor": 5980.0,
+         "valor_atualizado": 6020.0
+        }
+       ]
+      }
+     ]
+    },
+    "saldo_periodo": {
+     "inicio": "01/01/2026",
+     "fim": "31/12/2026",
+     "documento_periodo": "[documento que fixou o período – ex.: 1º Termo Aditivo]",
+     "empenhos": [
+      {
+       "numero": "[2026NE000001]",
+       "data": "[dd/mm/aaaa]",
+       "empenhado": 90000,
+       "liquidado": 80000,
+       "pago": 80000
+      },
+      {
+       "numero": "[2026NE000002]",
+       "data": "[dd/mm/aaaa]",
+       "empenhado": 30000,
+       "liquidado": 20000,
+       "pago": 15000
+      }
+     ],
+     "pendentes": [
+      {
+       "descricao": "[Serviço executado e ainda não pago – ex.: competência dezembro]",
+       "periodo": "[dd/mm/aaaa a dd/mm/aaaa]",
+       "nf": "[nº da NF]",
+       "valor": 5000,
+       "empenho": "[2026NE000002]"
+      }
+     ],
+     "observacoes": "[Observações da fiscalização]"
+    },
+    "termo_aditivo": {
+     "numero": "[___/____]",
+     "preco_complemento": "",
+     "garantia": {
+      "exige": true,
+      "percentual": 5,
+      "base": "termo"
+     }
+    },
+    "autoridade_superior": "[Cargo da autoridade superior que autoriza a prorrogação]",
+    "dedicacao_exclusiva": true,
+    "natureza_objeto": "serviço contínuo com dedicação exclusiva de mão de obra"
+   },
+   "itens": [
+    "anuencia_consulta",
+    "anuencia_resposta",
+    "disp_orcamentaria",
+    "vantajosidade",
+    "demonstrativo_saldo",
+    "parecer_tecnico",
+    "mapa_riscos",
+    "pesquisa_precos",
+    "repac_pedido",
+    "repac_instrumento",
+    "repac_analise",
+    "bol_aci",
+    "bol_od",
+    "bol_fiscalizacao",
+    "sicaf",
+    "consulta_cnpj",
+    "parecer_referencial",
+    "atestado_adequacao"
+   ],
+   "valor_novo": 129600.0,
+   "objeto": "I - Prorrogar o Contrato nº 001/SIGLA/2026 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Repactuar os preços do Contrato nº 001/SIGLA/2026, em decorrência da Convenção Coletiva de Trabalho 2026/2026.",
+   "documentos": [
+    "lista",
+    "declaracao",
+    "vantajosidade",
+    "demonstrativo",
+    "parecer",
+    "mapa",
+    "pesquisa",
+    "atestado"
+   ],
+   "por_clausula": [
+    "repactuacao"
+   ],
+   "cobertas": [
+    "prorrogacao"
+   ],
+   "vai_para_cju": false
+  },
+  {
+   "nome": "completo_010-GAPMN-2GDAAE",
+   "dados": {
+    "contrato": "010/GAPMN-2GDAAE/2025",
+    "pag": "67298.000139/2025-01",
+    "om_nome": "2º Grupo de Defesa Antiaérea",
+    "om_signataria": {
+     "nome": "Grupamento de Apoio de Manaus",
+     "sigla": "GAP-MN",
+     "ug": "120630",
+     "artigo": "do"
+    },
+    "numero_aditivo": 1,
+    "empenho": {
+     "numero": "2026NE000000",
+     "gestao_unidade": "120630",
+     "fonte": "1050000140",
+     "programa_trabalho": "168919",
+     "acao": null,
+     "plano_interno": "A0630340600",
+     "natureza_despesa": "339039",
+     "exercicio": 2026
+    },
+    "consulta_socio": true,
+    "representante_mudou": false,
+    "inexigibilidade": false,
+    "nao_anexados": {},
+    "riscos": [
+     {
+      "nome": "Empresa não manter as condições de habilitação",
+      "probabilidade": "Média",
+      "impacto": "Alto",
+      "dano": "Dar causa à rescisão contratual em caso de não manutenção da regularidade fiscal e trabalhista.",
+      "acao_preventiva": "Mensalmente, a fiscalização fará consultas ao SICAF para acompanhar a situação da empresa.",
+      "acao_contingencia": "Notificar a empresa contratada sempre que ela estiver inadimplente quanto às regularidades fiscal, trabalhista e previdenciária, para que a situação seja regularizada."
+     },
+     {
+      "nome": "Prestação do serviço de forma inadequada ou descontinuada",
+      "probabilidade": "baixa",
+      "impacto": "medio",
+      "dano": "Prejuízo às atividades da OM atendida pelo serviço.",
+      "acao_preventiva": "Acompanhamento contínuo da execução, com registro das ocorrências no relatório de fiscalização.",
+      "acao_contingencia": "Contatar o preposto da empresa para regularização imediata e, persistindo a falha, notificar a empresa e propor a abertura de processo de apuração."
+     },
+     {
+      "nome": "Termo aditivo não ser assinado antes do fim da vigência",
+      "probabilidade": "Baixa",
+      "impacto": "Alto",
+      "dano": "Encerramento do contrato e interrupção do serviço, com necessidade de nova contratação.",
+      "acao_preventiva": "Iniciar a instrução do aditivo com antecedência e acompanhar os prazos do subprocesso.",
+      "acao_contingencia": "Comunicar de imediato à SCON e ao Ordenador de Despesas para priorizar a análise e a assinatura."
+     }
+    ],
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027"
+     },
+     "reajuste": {
+      "indice": "IPCA",
+      "percentual": "4,724910%",
+      "valor": 49612.56
+     },
+     "acrescimo": {
+      "valor": 105000.0,
+      "percentual": 10,
+      "descricao": "inclusão de 1 posto de atendimento"
+     },
+     "supressao": null
+    },
+    "valor_atual": 1050000.0,
+    "merito_administrativo": "Considerando que o serviço é de natureza contínua e essencial ao funcionamento da OM, que a contratada manifestou interesse na prorrogação, que a pesquisa de preços demonstrou a vantajosidade da manutenção do contrato e que a interrupção causaria prejuízo às atividades da unidade, propõe-se a prorrogação por mais 12 meses.",
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00004/2024/CGSEM/SCGP/CGU/AGU",
+      "objeto": "Prorrogação do prazo de vigência de contratos de serviços continuados sem dedicação exclusiva de mão de obra, com ou sem pedido de reajuste pela contratada, celebrados sob a égide da Lei n. 14.133/2021 (vigência renovada pelo Parecer nº 18/2026/CONSER/SCGP/CGU/AGU).",
+      "data": "01/11/2024",
+      "validade": "01/11/2028",
+      "cobre": [
+       "prorrogacao",
+       "reajuste"
+      ]
+     },
+     {
+      "numero": "PARECER REFERENCIAL Nº. 00006/2025/CONSER/SCGP/CGU/AGU",
+      "objeto": "Alteração unilateral quantitativa (acréscimo ou supressão de valor), com fulcro no art. 124, inciso I, alínea b, da Lei nº 14.133/2021, para serviços de natureza continuada sem mão de obra exclusiva.",
+      "data": "03/09/2025",
+      "validade": "03/09/2027",
+      "cobre": [
+       "acrescimo",
+       "supressao"
+      ],
+      "limite_percentual": 25
+     }
+    ],
+    "pesquisa_precos": {
+     "fonte_tr": "Termo de Referência da contratação (exemplo fictício)",
+     "data_pesquisa": "24/11/2026",
+     "atualizacao": "IPCA até 10/2026",
+     "criterio": "mediana",
+     "itens": [
+      {
+       "item": 1,
+       "descricao": "Serviço de outsourcing de impressão – franquia mensal de páginas monocromáticas (exemplo)",
+       "codigo": "CATSER 00000",
+       "unidade": "mês",
+       "quantidade": 12,
+       "preco_contratado": 1394.17,
+       "precos": [
+        {
+         "fonte": "Compras.gov.br – UASG 000001 – Pregão 90001/2026",
+         "data": "10/03/2026",
+         "valor": 1420.0,
+         "valor_atualizado": 1441.3
+        },
+        {
+         "fonte": "Compras.gov.br – UASG 000002 – Pregão 90002/2026",
+         "data": "22/04/2026",
+         "valor": 1380.0,
+         "valor_atualizado": 1396.56
+        },
+        {
+         "fonte": "Compras.gov.br – UASG 000003 – Pregão 90003/2026",
+         "data": "05/06/2026",
+         "valor": 1510.0,
+         "valor_atualizado": 1521.33
+        },
+        {
+         "fonte": "Compras.gov.br – UASG 000004 – Pregão 90004/2026",
+         "data": "18/07/2026",
+         "valor": 690.0,
+         "valor_atualizado": 693.45,
+         "excluido": true,
+         "motivo_exclusao": "inexequível (menos de 50% da média)"
+        }
+       ]
+      },
+      {
+       "item": 2,
+       "descricao": "Página colorida excedente à franquia (exemplo)",
+       "codigo": "CATSER 00001",
+       "unidade": "página",
+       "quantidade": 6000,
+       "preco_contratado": 0.62,
+       "precos": [
+        {
+         "fonte": "Compras.gov.br – UASG 000005 – Pregão 90005/2026",
+         "data": "02/05/2026",
+         "valor": 0.6,
+         "valor_atualizado": 0.61
+        },
+        {
+         "fonte": "Compras.gov.br – UASG 000006 – Pregão 90006/2026",
+         "data": "14/08/2026",
+         "valor": 0.7,
+         "valor_atualizado": 0.7
+        }
+       ]
+      }
+     ]
+    },
+    "objeto_contrato": "Contratação de serviços de outsourcing de impressão",
+    "vantajosidade": {
+     "motivos": [
+      "O índice oficial IPCA, fixado no contrato, é adequado e suficiente para refletir os valores atuais de mercado dos serviços prestados.",
+      "Os preços praticados no mercado, conforme a Pesquisa de Preços juntada aos autos, são superiores aos preços do contrato vigente."
+     ]
+    }
+   },
+   "itens": [
+    "anuencia_consulta",
+    "anuencia_resposta",
+    "disp_orcamentaria",
+    "vantajosidade",
+    "demonstrativo_saldo",
+    "parecer_tecnico",
+    "mapa_riscos",
+    "pesquisa_precos",
+    "calculadora",
+    "memoria_calculo",
+    "bol_aci",
+    "bol_od",
+    "bol_fiscalizacao",
+    "sicaf",
+    "consulta_cnpj",
+    "consulta_cpf_socio",
+    "ficha_autorizacao",
+    "parecer_referencial",
+    "parecer_referencial_2",
+    "atestado_adequacao"
+   ],
+   "valor_novo": 1204612.56,
+   "objeto": "I - Prorrogar o Contrato nº 010/GAPMN-2GDAAE/2025 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Reajustar o Contrato nº 010/GAPMN-2GDAAE/2025, conforme índice IPCA (4,724910%);\nIII - Acrescer o valor do Contrato nº 010/GAPMN-2GDAAE/2025 em R$ 105.000,00 – 10,00%, referente a inclusão de 1 posto de atendimento.",
+   "documentos": [
+    "lista",
+    "declaracao",
+    "vantajosidade",
+    "parecer",
+    "mapa",
+    "pesquisa",
+    "atestado",
+    "ficha"
+   ],
+   "por_clausula": [],
+   "cobertas": [
+    "prorrogacao",
+    "reajuste",
+    "acrescimo"
+   ],
+   "vai_para_cju": false
+  },
+  {
+   "nome": "CLARO_020-GAPMN-2022_4TA",
+   "dados": {
+    "contrato": "020/GAPMN/2022",
+    "pag": "67298.000000/2022-00",
+    "om_nome": "Grupamento de Apoio de Manaus",
+    "om_signataria": {
+     "nome": "Grupamento de Apoio de Manaus",
+     "sigla": "GAP-MN",
+     "ug": "120630",
+     "artigo": "do"
+    },
+    "numero_aditivo": 4,
+    "objeto_contrato": "Serviço móvel pessoal – SMP",
+    "aditivo": {
+     "prorrogacao": {
+      "modalidade": "com_valor",
+      "meses": 12,
+      "inicio": "01/01/2027"
+     },
+     "reajuste": null,
+     "acrescimo": {
+      "valor": 21464.01,
+      "percentual": 25,
+      "descricao": "ampliação das linhas"
+     },
+     "supressao": null
+    },
+    "valor_atual": 85856.03,
+    "pareceres_referenciais": [
+     {
+      "numero": "PARECER REFERENCIAL n. 00001/2023/CGSEM/SCGP/CGU/AGU",
+      "objeto": "Prorrogação do prazo de vigência de contratos de serviços contínua sem dedicação exclusiva de mão de obra, celebrados sob a égide da Lei nº 8.666/93. PARECER n. 00002/2024/COORD/E-CJU/SSEM/CGU/AGU, substituído pelo PARECER REFERENCIAL n. 00001/2023/CGSEM/SCGP/CGU/AGU, conforme DESPACHO Nº 00018/2026/CONSER/SCGP/CGU/AGU constante do NUP 00688.000881/2020-39",
+      "data": "27/09/2023",
+      "validade": "27/09/2027",
+      "cobre": [
+       "prorrogacao"
+      ]
+     },
+     {
+      "numero": "PARECER REFERENCIAL n. 00002/2023/CGSEM/SCGP/CGU/AGU",
+      "objeto": "alteração unilateral de contratos de serviços continuados sem dedicação exclusiva de mão de obra, com fundamento no art. 65, inc. I, da Lei n. 8.666/93",
+      "data": "03/11/2023",
+      "validade": "03/11/2027",
+      "cobre": [
+       "acrescimo"
+      ]
+     }
+    ],
+    "nao_anexados": {},
+    "anexos": {
+     "sicaf": [
+      "exemplos/simulados/sicaf_ok.pdf",
+      "exemplos/simulados/sicaf_uniao_vencida.pdf"
+     ],
+     "consulta_cnpj": "exemplos/simulados/item13_juntado_consolidada+cnj.pdf"
+    },
+    "riscos": [
+     {
+      "nome": "Empresa não manter as condições de habilitação",
+      "probabilidade": "Média",
+      "impacto": "Alto",
+      "dano": "Dar causa à rescisão contratual em caso de não manutenção da regularidade fiscal e trabalhista.",
+      "acao_preventiva": "Mensalmente, a fiscalização fará consultas ao SICAF para acompanhar a situação da empresa.",
+      "acao_contingencia": "Notificar a empresa contratada sempre que ela estiver inadimplente quanto às regularidades fiscal, trabalhista e previdenciária, para que a situação seja regularizada."
+     },
+     {
+      "nome": "Prestação do serviço de forma inadequada ou descontinuada",
+      "probabilidade": "baixa",
+      "impacto": "medio",
+      "dano": "Prejuízo às atividades da OM atendida pelo serviço.",
+      "acao_preventiva": "Acompanhamento contínuo da execução, com registro das ocorrências no relatório de fiscalização.",
+      "acao_contingencia": "Contatar o preposto da empresa para regularização imediata e, persistindo a falha, notificar a empresa e propor a abertura de processo de apuração."
+     },
+     {
+      "nome": "Termo aditivo não ser assinado antes do fim da vigência",
+      "probabilidade": "Baixa",
+      "impacto": "Alto",
+      "dano": "Encerramento do contrato e interrupção do serviço, com necessidade de nova contratação.",
+      "acao_preventiva": "Iniciar a instrução do aditivo com antecedência e acompanhar os prazos do subprocesso.",
+      "acao_contingencia": "Comunicar de imediato à SCON e ao Ordenador de Despesas para priorizar a análise e a assinatura."
+     }
+    ],
+    "empenho": {
+     "numero": "2026NE000000",
+     "gestao_unidade": "120630",
+     "fonte": "1050000140",
+     "programa_trabalho": "168919",
+     "acao": null,
+     "plano_interno": "A0630340600",
+     "natureza_despesa": "339039",
+     "exercicio": 2026
+    },
+    "vantajosidade": {
+     "motivos": [
+      "Os preços praticados no mercado encontram-se mais caros do que os preços do contrato atual vigente."
+     ]
+    }
+   },
+   "itens": [
+    "anuencia_consulta",
+    "anuencia_resposta",
+    "disp_orcamentaria",
+    "vantajosidade",
+    "demonstrativo_saldo",
+    "parecer_tecnico",
+    "mapa_riscos",
+    "pesquisa_precos",
+    "bol_aci",
+    "bol_od",
+    "bol_fiscalizacao",
+    "sicaf",
+    "consulta_cnpj",
+    "parecer_referencial",
+    "parecer_referencial_2",
+    "atestado_adequacao"
+   ],
+   "valor_novo": 107320.04,
+   "objeto": "I - Prorrogar o Contrato nº 020/GAPMN/2022 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Acrescer o valor do Contrato nº 020/GAPMN/2022 em R$ 21.464,01 – 25,00%, referente a ampliação das linhas.",
+   "documentos": [
+    "lista",
+    "declaracao",
+    "vantajosidade",
+    "parecer",
+    "mapa",
+    "atestado"
+   ],
+   "por_clausula": [],
+   "cobertas": [
+    "prorrogacao",
+    "acrescimo"
+   ],
+   "vai_para_cju": false
+  }
+ ],
+ "filtros": [
+  {
+   "contrato": {
+    "numero": "DESPESA 008/GAPMN-DACTAIV/2025",
+    "categoria": "Serviços",
+    "objeto": "Contratação de empresa para a execução do serviço de gerenciamento, via sistema eletrônico, de passagens rodoviárias"
+   },
+   "filtros": [
+    "continuado_sem",
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 020/GAPMN/2022",
+    "categoria": "Serviços",
+    "objeto": "Prestação de serviço de telefonia móvel pessoal - SMP"
+   },
+   "filtros": [
+    "continuado_sem",
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "RECEITA 002/GAPMN-DACTAIV/2023",
+    "objeto": "Cessão de uso de área para lanchonete"
+   },
+   "filtros": [
+    "receita"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "CRED 013/GAP-MN/2026",
+    "objeto": "Credenciamento de empresas de transporte de bagagem"
+   },
+   "filtros": [
+    "credenciamento"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "CREDENCIAMENTO 007/GAP-MN/2026",
+    "objeto": "Credenciamento para transporte de carga"
+   },
+   "filtros": [
+    "credenciamento"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 013/GAPMN-COMAR/2024",
+    "categoria": "Serviços de Engenharia",
+    "objeto": "Serviços comuns de engenharia de manutenção predial preventiva e corretiva das edificações do VII COMAR"
+   },
+   "filtros": [
+    "continuado_sem",
+    "despesa",
+    "manutencao_predial"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 030/GAPMN-BAMN/2025",
+    "categoria": "Serviços",
+    "objeto": "Prestação de serviços de limpeza e conservação, com dedicação exclusiva de mão de obra"
+   },
+   "filtros": [
+    "continuado_com",
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 031/GAPMN/2025",
+    "categoria": "Serviços",
+    "objeto": "Serviço de vigilância armada",
+    "dedicacao_exclusiva": true
+   },
+   "filtros": [
+    "continuado_com",
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 040/GAPMN/2025",
+    "categoria": "Compras",
+    "objeto": "Aquisição de gêneros alimentícios"
+   },
+   "filtros": [
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 041/GAPMN/2025",
+    "categoria": "Serviços de Engenharia",
+    "objeto": "Reforma do bloco B",
+    "natureza_objeto": "escopo"
+   },
+   "filtros": [
+    "despesa"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 042/GAPMN/2025",
+    "categoria": "Serviços",
+    "objeto": "Manutenção preventiva e corretiva das instalações prediais elétricas e hidráulicas",
+    "natureza_objeto": "serviço contínuo sem dedicação exclusiva de mão de obra"
+   },
+   "filtros": [
+    "continuado_sem",
+    "despesa",
+    "manutencao_predial"
+   ]
+  },
+  {
+   "contrato": {
+    "numero": "DESPESA 043/GAPMN/2025",
+    "categoria": "Serviços",
+    "objeto": "Apoio administrativo e recepção",
+    "dedicacao_exclusiva": false
+   },
+   "filtros": [
+    "continuado_sem",
+    "despesa"
+   ]
+  }
+ ]
+}

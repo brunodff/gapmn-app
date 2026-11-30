@@ -15,6 +15,7 @@ import pareceresJson from "./kit/biblioteca_pareceres.json?raw";
 import mapaPy from "./kit/gerar_mapa_riscos.py?raw";
 import pesquisaPy from "./kit/gerar_pesquisa_precos.py?raw";
 import fichaPy from "./kit/gerar_ficha_autorizacao.py?raw";
+import vinculoPy from "./kit/reajuste_vinculo.py?raw";
 import sicafPy from "./kit/verificar_sicaf.py?raw";
 import regularidadePy from "./kit/consultar_regularidade.py?raw";
 import bibliotecaJson from "./kit/biblioteca_riscos.json?raw";
@@ -24,7 +25,7 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
 const KIT: [string, string][] = [
   ["pareceres.py", pareceresPy], ["gerar_lista_verificacao.py", listaPy], ["gerar_declaracao_orcamentaria.py", declaracaoPy],
   ["gerar_declaracao_vantajosidade.py", vantajosidadePy], ["gerar_parecer_tecnico.py", parecerPy], ["gerar_demonstrativo_saldo.py", demonstrativoPy], ["gerar_termo_aditivo.py", termoPy], ["gerar_atestado_adequacao.py", atestadoPy], ["montar_zip.py", montarZipPy],
-  ["gerar_mapa_riscos.py", mapaPy], ["gerar_pesquisa_precos.py", pesquisaPy], ["gerar_ficha_autorizacao.py", fichaPy],
+  ["gerar_mapa_riscos.py", mapaPy], ["gerar_pesquisa_precos.py", pesquisaPy], ["gerar_ficha_autorizacao.py", fichaPy], ["reajuste_vinculo.py", vinculoPy],
   ["verificar_sicaf.py", sicafPy], ["consultar_regularidade.py", regularidadePy], ["biblioteca_riscos.json", bibliotecaJson], ["biblioteca_pareceres.json", pareceresJson],
 ];
 
@@ -38,6 +39,7 @@ type Py = {
 export type PedidoAditivo =
   | { id: number; tipo: "iniciar" }
   | { id: number; tipo: "conferir"; dados: unknown }
+  | { id: number; tipo: "vinculo"; cadastro: unknown; data_ref: string }
   | { id: number; tipo: "sicaf"; texto: string; cnpj: string }
   | { id: number; tipo: "consolidada_texto"; texto: string }
   | { id: number; tipo: "consolidada_json"; json: unknown }
@@ -92,6 +94,7 @@ ctx.onmessage = async (ev: MessageEvent<PedidoAditivo>) => {
     switch (p.tipo) {
       case "iniciar": ok(true); return;
       case "conferir": ok(JSON.parse(ponte.conferir(JSON.stringify(p.dados)))); return;
+      case "vinculo": ok(JSON.parse(ponte.vinculo(JSON.stringify(p.cadastro), p.data_ref))); return;
       case "sicaf": ok(JSON.parse(ponte.sicaf(p.texto, p.cnpj, ""))); return;
       case "consolidada_texto": ok(JSON.parse(ponte.consolidada_texto(p.texto))); return;
       case "consolidada_json": ok(JSON.parse(ponte.consolidada_json(JSON.stringify(p.json)))); return;

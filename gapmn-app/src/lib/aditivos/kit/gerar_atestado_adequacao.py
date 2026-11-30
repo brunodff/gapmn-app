@@ -26,7 +26,7 @@ import pareceres as P
 from gerar_ficha_autorizacao import objeto_e_valores, brl, extenso, num
 
 FONTE = "Arial"
-TITULO_ALT = {"prorrogacao": "PRORROGAÇÃO DE VIGÊNCIA", "reajuste": "REAJUSTE",
+TITULO_ALT = {"prorrogacao": "PRORROGAÇÃO DE VIGÊNCIA", "reajuste": "REAJUSTE", "repactuacao": "REPACTUAÇÃO",
               "acrescimo": "ACRÉSCIMO", "supressao": "SUPRESSÃO"}
 
 
@@ -66,6 +66,9 @@ def objeto_aditivo(d):
     rj = ad.get("reajuste")
     if rj:
         partes.append(f"Reajuste de {rj.get('percentual') or '__%'} referente ao índice {rj.get('indice') or '_____'}")
+    rp = ad.get("repactuacao")
+    if rp:
+        partes.append("Repactuação dos preços" + (f" ({rp['instrumento']})" if rp.get("instrumento") else ""))
     for k, nome in (("acrescimo", "Acréscimo"), ("supressao", "Supressão")):
         x = ad.get(k)
         if x:
@@ -86,6 +89,10 @@ def gerar(d, saida):
         if not str(val or "").strip():
             erros.append(f"Campo obrigatório vazio: {campo}")
     an = P.analisar(d)
+    if not an["pareceres"] and not an["vai_para_cju"]:
+        print("ℹ️ Atestado de adequação não se aplica: nenhuma alteração depende de parecer referencial "
+              "(reajuste/repactuação estão previstos no contrato).")
+        sys.exit(2)
     if not an["pareceres"]:
         erros.append("Nenhum parecer referencial vigente: não há atestado (o aditivo vai para a CJU).")
     elif an["descobertas"]:
@@ -129,7 +136,7 @@ def gerar(d, saida):
     run(par(doc, C, after=0, line=1.0), "COMANDO DA AERONÁUTICA", 10, True)
     run(par(doc, C, after=16, line=1.0), om["nome"].upper(), 10, True)
 
-    alts = [TITULO_ALT[a] for a in an["alteracoes"]]
+    alts = [TITULO_ALT[a] for a in an["cobertas"]]   # só o que os pareceres fundamentam
     plural = len(an["pareceres"]) > 1
     titulo = ("ATESTADO DE ADEQUAÇÃO DO PROCESSO " + ("AOS PARECERES REFERENCIAIS" if plural else "AO PARECER REFERENCIAL") +
               " PARA " + P.lista_juntada(alts).replace(" e ", " E "))

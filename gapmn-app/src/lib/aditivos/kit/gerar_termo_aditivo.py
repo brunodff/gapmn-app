@@ -120,6 +120,8 @@ def art_ta(chave, d, lei):
         f = A["supressao_acordo"].split(" (")[0] if pct > LIMITE_ANUENCIA else A["supressao"]
     else:
         f = A[chave]
+    if chave == "repactuacao" and lei == "8666":
+        return f            # fundamento no decreto e na IN, não na Lei 8.666
     return f"{f}, {LEI_LONGA[lei]}"
 
 
@@ -128,7 +130,7 @@ def nome_tipo(ad):
     pr = ad.get("prorrogacao")
     if pr:
         partes.append("prorrogação excepcional" if pr.get("excepcional") else "prorrogação")
-    for k, n in (("reajuste", "reajuste"), ("acrescimo", "acréscimo"), ("supressao", "supressão")):
+    for k, n in (("reajuste", "reajuste"), ("repactuacao", "repactuação"), ("acrescimo", "acréscimo"), ("supressao", "supressão")):
         if ad.get(k):
             partes.append(n)
     if not partes:
@@ -289,6 +291,21 @@ def gerar(d, saida):
                                     rj.get("indice") or falta("XXXX"), f", sobre o valor {base} do contrato, passando de ",
                                     brl_ext(atual), " para ", brl_ext(corr) if corr is not None else falta("R$ ___"),
                                     f", com fundamento no {art_ta('reajuste', d, lei)}."])
+    rp = ad.get("repactuacao")
+    if rp:
+        sub += 1
+        instr = str(rp.get("instrumento") or "").strip()
+        art_i = "da " if instr.lower().startswith(("conven", "senten")) else "do "
+        vrp = num(rp["valor"]) if rp.get("valor") not in (None, "") else None
+        l = [("REPACTUAR", {"bold": True}), " os preços do contrato, em decorrência ",
+             (art_i + instr) if instr else falta("[acordo/convenção coletiva de trabalho]")]
+        if rp.get("registro"):
+            l.append(f" (registro no MTE nº {rp['registro']})")
+        l += [", conforme planilha de custos e formação de preços apresentada pela contratada e conferida pela "
+              "fiscalização, no valor de ", brl_ext(vrp) if vrp is not None else falta("R$ ___"),
+              ", com efeitos financeiros a partir de ", rp.get("efeitos") or falta("__/__/____"),
+              f", com fundamento no {art_ta('repactuacao', d, lei)}."]
+        subitem(doc, f"{k}.{sub}", l)
     for chave, verbo in (("acrescimo", "ACRESCER"), ("supressao", "SUPRIMIR")):
         x = ad.get(chave)
         if not x:
@@ -306,7 +323,7 @@ def gerar(d, saida):
         subitem(doc, f"{k}.{sub}", l)
 
     k = nova("PREÇO")
-    sem_valor_puro = pr.get("modalidade") == "sem_valor" and not any(ad.get(x) for x in ("reajuste", "acrescimo", "supressao"))
+    sem_valor_puro = pr.get("modalidade") == "sem_valor" and not any(ad.get(x) for x in ("reajuste", "repactuacao", "acrescimo", "supressao"))
     if sem_valor_puro:
         subitem(doc, f"{k}.1", ["O presente Termo Aditivo não altera o valor do contrato, cuja vigência é prorrogada "
                                 "sem renovação do valor contratual."])
@@ -320,6 +337,12 @@ def gerar(d, saida):
         subitem(doc, f"{k}.1", ["Em decorrência do reajuste, os valores dos itens do contrato passam a ser os seguintes:"],
                 junto=True, after=4)
         tabela_itens(doc, d, atual, novo, ordinal(n), ini, fim, int(pr.get("meses") or 12), avisos, intro="")
+
+    if rp and not rj:
+        k = nova("VALORES DOS POSTOS/ITENS REPACTUADOS")
+        subitem(doc, f"{k}.1", ["Os valores mensais dos postos e itens repactuados passam a ser os constantes da planilha "
+                                "de custos e formação de preços conferida pela fiscalização e juntada ao processo, que "
+                                "integra este Termo Aditivo."])
 
     # dotação = Declaração de Disponibilidade Orçamentária
     k = nova("DOTAÇÃO ORÇAMENTÁRIA")

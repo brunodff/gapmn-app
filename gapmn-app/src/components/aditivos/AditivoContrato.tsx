@@ -3,11 +3,13 @@ import { Caixa, Campo, CampoNumero, Secao } from "../reajustes/campos";
 import {
   aditivosAssinados, alertasDoAditivo, alteracoes, analisarPareceres, brl, citarPareceres, daBiblioteca, eCefa, ementaDoParecer, faltandoNoZip, fimPrevisto,
   fraseObjetoVantajosidade, fraseObservacaoParecer, geradosPrevistos, incisosVantajosidade, itensDaLista, numero, objetoDaFicha, pareceresDoAditivo,
-  limparObjeto, pareceresSugeridos, passa1Milhao, valorNovo, AUTORIDADE_CEFA, GERADOS_PELO_SITE, NOMES, SUGESTOES_VANTAJOSIDADE, type AguParecer,
+  limparObjeto, pareceresSugeridos, passa1Milhao, temDemo, valorNovo, AUTORIDADE_CEFA, GERADOS_PELO_SITE, NOMES, SUGESTOES_VANTAJOSIDADE, type AguParecer,
 } from "../../lib/aditivos/regras";
-import { bytesDeBase64, carregarAditivo, consultaAutomatica, omDaUnidade, parecerDoCadastro, pareceresAgu, salvarAditivo, cadastroReajuste } from "../../lib/aditivos/dados";
+import { bytesDeBase64, carregarAditivo, consultaAutomatica, omDaUnidade, parecerDoCadastro, pareceresAgu, salvarAditivo, cadastroReajuste, type CadastroDoContrato } from "../../lib/aditivos/dados";
 import { kitAditivo, type DocumentoGerado } from "../../lib/aditivos/kitAditivo";
-import { ALTERACOES, NATUREZAS, type Alteracao, type AnexoGuardado, type DadosAditivo, type EstadoAditivo, type ParecerReferencial, type RegistroAditivo, type Vantajosidade } from "../../lib/aditivos/tipos";
+import { ALTERACOES, NATUREZAS, type Alteracao, type AnexoGuardado, type DadosAditivo, type EstadoAditivo, type ParecerReferencial, type ReajusteAditivo, type RegistroAditivo, type Repactuacao, type Vantajosidade } from "../../lib/aditivos/tipos";
+import { cadastroParaVinculo, dataReferencia, reajusteDoBloco, reajusteMudou, reajustePendente } from "../../lib/aditivos/vinculo";
+import QuadroReajuste from "./QuadroReajuste";
 import MapaRiscos from "./MapaRiscos";
 import { Regularidade, Sicaf } from "./Consultas";
 import { anexosVazios, apagarAnexos, baixarAnexo, guardarAnexo, type AnexosConsultas, type Arquivo } from "../../lib/aditivos/anexos";
@@ -15,7 +17,6 @@ import { MemoriaAditivo, PesquisaAditivo } from "./PesquisaMemoria";
 import { acharUnidade, type UnidadeApoiada } from "../../lib/apostilamento/unidades";
 import { carregarUnidades } from "../../lib/apostilamento/unidadesBanco";
 import { baixarPrint } from "../../lib/apostilamento/prints";
-import type { DadosReajuste } from "../../lib/apostilamento/tipos";
 import { alertasParecer } from "../../lib/aditivos/parecer";
 import ParecerTecnico from "./ParecerTecnico";
 import DemonstrativoSaldo from "./DemonstrativoSaldo";
@@ -39,6 +40,19 @@ const hojeISO = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 1
 const botao = "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primario = "rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50";
 const sel = "w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none";
+/** prints da Calculadora guardados no módulo Reajustes (reajustes pedidos agora): o Parecer Técnico usa os mesmos */
+async function printsDoCadastro(c: CadastroDoContrato): Promise<Arquivo[]> {
+  const refs = (c.dados?.reajustes ?? []).filter((y) => y.novo && y.print).map((y) => y.print!);
+  const arqs = await Promise.all(refs.map(async (p) => { try { const f = await baixarPrint(p); return { nome: f.name, bytes: await f.arrayBuffer() }; } catch { return null; } }));
+  return arqs.filter((x): x is Arquivo => !!x);
+}
+/** natureza do objeto (seção 2) e a caixa Dedicação exclusiva dos Reajustes, como o kit lê (revisão 10, seção 9.5) */
+function demoDoAditivo(est: EstadoAditivo, cadDemo: boolean): Pick<DadosAditivo, "dedicacao_exclusiva" | "natureza_objeto"> {
+  return {
+    dedicacao_exclusiva: est.natureza === "servico_com_demo" || cadDemo ? true : est.natureza_conferida ? false : null,
+    natureza_objeto: NATUREZAS.find(([k]) => k === est.natureza)?.[1] ?? null,
+  };
+}
 const baixarBlob = (b: Blob, nome: string) => { const u = URL.createObjectURL(b); const l = document.createElement("a"); l.href = u; l.download = nome; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
 
 export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id: string; usuario: string | null; onVoltar: () => void; onAbrir: (link: string) => void }) {
@@ -58,7 +72,8 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
   const [restaurando, setRestaurando] = useState(false);
   const [indiceContrato, setIndiceContrato] = useState("");
   /** cadastro do contrato nos Reajustes (histórico, itens, cláusulas, documentos assinados e prints da Calculadora) */
-  const [cad, setCad] = useState<{ dados: DadosReajuste | null; carga: Record<string, unknown> | null } | null>(null);
+  const [cad, setCad] = useState<CadastroDoContrato | null>(null);
+  const [lendoReajuste, setLendoReajuste] = useState(false);
   const [printsCad, setPrintsCad] = useState<Arquivo[]>([]);
   const [geracao, setGeracao] = useState<{ docs: Record<string, DocumentoGerado>; zip: Blob; nome: string; faltando: string[] } | null>(null);
   const [setor, setSetor] = useState<string | null>(null);
@@ -93,10 +108,8 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
           setD((x) => (x ? { ...x, contratada: x.contratada ?? p.contratada, objeto_resumido: x.objeto_resumido ?? p.objeto_resumido, historico: p.historico,
             itens: x.itens ?? p.itens, parecer_tecnico: { numero: null, natureza: "continuado", anexos: null, motivos: null, cronograma_escopo: [], ...p.parecer, ...(x.parecer_tecnico ?? {}) } } : x));
         }
-        // prints da Calculadora guardados no módulo Reajustes (reajustes pedidos agora)
-        const refs = (c.dados?.reajustes ?? []).filter((y) => y.novo && y.print).map((y) => y.print!);
-        const arqs = await Promise.all(refs.map(async (p) => { try { const f = await baixarPrint(p); return { nome: f.name, bytes: await f.arrayBuffer() }; } catch { return null; } }));
-        if (vivo) setPrintsCad(arqs.filter((x): x is Arquivo => !!x));
+        const arqs = await printsDoCadastro(c);
+        if (vivo) setPrintsCad(arqs);
       }).catch(() => undefined);
     }).catch((x) => vivo && setErro(x instanceof Error ? x.message : String(x)));
     return () => { vivo = false; };
@@ -113,7 +126,8 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
   }) : []), [d, e, agu]);
   const manuais = !!e?.pareceres_manuais;
   // o que vai ao kit: pareceres (sugeridos ou da SCON) e o objeto do contrato (Atestado e Declaração de Vantajosidade)
-  const dx = useMemo(() => (d && e ? { ...d, objeto_contrato: e.objeto_contrato, lei: e.lei, ...(manuais ? {} : { pareceres_referenciais: sugeridos }) } : null), [d, e, manuais, sugeridos]);
+  const cadDemo = !!cad?.dedicacao_exclusiva;
+  const dx = useMemo(() => (d && e ? { ...d, objeto_contrato: e.objeto_contrato, lei: e.lei, ...demoDoAditivo(e, cadDemo), ...(manuais ? {} : { pareceres_referenciais: sugeridos }) } : null), [d, e, manuais, sugeridos, cadDemo]);
   // Pesquisa de Preços feita fora do site (PDF): vale a anexada quando o fiscal escolheu ou quando não há a do site
   const pesquisaExterna = !!listaArq.pesquisa_precos?.length && (e?.pesquisa_vale === "anexo" || !d?.pesquisa_precos);
   // prints da Calculadora: os trocados neste aditivo ou os do módulo Reajustes
@@ -251,7 +265,50 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
     setMsg({ ok: true, txt: "Valor atual, dotação do empenho, histórico de valores, itens e cláusulas trazidos do cadastro dos Reajustes (atualizado pelo Contratos.gov.br quando a SCON busca lá)." });
   }
   function marcar(k: Alteracao, v: boolean) {
-    mudar((x) => ({ ...x, aditivo: { ...x.aditivo, [k]: v ? (k === "prorrogacao" ? { modalidade: "com_valor", meses: 12, inicio: null } : k === "reajuste" ? { indice: null, percentual: null, valor: null } : { valor: null, percentual: null, descricao: null }) : null } }));
+    const vazio = k === "prorrogacao" ? { modalidade: "com_valor", meses: 12, inicio: null }
+      : k === "reajuste" ? { indice: null, percentual: null, valor: null, origem: "reajustes", periodos: [] }
+      : k === "repactuacao" ? { instrumento: null, registro: null, data_base: null, efeitos: null, pedido: null, valor: null, percentual: null }
+      : { valor: null, percentual: null, descricao: null };
+    mudar((x) => ({ ...x, aditivo: { ...x.aditivo, [k]: v ? vazio : null } }));
+    // revisão 10 (seção 9.3): o reajuste não abre campos vazios, vem do cadastro do contrato na aba Reajustes
+    if (k === "reajuste" && v) void lerReajuste(false);
+  }
+  /** Quadro do reajuste: lê o cadastro dos Reajustes e monta o bloco com o reajuste_vinculo.py do kit (revisões 8 e 10) */
+  async function lerReajuste(conferir: boolean) {
+    if (!reg || !d) return;
+    setLendoReajuste(true);
+    try {
+      const c = await cadastroReajuste(reg.numero_contrato);
+      setCad(c);
+      void printsDoCadastro(c).then(setPrintsCad);
+      const ref = dataReferencia(d);
+      const cv = c.dados ? cadastroParaVinculo(reg.numero_contrato, c.dados, numero(d.valor_atual)) : null;
+      let r: ReajusteAditivo;
+      let avisos: string[] = [];
+      if (!c.dados) r = reajustePendente("O contrato não tem cadastro na aba Reajustes: abra-o lá, confira o índice, a data do orçamento e os itens, e volte em ↻ Atualizar.", ref, c.atualizado_em);
+      else if (!cv) r = reajustePendente("O cadastro nos Reajustes está sem a data do orçamento (MM/AAAA): complete lá e volte em ↻ Atualizar.", ref, c.atualizado_em);
+      else {
+        setMsg({ ok: true, txt: "Lendo o reajuste no cadastro dos Reajustes (na primeira vez o navegador baixa o Python do kit, cerca de 15 MB)…" });
+        const v = await kitAditivo.vinculo(cv, ref, (t) => setMsg({ ok: true, txt: t }));
+        avisos = v.avisos;
+        r = reajusteDoBloco(v.bloco, avisos, ref, c.atualizado_em);
+      }
+      const antes = d.aditivo.reajuste;
+      mudar((x) => (x.aditivo.reajuste ? { ...x, aditivo: { ...x.aditivo, reajuste: r } } : x));
+      setMsg({ ok: true, txt: conferir && antes?.origem === "reajustes" && !reajusteMudou(antes, r)
+        ? "Quadro do reajuste conferido com o cadastro dos Reajustes: nada mudou nos valores."
+        : `Reajuste trazido do cadastro dos Reajustes${avisos.length ? ` · ${avisos.length} pendência(s) no quadro` : ""}. Salve o aditivo.` });
+    } catch (x) { setMsg({ ok: false, txt: `Não li o reajuste: ${x instanceof Error ? x.message : String(x)}` }); } finally { setLendoReajuste(false); }
+  }
+  function valorRepactuacao(campo: keyof Repactuacao, v: number | string | null) {
+    mudar((x) => {
+      const atual = numero(x.valor_atual);
+      const a = { ...(x.aditivo.repactuacao ?? { instrumento: null, efeitos: null, pedido: null, valor: null, percentual: null }), [campo]: v } as Repactuacao;
+      // valor ⇄ percentual pelo valor atual do contrato (percentual editável)
+      if (campo === "valor" && atual && typeof v === "number") a.percentual = Math.round((v / atual) * 10000) / 100;
+      if (campo === "percentual" && atual && typeof v === "number") a.valor = Math.round(atual * v) / 100;
+      return { ...x, aditivo: { ...x.aditivo, repactuacao: a } };
+    });
   }
   function valorAlteracao(k: "acrescimo" | "supressao", campo: "valor" | "percentual" | "descricao", v: number | string | null) {
     mudar((x) => {
@@ -303,7 +360,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       if (q.url && !daBiblioteca(q.numero)) q.pdf = q.url;
       delete q.conferido; delete q.url; return q as ParecerReferencial;
     });
-    const base: DadosAditivo = { ...r.dados, objeto_contrato: est.objeto_contrato, lei: est.lei, ...(sug ? { pareceres_referenciais: sug } : {}) };
+    const base: DadosAditivo = { ...r.dados, objeto_contrato: est.objeto_contrato, lei: est.lei, ...demoDoAditivo(est, cadDemo), ...(sug ? { pareceres_referenciais: sug } : {}) };
     // unidade do CEFA que o kit não reconhece pelo nome: autoridade do campo 19 = DIRAD
     if (unidadeOm?.cefa && !eCefa(base.om_signataria) && !base.autoridade_superior?.trim()) base.autoridade_superior = AUTORIDADE_CEFA;
     // Termo Aditivo: contratante (endereço, CNPJ, cidade, Ordenador) sempre do cadastro da unidade; contratada do contrato
@@ -499,13 +556,22 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
               </div>
             )}
             <Caixa rotulo="Reajuste" marcado={!!ad.reajuste} onChange={(v) => marcar("reajuste", v)} />
-            {ad.reajuste && (
+            {ad.reajuste && <QuadroReajuste r={ad.reajuste} cadastro={cad} dataRef={dataReferencia(d)} demo={temDemo(dx)} ocupado={lendoReajuste}
+              onAtualizar={() => void lerReajuste(true)} onAbrir={() => onAbrir(`/app?vista=reajustes&contrato=${encodeURIComponent(reg.numero_contrato)}&instrumento=aditivo&ta=${d.numero_aditivo ?? ""}`)} />}
+            <span className="inline-flex items-center gap-1" title={temDemo(dx) || ad.repactuacao ? undefined : "Repactuação só em contrato com dedicação exclusiva de mão de obra (Lei 14.133, art. 135)"}>
+              <Caixa rotulo="Repactuação" marcado={!!ad.repactuacao} ro={!temDemo(dx) && !ad.repactuacao} onChange={(v) => marcar("repactuacao", v)} />
+            </span>
+            {!temDemo(dx) && !ad.repactuacao && <p className="ml-5 text-[11px] text-slate-400">Repactuação só em contrato com dedicação exclusiva de mão de obra (Lei 14.133, art. 135): caixa "Dedicação exclusiva" no Reajustes ou natureza "com dedicação exclusiva" na seção 2.</p>}
+            {ad.repactuacao && (
               <div className="ml-5 grid gap-2 sm:grid-cols-3">
-                <Campo rotulo="Índice" valor={ad.reajuste.indice ?? ""} onChange={(v) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: { ...x.aditivo.reajuste!, indice: v || null } } }))} />
-                <Campo rotulo="Percentual" valor={ad.reajuste.percentual ?? ""} onChange={(v) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: { ...x.aditivo.reajuste!, percentual: v || null } } }))} />
-                <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Valor (R$)</span>
-                  <CampoNumero valor={ad.reajuste.valor} onChange={(v) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: { ...x.aditivo.reajuste!, valor: v } } }))} /></label>
-                <p className="sm:col-span-3 text-[11px] text-slate-500">Os três vêm da seção 9 (Memória de Cálculo), pelo motor dos Reajustes.</p>
+                <div className="sm:col-span-2"><Campo rotulo="Acordo/convenção/dissídio coletivo que fundamenta" valor={ad.repactuacao.instrumento ?? ""} placeholder="Convenção Coletiva de Trabalho 2026/2026" onChange={(v) => valorRepactuacao("instrumento", v || null)} /></div>
+                <Campo rotulo="Registro no MTE (Mediador)" valor={ad.repactuacao.registro ?? ""} placeholder="AM000045/2026" onChange={(v) => valorRepactuacao("registro", v || null)} />
+                <Campo rotulo="Data-base da categoria" valor={ad.repactuacao.data_base ?? ""} placeholder="dd/mm/aaaa" onChange={(v) => valorRepactuacao("data_base", v || null)} />
+                <Campo rotulo="Efeitos financeiros a partir de" valor={ad.repactuacao.efeitos ?? ""} placeholder="dd/mm/aaaa" onChange={(v) => valorRepactuacao("efeitos", v || null)} />
+                <Campo rotulo="Data do pedido da contratada" valor={ad.repactuacao.pedido ?? ""} placeholder="dd/mm/aaaa" onChange={(v) => valorRepactuacao("pedido", v || null)} />
+                <label className="block sm:col-span-2"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Valor da repactuação (diferença no valor do contrato, na base escolhida) (R$)</span><CampoNumero valor={ad.repactuacao.valor} onChange={(v) => valorRepactuacao("valor", v)} /></label>
+                <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Percentual (%) (calculado; editável)</span><CampoNumero valor={ad.repactuacao.percentual} onChange={(v) => valorRepactuacao("percentual", v)} /></label>
+                {!temDemo(dx) && <p className="sm:col-span-3 text-[11px] font-semibold text-red-600">O contrato não está como serviço contínuo COM dedicação exclusiva de mão de obra: conferir a natureza do objeto (seção 2).</p>}
               </div>
             )}
             {(["acrescimo", "supressao"] as const).map((k) => (
@@ -528,12 +594,13 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       <Secao titulo="2. Pareceres referenciais (um para cada alteração)">
         <div className="grid gap-2 sm:grid-cols-3">
           <label className="block sm:col-span-2"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Natureza do objeto</span>
-            <select className={sel} value={e.natureza} onChange={(ev) => mudarE({ natureza: ev.target.value as EstadoAditivo["natureza"] })}>{NATUREZAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            <select className={sel} value={e.natureza} onChange={(ev) => mudarE({ natureza: ev.target.value as EstadoAditivo["natureza"], natureza_conferida: true })}>{NATUREZAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
           <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Lei do contrato</span>
             <select className={sel} value={e.lei} onChange={(ev) => mudarE({ lei: ev.target.value as EstadoAditivo["lei"] })}><option value="14133">Lei 14.133/2021</option><option value="8666">Lei 8.666/1993</option></select></label>
         </div>
         <ul className="mt-2 space-y-1 text-xs">
           {an.pareceres.map((p) => <li key={p.numero} className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-800">🟢 {p.fundamenta.map((a) => NOMES[a]).join(" e ").replace(/^./, (c) => c.toUpperCase())}: fundamentados no {p.numero} (válido até {p.validade ?? "?"}).</li>)}
+          {an.por_clausula.map((x) => <li key={x} className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-800">🟢 {NOMES[x].replace(/^./, (c) => c.toUpperCase())} – previsto na cláusula do contrato; não precisa de parecer referencial.</li>)}
           {an.descobertas.map((x) => <li key={x} className="rounded-md border border-red-200 bg-red-50 px-2 py-1 font-semibold text-red-700">🔴 {x.replace(/^./, (c) => c.toUpperCase())}: sem parecer referencial vigente. Este termo aditivo deverá ir para análise jurídica (CJU).</li>)}
           {atestado
             ? <li className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700">📄 Atestado de adequação: <b>um só</b>, do processo {citarPareceres(an.pareceres)} — gerado e incluído no .zip.{(orgaos.size !== 1 || orgaos.has(null)) && <span className="text-amber-700"> Órgão consultivo não identificado (ou diferente entre os pareceres): confira o trecho "a cargo da…" do atestado.</span>}</li>
@@ -704,7 +771,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       {ad.reajuste && (
         <Secao titulo="11. Memória de Cálculo + Calculadora do Cidadão (reajuste)">
           <MemoriaAditivo d={d} numeroContrato={reg.numero_contrato} memoria={memoria} onMemoria={aoMemoria}
-            onReajuste={(rj) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: rj } }))}
+            onReajuste={(rj) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: x.aditivo.reajuste?.origem === "reajustes" ? x.aditivo.reajuste : rj } }))}
             onAbrirReajustes={() => onAbrir(`/app?vista=reajustes&contrato=${encodeURIComponent(reg.numero_contrato)}&instrumento=aditivo&ta=${d.numero_aditivo ?? ""}`)} />
         </Secao>
       )}

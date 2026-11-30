@@ -27,11 +27,16 @@ import datetime, json, os, re
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
-NOMES = {"prorrogacao": "prorrogação de vigência", "reajuste": "reajuste",
+NOMES = {"prorrogacao": "prorrogação de vigência", "reajuste": "reajuste", "repactuacao": "repactuação",
          "acrescimo": "acréscimo", "supressao": "supressão"}
-COM_ARTIGO = {"prorrogacao": "a prorrogação de vigência", "reajuste": "o reajuste",
+COM_ARTIGO = {"prorrogacao": "a prorrogação de vigência", "reajuste": "o reajuste", "repactuacao": "a repactuação",
               "acrescimo": "o acréscimo", "supressao": "a supressão"}
-ORDEM = ["prorrogacao", "reajuste", "acrescimo", "supressao"]
+ORDEM = ["prorrogacao", "reajuste", "repactuacao", "acrescimo", "supressao"]
+# Reajuste (índice de preços) e repactuação (dedicação exclusiva de mão de obra) já estão nas cláusulas de todo
+# contrato (Lei 14.133, art. 92, § 4º; Lei 8.666, art. 55, III): NÃO dependem de parecer referencial e, sozinhos,
+# não levam o processo à CJU. Se houver parecer vigente que os cubra, ele é citado; se não houver, vale o contrato.
+# (regra do Chefe da SCON, 30/11/2026)
+PREVISTAS_NO_CONTRATO = ("reajuste", "repactuacao")
 LIMITE_LEI = 25.0   # art. 125 da Lei 14.133/2021 (50% só para reforma de edifício/equipamento)
 
 
@@ -139,7 +144,7 @@ def analisar(d, hoje=None):
         dv = _data(p.get("validade"))
         (vencidos if (dv and dv < hoje) else vigentes).append(p)
 
-    cobertura, descobertas = {}, []
+    cobertura, descobertas, por_clausula = {}, [], []
     for alt in alts:
         pct = _num((ad.get(alt) or {}).get("percentual")) if alt in ("acrescimo", "supressao") else None
         if alt == "prorrogacao" and (ad.get("prorrogacao") or {}).get("excepcional"):
@@ -158,6 +163,8 @@ def analisar(d, hoje=None):
             break
         if ok:
             cobertura[alt] = ok["numero"]
+        elif alt in PREVISTAS_NO_CONTRATO:
+            por_clausula.append(alt)           # fundamento = cláusula do contrato, sem CJU
         else:
             motivo = NOMES[alt]
             if pct is not None and pct > LIMITE_LEI:
@@ -177,7 +184,9 @@ def analisar(d, hoje=None):
                                                 " deste termo aditivo.")
         usados.append(p)
     return {"alteracoes": alts, "pareceres": usados, "vencidos": vencidos,
-            "descobertas": descobertas, "vai_para_cju": bool(descobertas) or not alts}
+            "descobertas": descobertas, "por_clausula": por_clausula,
+            "cobertas": [a for a in alts if a in cobertura],
+            "vai_para_cju": bool(descobertas) or not alts}
 
 
 def frase_observacao(an):

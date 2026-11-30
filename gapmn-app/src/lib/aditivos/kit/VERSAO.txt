@@ -1,18 +1,20 @@
-Kit de Termos Aditivos da SCON importado em 2026-11-26 de gapmnapp_alteracoes_rev7.1
-pareceres.py  sha256 398f0a2cff1c
-gerar_lista_verificacao.py  sha256 e2bdbacbd1bb
+Kit de Termos Aditivos da SCON importado em 2026-11-30 de gapmnapp_rev10_ADITIVOS
+pareceres.py  sha256 d1a26225f9cf
+gerar_lista_verificacao.py  sha256 68c935213f0f
 gerar_declaracao_orcamentaria.py  sha256 4d0d5fe1d5fd
 gerar_declaracao_vantajosidade.py  sha256 d3d199b011b8
-gerar_parecer_tecnico.py  sha256 bd7eea1e2e5e
+gerar_parecer_tecnico.py  sha256 1f61a9dc3ca3
 gerar_demonstrativo_saldo.py  sha256 31e1bd556c2f
-gerar_termo_aditivo.py  sha256 12a09f0fe84e
+gerar_termo_aditivo.py  sha256 1eb08af7069d
 gerar_mapa_riscos.py  sha256 0d42865d0343
 gerar_pesquisa_precos.py  sha256 f67f84e16095
-gerar_ficha_autorizacao.py  sha256 075eb7c2fe2f
-gerar_atestado_adequacao.py  sha256 f1c9cdbedff1
+gerar_ficha_autorizacao.py  sha256 97bc9073d0d8
+gerar_atestado_adequacao.py  sha256 a2036671b18d
 montar_zip.py  sha256 0e878ed92938
 verificar_sicaf.py  sha256 0fa82c848ee8
 consultar_regularidade.py  sha256 b2a2a13f1058
 biblioteca_riscos.json  sha256 f8666dfff876
 biblioteca_pareceres.json  sha256 186075cc636a
 brasao.png  sha256 37766d9c84a8
+reajuste_vinculo.py  sha256 4589d52ec93f
+filtros_contratos.py  sha256 50ed5c119559

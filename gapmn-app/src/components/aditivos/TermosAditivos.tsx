@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { aditivosEmAndamento, apagarAditivo, contratosParaAditivo, iniciarAditivo, type ContratoParaAditivo } from "../../lib/aditivos/dados";
 import type { RegistroAditivo } from "../../lib/aditivos/tipos";
+import { classificar, dataIso, diasParaVencer, FILTROS, type Filtro } from "../../lib/aditivos/filtros";
 import type { ContratoScon } from "../../lib/apostilamento/cadastro";
 import { CONFIG_VAZIA, type ConfigApostilamento } from "../../lib/apostilamento/tipos";
 import { configDaUnidade, unidadePadrao } from "../../lib/apostilamento/unidades";
@@ -62,6 +63,7 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<Filtro | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -72,11 +74,24 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   }, [recarga]);
 
   const nomeContrato = useMemo(() => new Map(contratos.map((c) => [c.numero_contrato, c])), [contratos]);
+  // filtros prontos (revisão 10 da SCON, seção 9.4): contratos vigentes, classificados pelas regras do kit
+  const classes = useMemo(() => new Map(contratos.map((c) => [c.numero_contrato, classificar({ numero: c.numero_contrato, objeto: c.objeto_completo || c.objeto,
+    dedicacao_exclusiva: c.dedicacao_exclusiva ? true : null, natureza_objeto: c.natureza_objeto })])), [contratos]);
+  const vigentes = useMemo(() => contratos.filter((c) => { const n = diasParaVencer(c.vigencia_fim); return n == null || n >= 0; }), [contratos]);
+  const contagem = useMemo(() => {
+    const tot = Object.fromEntries(FILTROS.map(([k]) => [k, 0])) as Record<Filtro, number>;
+    for (const c of vigentes) for (const k of Object.keys(classes.get(c.numero_contrato) ?? {}) as Filtro[]) tot[k]++;
+    return tot;
+  }, [vigentes, classes]);
   const achados = useMemo(() => {
     const q = sem(busca.trim());
-    if (q.length < 2) return [];
-    return contratos.filter((c) => sem(`${c.contrato} ${c.numero_contrato} ${c.objeto} ${c.empresa} ${c.om}`).includes(q)).slice(0, 30);
-  }, [busca, contratos]);
+    if (!filtro && q.length < 2) return [];
+    // filtro E texto; com filtro, o que vence primeiro no topo (sem data de vigência no fim)
+    const base = filtro ? vigentes.filter((c) => filtro in (classes.get(c.numero_contrato) ?? {}))
+      .sort((x, y) => (dataIso(x.vigencia_fim) ?? "9999").localeCompare(dataIso(y.vigencia_fim) ?? "9999") || x.contrato.localeCompare(y.contrato)) : contratos;
+    const r = q.length >= 2 ? base.filter((c) => sem(`${c.contrato} ${c.numero_contrato} ${c.objeto} ${c.empresa} ${c.om}`).includes(q)) : base;
+    return filtro ? r : r.slice(0, 30);
+  }, [busca, contratos, filtro, vigentes, classes]);
 
   async function iniciar(c: ContratoParaAditivo) {
     setOcupado(c.numero_contrato);
@@ -93,7 +108,7 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
     <div className="space-y-4">
       <div>
         <h2 className="text-base font-bold text-slate-800">Termos Aditivos</h2>
-        <p className="text-xs text-slate-500">Prorrogação, reajuste, acréscimo e supressão: o site preenche com o cadastro do contrato nos Reajustes e a carga do SILOMS, confere os pareceres referenciais da AGU e gera os documentos da Lista de Verificação com o kit da SCON. Os dados da OM que assina vêm de Reajustes › Configurações (unidades apoiadas).</p>
+        <p className="text-xs text-slate-500">Prorrogação, reajuste, repactuação, acréscimo e supressão: o site preenche com o cadastro do contrato nos Reajustes e a carga do SILOMS, confere os pareceres referenciais da AGU e gera os documentos da Lista de Verificação com o kit da SCON. Os dados da OM que assina vêm de Reajustes › Configurações (unidades apoiadas).</p>
         <TutorialAjuda modulo="aditivos" />
       </div>
       {erro && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{erro}</div>}
@@ -102,19 +117,34 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="mb-2 text-sm font-semibold text-slate-800">Iniciar um aditivo</h3>
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          <button className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${filtro ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "border-sky-300 bg-sky-50 text-sky-800"}`} onClick={() => setFiltro(null)}>Todos</button>
+          {FILTROS.map(([k, nome]) => (
+            <button key={k} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${filtro === k ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+              onClick={() => setFiltro(filtro === k ? null : k)}>{nome} ({contagem[k]})</button>
+          ))}
+        </div>
         <input className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-sky-300" placeholder="Procure o contrato: número, objeto, empresa ou OM…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        {busca.trim().length >= 2 && (
+        {(filtro || busca.trim().length >= 2) && (
           <ul className="mt-2 divide-y divide-slate-100 text-xs">
-            {achados.length === 0 && <li className="py-2 text-slate-500">Nenhum contrato com esse texto no cadastro dos Reajustes.</li>}
-            {achados.map((c) => (
+            {filtro && <li className="py-1.5 text-[11px] text-slate-500">{achados.length} contrato(s) vigente(s) em <b>{FILTROS.find(([k]) => k === filtro)?.[1]}</b>{busca.trim().length >= 2 ? " com esse texto" : ""}, o que vence primeiro no topo.</li>}
+            {achados.length === 0 && <li className="py-2 text-slate-500">{filtro ? "Nenhum contrato vigente neste filtro." : "Nenhum contrato com esse texto no cadastro dos Reajustes."}</li>}
+            {achados.map((c) => {
+              const n = diasParaVencer(c.vigencia_fim);
+              const razao = filtro ? classes.get(c.numero_contrato)?.[filtro] : undefined;
+              return (
               <li key={c.numero_contrato} className="flex flex-wrap items-center gap-2 py-2">
                 <div className="min-w-0 flex-1">
-                  <b className="text-slate-800">{c.contrato}</b> <span className="text-slate-500">· {c.om || "—"} · vigência até {c.vigencia_fim ?? "?"}{c.aditivos ? ` · ${c.aditivos} aditivo(s) no site` : ""}</span>
+                  <b className="text-slate-800">{c.contrato}</b> <span className="text-slate-500">· {c.om || "—"} · vigência até {c.vigencia_fim ?? "?"}{n != null && n >= 0 ? <span className={n <= 90 ? "font-semibold text-amber-700" : ""}> (vence em {n} dia{n === 1 ? "" : "s"})</span> : null}{c.aditivos ? ` · ${c.aditivos} aditivo(s) no site` : ""}</span>
+                  {razao && /automático/.test(razao) && <span className="ml-1 cursor-help rounded bg-slate-100 px-1 text-[10px] text-slate-500" title="Classificado pelas palavras do objeto: confirme a natureza do objeto na seção 2 do aditivo ou a caixa Dedicação exclusiva no Reajustes">automático</span>}
                   <div className="truncate text-slate-600">{c.empresa}{c.objeto ? ` — ${c.objeto}` : ""}</div>
                 </div>
-                <button className={botao} disabled={!!ocupado} onClick={() => void iniciar(c)}>{ocupado === c.numero_contrato ? "Abrindo…" : "Iniciar aditivo"}</button>
+                {c.aditivo_aberto
+                  ? <button className={botao} onClick={() => onAbrirAditivo(c.aditivo_aberto!)}>Abrir</button>
+                  : <button className={botao} disabled={!!ocupado} onClick={() => void iniciar(c)}>{ocupado === c.numero_contrato ? "Abrindo…" : "Iniciar aditivo"}</button>}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>
