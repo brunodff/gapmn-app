@@ -74,7 +74,8 @@ def checar_empenho(d, erros, alertas):
     ne = d.get("nota_empenho")
     dot = next((b for b in d.get("blocos", []) if b.get("tipo") == "dotacao"), None)
     if not ne:
-        alertas.append("Sem nota de empenho: a dotação sai em amarelo (dados do TR) para conferir e completar.")
+        if not (dot and dot.get("origem") == "conferida"):
+            alertas.append("Sem nota de empenho: a dotação sai em amarelo (dados do TR) para conferir e completar.")
         return
     c = d.get("contratada") or {}
     if ne.get("favorecido_cnpj") and digitos(ne["favorecido_cnpj"]) != digitos(c.get("cnpj")):
@@ -96,7 +97,7 @@ def checar_empenho(d, erros, alertas):
         v_tr = re.sub(r"[^0-9A-Z]", "", str(limpo(tr.get(k_tr)) or "").upper())
         if v_ne and v_tr and v_ne != v_tr:
             alertas.append(f"{nome} da NE ({v_ne}) diferente do TR ({v_tr}): o contrato usa o da NE.")
-    if dot is not None and dot.get("origem") != "nota_empenho":
+    if dot is not None and dot.get("origem") not in ("nota_empenho", "conferida"):
         alertas.append("Há nota de empenho, mas a dotação não foi preenchida com ela (origem diferente de 'nota_empenho').")
 
 
@@ -188,7 +189,7 @@ def validar(d):
     for padrao, msg in ((r"(?m)^\s*OU\s*$", "Sobrou um 'OU' da minuta."), (r"\[\.{2,}\]|\[\s*\.\.\.\s*\]", "Sobrou lacuna '[...]' da minuta."),
                         (r"(?i)\bx{3,}\b", "Sobrou 'xxxx' da minuta."), (r"(?i)câmara nacional de modelos", "Sobrou rodapé da AGU."),
                         (r"\bde de\b", "Erro de digitação 'de de'.")):
-        if re.search(padrao, texto):
+        if re.search(padrao, re.sub(r"\[\[[^\]]*\]\]", "", texto)):  # o que já está em amarelo vai para as pendências
             alertas.append(msg)
     # nota de empenho e natureza de despesa x objeto
     checar_empenho(d, erros, alertas)

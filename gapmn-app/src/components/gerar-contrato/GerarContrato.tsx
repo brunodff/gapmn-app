@@ -4,30 +4,25 @@ import UnidadesApoiadas from "../reajustes/UnidadesApoiadas";
 import Conferencia from "./Conferencia";
 import { acharUnidade, type UnidadeApoiada } from "../../lib/apostilamento/unidades";
 import { carregarUnidades } from "../../lib/apostilamento/unidadesBanco";
-import { lerDocumento } from "../../lib/contratos/gerar/extrair";
-import { kitContrato, type Checagem } from "../../lib/contratos/gerar/kitContrato";
+import { kitContrato, type Checagem, type Geracao, type Pendencia } from "../../lib/contratos/gerar/kitContrato";
 import {
-  DOCUMENTOS, aplicarFormulario, camposAmarelosUnidade, errosFormulario, formularioParaIA, formularioVazio, juntarContrato, lerItens,
-  mascaraCnpj, mascaraPag, nomeArquivo, ordenarUnidades, pendenciasAmarelas, unidadeParaKit,
-  type Contrato, type DocChave, type FormularioContrato,
+  DOCUMENTOS, camposAmarelosUnidade, camposEditados, errosFormulario, formularioParaKit, formularioVazio, lerItens,
+  mascaraCnpj, mascaraPag, ordenarUnidades, unidadeParaKit,
+  type Campos, type DocChave, type Extraidos, type FormularioContrato,
 } from "../../lib/contratos/gerar/montar";
-import { ErroMotor, aguardarLeitura, cancelarLeitura, conferirResposta, iniciarLeitura } from "../../lib/contratos/gerar/motor";
 import {
-  apagarRascunho, baixarDocx, carregarRascunho, enviarDocx, listarRascunhos, salvarRascunho, type LinhaRascunho, type Situacao,
+  apagarRascunho, baixarDocx, carregarRascunho, enviarDocx, listarRascunhos, salvarRascunho, type LinhaRascunho, type Rascunho, type Situacao,
 } from "../../lib/contratos/gerar/rascunhos";
 
-// Contratos › Gerar Contrato (pedido do Chefe da SCON, 27/11/2026, pacote rev3): a SCON monta o Termo de Contrato
+// Contratos › Gerar Contrato (pedido do Chefe da SCON; rev4 de 30/11/2026, SEM IA): a SCON monta o Termo de Contrato
 // inicial de uma empresa vencedora a partir do TR, da minuta, da homologação e da proposta (e, se houver, da nota de
-// empenho). O texto dos documentos é lido aqui; a IA (função gerar-contrato) escolhe as opções da minuta e cita os
-// itens do TR; o validador e o gerador do kit da SCON rodam no navegador. Preâmbulo, título e assinaturas vêm sempre
-// do cadastro único de unidades apoiadas (o mesmo de Reajustes e Termos Aditivos), nunca dos documentos.
+// empenho). O kit da SCON (Python, no navegador) lê os documentos por regras fixas, monta as cláusulas e gera o .docx:
+// sem chave de API, e os documentos não saem do computador. Preâmbulo, título e assinaturas vêm sempre do cadastro
+// único de unidades apoiadas (o mesmo de Reajustes e Termos Aditivos).
 
-type Etapa = "lista" | "formulario" | "lendo" | "conferencia" | "resultado";
-interface Trabalho {
-  id: string | null; lote: string | null; tentativa: number; situacao: Situacao;
-  textos: Partial<Record<DocChave, string>>; contrato: Contrato | null; respostaBruta: string | null; docxPath: string | null;
-}
-const NOVO: Trabalho = { id: null, lote: null, tentativa: 1, situacao: "lendo", textos: {}, contrato: null, respostaBruta: null, docxPath: null };
+type Etapa = "lista" | "formulario" | "conferencia" | "resultado";
+interface Trabalho { id: string | null; situacao: Situacao; extraidos: Extraidos | null; docxPath: string | null }
+const NOVO: Trabalho = { id: null, situacao: "lido", extraidos: null, docxPath: null };
 const botao = "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primario = "rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50";
 const msgErro = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -47,138 +42,105 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
   const [form, setForm] = useState<FormularioContrato>(formularioVazio());
   const [arquivos, setArquivos] = useState<Partial<Record<DocChave, File>>>({});
   const [trab, setTrab] = useState<Trabalho>(NOVO);
+  const [campos, setCampos] = useState<Campos>({});
   const [checagem, setChecagem] = useState<Checagem | null>(null);
   const [checando, setChecando] = useState(false);
+  const [geracao, setGeracao] = useState<Geracao | null>(null);
   const [progresso, setProgresso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [configurar, setConfigurar] = useState(false);
   const [docx, setDocx] = useState<{ blob: Blob; nome: string } | null>(null);
-  const parar = useRef<AbortController | null>(null);
+  const vivo = useRef(true);
 
   const recarregarUnidades = useCallback(async () => {
     const u = await carregarUnidades();
     setUnidades(ordenarUnidades(u.unidades)); setTabelaUnidades(u.tabela);
   }, []);
-  useEffect(() => { void recarregarUnidades().catch((e) => setErro(msgErro(e))); }, [recarregarUnidades]);
-  useEffect(() => () => parar.current?.abort(), []);
+  useEffect(() => {
+    let ok = true;
+    carregarUnidades()
+      .then((u) => { if (ok) { setUnidades(ordenarUnidades(u.unidades)); setTabelaUnidades(u.tabela); } })
+      .catch((e) => { if (ok) setErro(msgErro(e)); });
+    return () => { ok = false; };
+  }, []);
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
 
   const unidade = useMemo(() => acharUnidade(unidades, form.unidade_sigla), [unidades, form.unidade_sigla]);
+  const lidos = useMemo(() => trab.extraidos?.campos ?? {}, [trab.extraidos]);
+  const editados = useMemo(() => camposEditados(lidos, campos), [lidos, campos]);
 
-  // o validador roda a cada mudança da conferência (meio segundo depois da última tecla)
-  const contrato = trab.contrato;
+  // o validador do kit roda a cada mudança da conferência (meio segundo depois da última tecla)
   useEffect(() => {
-    if (!contrato || (etapa !== "conferencia" && etapa !== "resultado")) return;
-    let vivo = true;
-    setChecando(true);
+    if (!trab.extraidos || !unidade || etapa !== "conferencia") return;
+    let ativo = true;
+    const extraidos = trab.extraidos;
     const t = setTimeout(() => {
-      kitContrato.validar(contrato, (et) => vivo && setProgresso(et))
-        .then((r) => { if (vivo) { setChecagem(r); setProgresso(null); } })
-        .catch((e) => { if (vivo) setErro(`Validador da SCON: ${msgErro(e)}`); })
-        .finally(() => { if (vivo) setChecando(false); });
+      setChecando(true);
+      kitContrato.conferir(extraidos, editados, { form: formularioParaKit(form), unidade: unidadeParaKit(unidade) })
+        .then((r) => { if (ativo) setChecagem(r); })
+        .catch((e) => { if (ativo) setErro(`Validador da SCON: ${msgErro(e)}`); })
+        .finally(() => { if (ativo) setChecando(false); });
     }, 500);
-    return () => { vivo = false; clearTimeout(t); };
-  }, [contrato, etapa]);
+    return () => { ativo = false; clearTimeout(t); };
+  }, [trab.extraidos, editados, form, unidade, etapa]);
 
-  /** Formulário mudado na conferência (nº, unidade, empresa, CNPJ, PAG desmembrado): vale no contrato na hora */
-  function mudarForm(f: FormularioContrato) {
-    setForm(f);
-    const u = acharUnidade(unidades, f.unidade_sigla);
-    if (trab.contrato && u) setTrab((t) => (t.contrato ? { ...t, contrato: aplicarFormulario(t.contrato, f, u) } : t));
-  }
-
-  const guardar = (parcial: Partial<Trabalho> & { situacao: Situacao }, extra: { resultado?: unknown } = {}) => guardarCom(trab, parcial, extra);
-
-  /** Espera o lote da IA, refaz 1 vez se a resposta não for JSON, junta com o formulário e o cadastro */
-  async function acompanhar(t: Trabalho, f: FormularioContrato, u: UnidadeApoiada) {
-    parar.current?.abort();
-    const ctl = new AbortController();
-    parar.current = ctl;
-    setEtapa("lendo"); setErro(null);
-    let atual = t;
-    try {
-      for (;;) {
-        const pronto = await aguardarLeitura(atual.lote!, (s) => setProgresso(`A IA está montando o contrato${atual.tentativa > 1 ? " (2ª tentativa)" : ""}… ${Math.floor(s / 60)} min ${s % 60} s`), ctl.signal);
-        const r = conferirResposta(pronto);
-        if ("json" in r) {
-          const c = juntarContrato(r.json, f, u);
-          atual = await guardarCom(atual, { situacao: "lido", contrato: c, respostaBruta: null, lote: null });
-          setProgresso(null); setChecagem(null); setEtapa("conferencia");
-          return;
-        }
-        if (r.recusou || atual.tentativa >= 2) throw new ErroMotor(r.recusou ? r.motivo : `A IA não devolveu um contrato válido nem na 2ª tentativa (${r.motivo}). A resposta ficou guardada no rascunho para análise.`, pronto.texto);
-        setProgresso("A resposta não veio no formato certo: pedindo de novo à IA…");
-        const lote = await iniciarLeitura(pedidoDe(f, u, atual.textos), { erro: r.motivo, resposta: pronto.stop_reason === "max_tokens" ? "" : pronto.texto });
-        atual = await guardarCom(atual, { situacao: "lendo", lote, tentativa: 2, respostaBruta: pronto.texto });
-      }
-    } catch (e) {
-      if (ctl.signal.aborted) return;
-      const bruta = e instanceof ErroMotor ? e.respostaBruta : null;
-      setErro(msgErro(e)); setProgresso(null);
-      await guardarCom(atual, { situacao: "erro", lote: null, respostaBruta: bruta ?? atual.respostaBruta }, { resultado: { erros: [], alertas: [], erro_leitura: msgErro(e) } }).catch(() => undefined);
-      setEtapa("formulario");
-    }
-  }
-  // grava a partir do trabalho em andamento (o estado do React ainda não mudou dentro do laço)
-  async function guardarCom(t: Trabalho, parcial: Partial<Trabalho> & { situacao: Situacao }, extra: { resultado?: unknown } = {}) {
-    const n = { ...t, ...parcial };
+  /** Grava o rascunho a partir do trabalho `base` (só SCON grava: a regra vale no banco) */
+  async function guardarCom(base: Trabalho, parcial: Partial<Trabalho> & { situacao: Situacao },
+    extra: { resultado?: Rascunho["resultado"]; contrato?: Record<string, unknown> | null; editados?: Partial<Campos> } = {}) {
+    const t = { ...base, ...parcial };
     const id = await salvarRascunho({
-      id: n.id ?? undefined, formulario: form, textos: n.textos, contrato: n.contrato, situacao: n.situacao, lote: n.lote, tentativa: n.tentativa,
-      resposta_bruta: n.respostaBruta, docx_path: n.docxPath, ...(extra.resultado !== undefined ? { resultado: extra.resultado as never } : {}),
-    }, usuario);
-    const novo = { ...n, id };
-    setTrab(novo);
+      id: t.id ?? undefined, formulario: form, situacao: t.situacao, extraidos: t.extraidos, campos_editados: t.extraidos ? (extra.editados ?? editados) : null,
+      docx_path: t.docxPath, ...(extra.resultado !== undefined ? { resultado: extra.resultado } : {}), ...(extra.contrato !== undefined ? { contrato: extra.contrato } : {}),
+    }, usuario, unidade?.sufixo_numero_contrato);
+    const novo = { ...t, id };
+    if (vivo.current) setTrab(novo);
     return novo;
   }
+  const guardar = (parcial: Partial<Trabalho> & { situacao: Situacao }, extra?: Parameters<typeof guardarCom>[2]) => guardarCom(trab, parcial, extra);
 
-  const pedidoDe = (f: FormularioContrato, u: UnidadeApoiada, textos: Partial<Record<DocChave, string>>) =>
-    ({ formulario: formularioParaIA(f), unidade: unidadeParaKit(u) as unknown as Record<string, unknown>, textos });
-
-  /** "Ler documentos e conferir": extrai o texto, guarda o rascunho (só SCON grava) e manda o pedido à IA */
-  async function ler(reaproveitarTextos = false) {
+  /** "Ler documentos e conferir": guarda o rascunho (só SCON) e o kit lê os documentos (etapa_ler) */
+  async function ler() {
     setErro(null);
-    const faltam = errosFormulario(form, reaproveitarTextos ? { tr: 1, minuta: 1, homologacao: 1, proposta: 1 } : arquivos);
+    const faltam = errosFormulario(form, arquivos);
     if (faltam.length) { setErro(faltam.join(" ")); return; }
-    const u = unidade;
-    if (!u) { setErro("Escolha a unidade que assina."); return; }
+    if (!unidade) { setErro("Escolha a unidade que assina."); return; }
+    let t = trab;
     try {
-      let textos = trab.textos;
-      if (!reaproveitarTextos) {
-        textos = {};
-        for (const d of DOCUMENTOS) {
-          const arq = arquivos[d.chave];
-          if (!arq) continue;
-          setProgresso(`Lendo o texto: ${d.rotulo}…`);
-          textos[d.chave] = (await lerDocumento(arq)).texto;
-        }
-      }
       setProgresso("Guardando o rascunho…");
-      const base: Trabalho = { ...trab, textos, contrato: null, tentativa: 1, lote: null, docxPath: null, respostaBruta: null, situacao: "lendo" };
-      const guardado = await guardarCom(base, { situacao: "lendo" });
-      setProgresso("Enviando à IA…");
-      const lote = await iniciarLeitura(pedidoDe(form, u, textos));
-      const comLote = await guardarCom(guardado, { situacao: "lendo", lote });
-      void kitContrato.iniciar().catch(() => undefined); // o Python do navegador carrega enquanto a IA lê
-      await acompanhar(comLote, form, u);
+      t = await guardarCom(trab, { situacao: "lendo", extraidos: null, docxPath: null });
+      const docs = DOCUMENTOS.filter((d) => arquivos[d.chave]).map((d) => ({ chave: d.kit, arquivo: arquivos[d.chave]! }));
+      const r = await kitContrato.ler(docs, { form: formularioParaKit(form), unidade: unidadeParaKit(unidade) }, (et) => setProgresso(et));
+      if (!r.ok || !r.extraidos) {
+        const msg = r.erros?.join(" ") || "O kit não conseguiu ler os documentos.";
+        await guardarCom(t, { situacao: "erro" }, { resultado: { erros: r.erros ?? [], alertas: [], erro_leitura: msg } }).catch(() => undefined);
+        setProgresso(null); setErro(msg); return;
+      }
+      const lidosAgora = r.extraidos.campos;
+      setCampos(lidosAgora);
+      setChecagem({ erros: r.erros, alertas: r.alertas, pendencias: r.pendencias, ajustes: r.ajustes });
+      await guardarCom(t, { situacao: "lido", extraidos: r.extraidos }, { editados: {}, resultado: { erros: r.erros, alertas: r.alertas, pendencias: r.pendencias } });
+      setProgresso(null); setEtapa("conferencia");
     } catch (e) {
-      setProgresso(null); setErro(msgErro(e)); setEtapa("formulario");
+      setProgresso(null); setErro(msgErro(e));
+      if (t.id) await guardarCom(t, { situacao: "erro" }, { resultado: { erros: [], alertas: [], erro_leitura: msgErro(e) } }).catch(() => undefined);
     }
   }
 
+  /** "Confirmar e gerar .docx": guarda (só SCON), gera pelo etapa_gerar do kit, baixa e guarda o arquivo */
   async function gerar() {
-    if (!trab.contrato) return;
-    setErro(null); setProgresso("Conferindo e gerando o .docx…");
+    if (!trab.extraidos || !unidade) return;
+    setErro(null); setProgresso("Gerando o .docx…");
     try {
-      // grava antes (só SCON grava: a regra vale no banco), depois gera e guarda o arquivo
-      const t = await guardar({ situacao: "lido" });
-      const r = await kitContrato.gerar(t.contrato!, (et) => setProgresso(et));
-      setChecagem({ erros: r.erros, alertas: r.alertas });
-      if (!r.ok || !r.docx) { setProgresso(null); setErro("O validador encontrou erros (em vermelho): corrija antes de gerar."); return; }
-      const nome = nomeArquivo(t.contrato!.numero, form.empresa);
-      baixar(r.docx, nome);
-      setDocx({ blob: r.docx, nome });
+      const t = await guardar({ situacao: trab.situacao === "gerado" ? "gerado" : "lido" });
+      const g = await kitContrato.gerar(t.extraidos!, editados, { form: formularioParaKit(form), unidade: unidadeParaKit(unidade) }, (et) => setProgresso(et));
+      setChecagem((c) => ({ ...c, erros: g.erros ?? [], alertas: g.alertas ?? [] }));
+      if (!g.ok || !g.docx) { setProgresso(null); setErro("O validador encontrou erros (em vermelho): corrija antes de gerar."); return; }
+      const nome = g.nome_arquivo ?? "contrato.docx";
+      baixar(g.docx, nome);
+      setDocx({ blob: g.docx, nome }); setGeracao(g);
       let caminho: string | null = null;
-      try { caminho = await enviarDocx(t.id!, nome, r.docx); } catch (e) { setErro(`O .docx foi baixado, mas não ficou guardado no rascunho: ${msgErro(e)}`); }
-      await guardarCom(t, { situacao: "gerado", docxPath: caminho ?? t.docxPath }, { resultado: { erros: r.erros, alertas: r.alertas } });
+      try { caminho = await enviarDocx(t.id!, nome, g.docx); } catch (e) { setErro(`O .docx foi baixado, mas não ficou guardado no rascunho: ${msgErro(e)}`); }
+      await guardarCom(t, { situacao: "gerado", docxPath: caminho ?? t.docxPath }, { contrato: g.contrato ?? null, resultado: { erros: g.erros ?? [], alertas: g.alertas ?? [], relatorio: g.relatorio } });
       setProgresso(null); setEtapa("resultado");
     } catch (e) {
       setProgresso(null); setErro(msgErro(e));
@@ -190,34 +152,26 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
     try {
       const r = await carregarRascunho(id);
       const f = { ...formularioVazio(), ...r.formulario };
-      setForm(f); setArquivos({}); setDocx(null); setChecagem(r.resultado ? { erros: r.resultado.erros ?? [], alertas: r.resultado.alertas ?? [] } : null);
-      const t: Trabalho = { id: r.id, lote: r.lote, tentativa: r.tentativa ?? 1, situacao: r.situacao, textos: r.textos ?? {}, contrato: r.contrato, respostaBruta: r.resposta_bruta, docxPath: r.docx_path };
-      setTrab(t); setProgresso(null);
-      const u = acharUnidade(unidades, f.unidade_sigla);
-      if (r.situacao === "lendo" && r.lote && u) { await acompanhar(t, f, u); return; }
-      if (r.contrato) {
-        if (u) setTrab({ ...t, contrato: aplicarFormulario(r.contrato, f, u) });
+      setForm(f); setArquivos({}); setDocx(null); setGeracao(null);
+      setChecagem(r.resultado ? { erros: r.resultado.erros ?? [], alertas: r.resultado.alertas ?? [], pendencias: r.resultado.pendencias } : null);
+      setTrab({ id: r.id, situacao: r.situacao, extraidos: r.extraidos, docxPath: r.docx_path });
+      setProgresso(null);
+      if (r.extraidos) {
+        setCampos({ ...r.extraidos.campos, ...(r.campos_editados ?? {}) });
         void kitContrato.iniciar().catch(() => undefined);
         setEtapa("conferencia");
         return;
       }
-      if (r.resultado?.erro_leitura) setErro(`Última leitura: ${r.resultado.erro_leitura}`);
+      setCampos({});
+      if (r.resultado?.erro_leitura) setErro(`Última leitura: ${r.resultado.erro_leitura} Anexe os documentos e leia de novo.`);
       setEtapa("formulario");
     } catch (e) { setProgresso(null); setErro(msgErro(e)); }
   }
 
   function novo() {
-    parar.current?.abort();
-    setForm(formularioVazio()); setArquivos({}); setTrab(NOVO); setChecagem(null); setDocx(null); setErro(null); setProgresso(null);
+    setForm(formularioVazio()); setArquivos({}); setTrab(NOVO); setCampos({}); setChecagem(null); setGeracao(null); setDocx(null); setErro(null); setProgresso(null);
     setEtapa("formulario");
-    void kitContrato.iniciar().catch(() => undefined);
-  }
-
-  async function cancelar() {
-    parar.current?.abort();
-    if (trab.lote) await cancelarLeitura(trab.lote);
-    await guardarCom(trab, { situacao: "erro", lote: null }, { resultado: { erros: [], alertas: [], erro_leitura: "leitura cancelada" } }).catch(() => undefined);
-    setProgresso(null); setEtapa("formulario");
+    void kitContrato.iniciar().catch(() => undefined); // o Python do navegador carrega enquanto a pessoa preenche
   }
 
   return (
@@ -225,12 +179,12 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-800">Gerar Contrato</h2>
-          <p className="max-w-3xl text-xs text-slate-500">Termo de Contrato inicial de uma empresa vencedora a partir do TR, da minuta, da homologação e da proposta (e, se houver, da nota de empenho). Sai um .docx no padrão da SCON, com o que falta destacado em amarelo. Preâmbulo e assinaturas vêm do cadastro de unidades apoiadas.</p>
+          <p className="max-w-3xl text-xs text-slate-500">Termo de Contrato inicial de uma empresa vencedora a partir do TR, da minuta, da homologação e da proposta (e, se houver, da nota de empenho). O kit da SCON lê os documentos por regras fixas, sem IA; o que ele não reconhece sai em amarelo no .docx, nunca inventado. Preâmbulo e assinaturas vêm do cadastro de unidades apoiadas.</p>
         </div>
-        {etapa !== "lista" && <button className={botao} onClick={() => { parar.current?.abort(); setEtapa("lista"); setErro(null); setProgresso(null); }}>← Rascunhos</button>}
+        {etapa !== "lista" && <button className={botao} onClick={() => { setEtapa("lista"); setErro(null); setProgresso(null); }}>← Rascunhos</button>}
       </div>
       {erro && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{erro}</div>}
-      {progresso && etapa !== "lendo" && <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700">{progresso}</div>}
+      {progresso && <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700">{progresso}</div>}
 
       {configurar && (
         <Secao titulo="Unidades apoiadas (o mesmo cadastro de Reajustes e Termos Aditivos)" direita={<button className={botao} onClick={() => setConfigurar(false)}>Fechar</button>}>
@@ -242,33 +196,26 @@ export default function GerarContrato({ usuario }: { usuario: string | null }) {
 
       {etapa === "formulario" && (
         <Formulario form={form} setForm={setForm} unidades={unidades} unidade={unidade} arquivos={arquivos} setArquivos={setArquivos}
-          temTextos={Object.keys(trab.textos).length >= 4} onConfigurar={() => setConfigurar(true)} onLer={(reap) => void ler(reap)} ocupado={!!progresso}
-          onConferir={trab.contrato && unidade ? () => { setTrab((t) => (t.contrato ? { ...t, contrato: aplicarFormulario(t.contrato, form, unidade) } : t)); setErro(null); setEtapa("conferencia"); } : undefined} />
+          onConfigurar={() => setConfigurar(true)} onLer={() => void ler()} ocupado={!!progresso}
+          onConferir={trab.extraidos && unidade ? () => { setErro(null); setEtapa("conferencia"); } : undefined} />
       )}
 
-      {etapa === "lendo" && (
-        <Secao titulo="Lendo os documentos">
-          <p className="text-sm text-slate-700">{progresso ?? "Enviando à IA…"}</p>
-          <p className="mt-1 text-xs text-slate-500">O pedido vai para a fila da API do Claude e costuma levar de 2 a 10 minutos. Pode sair desta tela: o rascunho fica salvo e, ao abri-lo de novo, a leitura continua de onde parou.</p>
-          <div className="mt-3"><button className={botao} onClick={() => void cancelar()}>Cancelar a leitura</button></div>
-        </Secao>
-      )}
-
-      {etapa === "conferencia" && trab.contrato && (
+      {etapa === "conferencia" && trab.extraidos && (
         <>
-          <Conferencia contrato={trab.contrato} form={form} checagem={checagem} checando={checando}
-            onContrato={(c) => setTrab((t) => ({ ...t, contrato: c }))} onForm={mudarForm} />
+          <Conferencia campos={campos} lidos={lidos} form={form} sufixoUnidade={unidade?.sufixo_numero_contrato ?? null} checagem={checagem} checando={checando}
+            onCampos={setCampos} onForm={setForm} />
           <div className="flex flex-wrap items-center gap-3">
-            <button className={primario} disabled={!!progresso || checando || !!checagem?.erros.length} onClick={() => void gerar()}>Confirmar e gerar .docx</button>
+            <button className={primario} disabled={!!progresso || checando || !!checagem?.erros.length || !unidade} onClick={() => void gerar()}>Confirmar e gerar .docx</button>
             <button className={botao} disabled={!!progresso} onClick={() => setEtapa("formulario")}>Voltar</button>
-            <button className={botao} disabled={!!progresso} onClick={() => void guardar({ situacao: "lido" }).then(() => setErro(null)).catch((e) => setErro(msgErro(e)))}>Guardar rascunho</button>
+            <button className={botao} disabled={!!progresso} onClick={() => void guardar({ situacao: trab.situacao === "gerado" ? "gerado" : "lido" }).then(() => setErro(null)).catch((e) => setErro(msgErro(e)))}>Guardar rascunho</button>
             {!!checagem?.erros.length && <span className="text-xs text-red-600">Corrija os itens em vermelho para gerar.</span>}
+            {Object.keys(editados).length > 0 && <span className="text-xs text-slate-500">{Object.keys(editados).length} campo(s) alterado(s) na conferência.</span>}
           </div>
         </>
       )}
 
-      {etapa === "resultado" && trab.contrato && (
-        <Resultado contrato={trab.contrato} checagem={checagem} docx={docx} onDeNovo={() => setEtapa("conferencia")} onNovo={novo} />
+      {etapa === "resultado" && (
+        <Resultado geracao={geracao} docx={docx} onDeNovo={() => setEtapa("conferencia")} onNovo={novo} />
       )}
     </div>
   );
@@ -285,7 +232,7 @@ function Lista({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: string) 
     return () => { vivo = false; };
   }, [recarga]);
   const rotulo: Record<Situacao, [string, string]> = {
-    lendo: ["lendo (IA)", "bg-sky-100 text-sky-700"], lido: ["em conferência", "bg-amber-100 text-amber-800"],
+    lendo: ["lendo", "bg-sky-100 text-sky-700"], lido: ["em conferência", "bg-amber-100 text-amber-800"],
     gerado: [".docx gerado", "bg-emerald-100 text-emerald-700"], erro: ["leitura com erro", "bg-red-100 text-red-700"],
   };
   return (
@@ -325,10 +272,10 @@ function Lista({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: string) 
   );
 }
 
-function Formulario({ form, setForm, unidades, unidade, arquivos, setArquivos, temTextos, onConfigurar, onLer, ocupado, onConferir }: {
+function Formulario({ form, setForm, unidades, unidade, arquivos, setArquivos, onConfigurar, onLer, ocupado, onConferir }: {
   form: FormularioContrato; setForm: (f: FormularioContrato) => void; unidades: UnidadeApoiada[]; unidade: UnidadeApoiada | null;
-  arquivos: Partial<Record<DocChave, File>>; setArquivos: (a: Partial<Record<DocChave, File>>) => void; temTextos: boolean;
-  onConfigurar: () => void; onLer: (reaproveitar: boolean) => void; ocupado: boolean; onConferir?: () => void;
+  arquivos: Partial<Record<DocChave, File>>; setArquivos: (a: Partial<Record<DocChave, File>>) => void;
+  onConfigurar: () => void; onLer: () => void; ocupado: boolean; onConferir?: () => void;
 }) {
   const set = <K extends keyof FormularioContrato>(k: K, v: FormularioContrato[K]) => setForm({ ...form, [k]: v });
   const amarelos = unidade ? camposAmarelosUnidade(unidade) : [];
@@ -337,13 +284,13 @@ function Formulario({ form, setForm, unidades, unidade, arquivos, setArquivos, t
     <div className="space-y-4">
       <Secao titulo="1. Nº do contrato">
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-28"><Campo rotulo="Número*" valor={form.numero} onChange={(v) => set("numero", v)} placeholder="013" /></div>
+          <div className="w-28"><Campo rotulo="Número" valor={form.numero} onChange={(v) => set("numero", v)} placeholder="013" /></div>
           <span className="pb-2 text-slate-400">/</span>
           <div className="w-48"><Campo rotulo="Sufixo (da unidade)" valor={form.sufixo} onChange={(v) => set("sufixo", v.toUpperCase().replace(/\s+/g, ""))} placeholder="GAPMN-DACTAIV" /></div>
           <span className="pb-2 text-slate-400">/</span>
           <div className="w-20"><Campo rotulo="Ano" valor={form.ano} onChange={(v) => set("ano", v.replace(/\D/g, "").slice(0, 4))} /></div>
         </div>
-        <p className="mt-1 text-[11px] text-slate-500">Sem número o .docx não é gerado. Digite XXX para deixar o número em amarelo e definir depois.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Vazio ou XXX: o nº sai em amarelo, para definir depois.</p>
       </Secao>
 
       <Secao titulo="2. PAG">
@@ -395,32 +342,31 @@ function Formulario({ form, setForm, unidades, unidade, arquivos, setArquivos, t
       </Secao>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button className={primario} disabled={ocupado} onClick={() => onLer(false)}>Ler documentos e conferir</button>
-        {temTextos && <button className={botao} disabled={ocupado} onClick={() => onLer(true)} title="Usa o texto já extraído dos documentos deste rascunho">Ler de novo com os mesmos documentos</button>}
-        {onConferir && <button className={botao} disabled={ocupado} onClick={onConferir} title="Nº, unidade, empresa, CNPJ e PAG desmembrado valem na hora; documentos ou itens novos pedem leitura nova">Voltar à conferência (sem ler de novo)</button>}
+        <button className={primario} disabled={ocupado} onClick={onLer}>Ler documentos e conferir</button>
+        {onConferir && <button className={botao} disabled={ocupado} onClick={onConferir} title="Nº, unidade, empresa, CNPJ e PAG desmembrado valem na hora; documentos ou itens ganhos novos pedem leitura nova">Voltar à conferência (sem ler de novo)</button>}
       </div>
     </div>
   );
 }
 
-function Resultado({ contrato, checagem, docx, onDeNovo, onNovo }: {
-  contrato: Contrato; checagem: Checagem | null; docx: { blob: Blob; nome: string } | null; onDeNovo: () => void; onNovo: () => void;
+function Resultado({ geracao, docx, onDeNovo, onNovo }: {
+  geracao: Geracao | null; docx: { blob: Blob; nome: string } | null; onDeNovo: () => void; onNovo: () => void;
 }) {
-  const pend = pendenciasAmarelas(contrato);
-  const ajustes = contrato.relatorio?.ajustes ?? [];
-  const inconsist = [...(contrato.relatorio?.inconsistencias ?? []), ...(checagem?.alertas ?? []).filter((a) => !(contrato.relatorio?.inconsistencias ?? []).includes(a))];
+  const rel = geracao?.relatorio ?? {};
+  const linha = (p: Pendencia) => (p.onde ? `${p.onde}: ${p.o_que ?? ""}` : String(p.o_que ?? ""));
+  const inconsist = [...(rel.inconsistencias ?? []), ...(geracao?.alertas ?? []).filter((x) => !(rel.inconsistencias ?? []).includes(x))];
   return (
     <div className="space-y-4">
       <Secao titulo="Contrato gerado">
-        <p className="text-sm text-slate-700">{docx ? <>Baixado: <b>{docx.nome}</b></> : "Arquivo gerado."} Revise no Word: o que está em amarelo precisa ser conferido ou completado.</p>
+        <p className="text-sm text-slate-700">{docx ? <>Baixado: <b>{docx.nome}</b>.</> : "Arquivo gerado."} Revise no Word: o que está em amarelo precisa ser conferido ou completado.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {docx && <button className={primario} onClick={() => baixar(docx.blob, docx.nome)}>Baixar .docx de novo</button>}
           <button className={botao} onClick={onDeNovo}>Gerar de novo</button>
           <button className={botao} onClick={onNovo}>Novo contrato</button>
         </div>
       </Secao>
-      <ListaItens titulo="Pendências em amarelo" itens={pend.map((p) => (p.onde ? `${p.onde}: ${p.o_que}` : p.o_que))} cor="text-amber-800" />
-      <ListaItens titulo="Ajustes feitos na minuta" itens={ajustes.map((a) => (a.onde ? `${a.onde}: ${a.o_que ?? ""}` : String(a.o_que ?? "")))} cor="text-slate-700" />
+      <ListaItens titulo="Pendências em amarelo" itens={(rel.pendencias ?? []).map(linha)} cor="text-amber-800" />
+      <ListaItens titulo="Ajustes feitos na minuta" itens={(rel.ajustes ?? []).map(linha)} cor="text-slate-700" />
       <ListaItens titulo="Inconsistências entre os documentos e avisos" itens={inconsist} cor="text-slate-700" />
     </div>
   );

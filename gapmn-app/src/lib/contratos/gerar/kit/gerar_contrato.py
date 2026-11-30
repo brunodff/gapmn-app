@@ -303,7 +303,7 @@ def bloco_reajuste(b):
 def bloco_dotacao(b, ug):
     """origem = "nota_empenho": dados da NE, sem destaque.
     Qualquer outra origem (ex.: "tr"): tudo em amarelo, para conferir e completar com a NE."""
-    da_ne = b.get("origem") == "nota_empenho"
+    da_ne = b.get("origem") in ("nota_empenho", "conferida")  # conferida = digitada/confirmada na tela de conferência
 
     def v(val, nome):
         t = P(val, nome)

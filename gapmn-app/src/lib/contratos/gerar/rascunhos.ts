@@ -1,25 +1,25 @@
-// Rascunhos do Gerar Contrato (tabela contratos_gerados, migração 20261128): formulário, textos extraídos, nº do lote
-// da leitura, contrato.json com as correções da conferência, alertas e o .docx (depósito contratos-gerados). Só SCON,
-// ADMIN e DEV leem e gravam (RLS), então quem não é SCON não guarda nem gera.
+// Rascunhos do Gerar Contrato (tabela contratos_gerados, migrações 20261128 e 20261130): formulário, o que o kit leu
+// dos documentos (extraidos, para gerar de novo sem reler), as correções da conferência, o contrato.json, os alertas e
+// o .docx (depósito contratos-gerados). Só SCON, ADMIN e DEV leem e gravam (RLS): quem não é SCON não guarda nem gera.
 import { supabase } from "../../supabase";
-import type { Checagem } from "./kitContrato";
-import type { Contrato, DocChave, FormularioContrato } from "./montar";
+import type { Checagem, Relatorio } from "./kitContrato";
+import { numeroCompleto, type Campos, type Extraidos, type FormularioContrato } from "./montar";
 
 export type Situacao = "lendo" | "lido" | "gerado" | "erro";
 export interface Rascunho {
   id: string;
   numero: string | null; empresa: string | null; cnpj: string | null; unidade_sigla: string | null;
   pag_tr: string | null; pag_desmembrado: string | null; data_orcamento: string | null; indice: string | null;
-  situacao: Situacao; lote: string | null; tentativa: number;
-  formulario: FormularioContrato; textos: Partial<Record<DocChave, string>>; contrato: Contrato | null;
-  resultado: (Checagem & { erro_leitura?: string | null }) | null; resposta_bruta: string | null; docx_path: string | null;
+  situacao: Situacao;
+  formulario: FormularioContrato; extraidos: Extraidos | null; campos_editados: Partial<Campos> | null; contrato: Record<string, unknown> | null;
+  resultado: (Checagem & { erro_leitura?: string | null; relatorio?: Relatorio }) | null; docx_path: string | null;
   criado_nome: string | null; criado_em: string; atualizado_em: string; atualizado_nome: string | null;
 }
 export type LinhaRascunho = Pick<Rascunho, "id" | "numero" | "empresa" | "unidade_sigla" | "situacao" | "atualizado_em" | "atualizado_nome" | "docx_path">;
 
 const BALDE = "contratos-gerados";
 const erroBanco = (m: string) => new Error(/does not exist|schema cache/i.test(m)
-  ? "A tabela dos rascunhos do Gerar Contrato ainda não existe no banco (migração 20261128_gerar_contrato)."
+  ? "A tabela dos rascunhos do Gerar Contrato ainda não existe no banco (migrações 20261128 e 20261130 do Gerar Contrato)."
   : /row-level security|permission denied/i.test(m) ? "Somente a Seção de Contratos (SCON) guarda e gera contratos." : m);
 
 export async function listarRascunhos(): Promise<LinhaRascunho[]> {
@@ -36,16 +36,17 @@ export async function carregarRascunho(id: string): Promise<Rascunho> {
   return data as Rascunho;
 }
 
-/** Grava (novo ou existente) e devolve o id. Os campos de ligação com Reajustes/Aditivos (§7) saem do contrato. */
-export async function salvarRascunho(r: Partial<Rascunho> & { formulario: FormularioContrato }, quem: string | null): Promise<string> {
-  const c = r.contrato ?? null;
-  const reaj = c?.blocos.find((b) => b.tipo === "reajuste");
+/** Grava (novo ou existente) e devolve o id. Os campos de ligação com Reajustes/Aditivos (§7) saem dos campos. */
+export async function salvarRascunho(r: Partial<Rascunho> & { formulario: FormularioContrato }, quem: string | null, sufixoUnidade?: string | null): Promise<string> {
+  const lidos = r.extraidos?.campos ?? {};
+  const c: Campos = { ...lidos, ...(r.campos_editados ?? {}) };
+  const sem = (v: unknown) => (v == null ? null : String(v).replace(/\[\[|\]\]/g, "").trim() || null);
   const linha = {
     ...r,
-    numero: c?.numero ?? r.numero ?? null,
+    numero: numeroCompleto(r.formulario, sufixoUnidade),
     empresa: r.formulario.empresa || null, cnpj: r.formulario.cnpj || null, unidade_sigla: r.formulario.unidade_sigla || null,
-    pag_tr: c?.pag_tr || null, pag_desmembrado: c?.pag_desmembrado || null,
-    data_orcamento: reaj?.data_orcamento?.replace(/\[\[|\]\]/g, "") || null, indice: reaj?.indice?.replace(/\[\[|\]\]/g, "") || null,
+    pag_tr: sem(c.pag_tr), pag_desmembrado: r.formulario.pag_tipo === "PAG desmembrado" ? r.formulario.pag_desmembrado || null : null,
+    data_orcamento: sem(c.data_orcamento), indice: sem(c.indice),
     atualizado_em: new Date().toISOString(), atualizado_nome: quem,
   };
   delete (linha as { criado_em?: string }).criado_em;

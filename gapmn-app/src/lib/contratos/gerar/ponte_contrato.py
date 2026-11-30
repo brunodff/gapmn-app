@@ -1,68 +1,35 @@
-"""Ponte do kit do Gerar Contrato da SCON com o site (Pyodide, no navegador).
+"""Ponte do kit do Gerar Contrato da SCON (rev4, sem IA) com o site, no Pyodide do navegador.
 
-O site manda o contrato.json (resposta da IA + formulário + cadastro da unidade + correções da conferência); aqui rodam
-o validar_contrato.py e o gerar_contrato.py do kit, sem mudança. Antes, os números que a IA às vezes devolve como texto
-("R$ 9.999,00") viram número, porque o validador faz conta com eles.
+O site grava os documentos no sistema de arquivos do Pyodide e chama as funções do kit/servico.py sem mudança:
+  ler      -> servico.etapa_ler   (botão "Ler documentos e conferir")
+  conferir -> o mesmo montar + validar do serviço, com as correções da conferência (alertas ao vivo)
+  gerar    -> servico.etapa_gerar (botão "Confirmar e gerar .docx"); o .docx vai para o caminho `saida`
+Tudo entra e sai em JSON (texto).
 """
-import copy
 import json
-import re
 import sys
 
 sys.path.insert(0, "/contrato/kit")
-import gerar_contrato  # noqa: E402
-import validar_contrato  # noqa: E402
-
-BRASAO = "/contrato/kit/brasao.png"
+import servico  # noqa: E402
 
 
-def _num(v):
-    if v is None or v == "" or isinstance(v, bool):
-        return None if v in (None, "") else v
-    if isinstance(v, (int, float)):
-        return float(v)
-    s = re.sub(r"R\$\s*", "", str(v)).strip()
-    if "," in s:
-        s = s.replace(".", "").replace(",", ".")
-    try:
-        return float(s)
-    except ValueError:
-        return None
+def ler(arquivos_json, form_json, unidade_json):
+    r = servico.etapa_ler(json.loads(arquivos_json), json.loads(form_json), json.loads(unidade_json))
+    return json.dumps(r, ensure_ascii=False)
 
 
-def _normalizar(d):
-    d = copy.deepcopy(d)
-    for it in d.get("itens") or []:
-        for k in ("quantidade", "meses", "valor_unitario", "valor_mensal", "valor_total"):
-            if k in it:
-                it[k] = _num(it[k])
-    if "valor_total" in d:
-        d["valor_total"] = _num(d["valor_total"])
-    rel = d.get("relatorio") or {}
-    if "valor_homologado" in rel:
-        rel["valor_homologado"] = _num(rel["valor_homologado"])
-    ne = d.get("nota_empenho")
-    if isinstance(ne, dict):
-        if not any(v not in (None, "") for v in ne.values()):
-            d["nota_empenho"] = None
-        elif "valor" in ne:
-            ne["valor"] = _num(ne["valor"])
-    return d
+def conferir(extraidos_json, editados_json, form_json, unidade_json):
+    ext = servico._aplicar_edicoes(json.loads(extraidos_json), json.loads(editados_json))
+    contrato, v = servico._montar_validar(ext, json.loads(form_json), json.loads(unidade_json))
+    rel = contrato["relatorio"]
+    return json.dumps({"erros": v["erros"], "alertas": v["alertas"] + rel.get("inconsistencias", []),
+                       "pendencias": rel.get("pendencias", []), "ajustes": rel.get("ajustes", [])}, ensure_ascii=False)
 
 
-def validar(texto):
-    d = _normalizar(json.loads(texto))
-    return json.dumps(validar_contrato.validar(d), ensure_ascii=False)
-
-
-def gerar(texto, saida):
-    d = _normalizar(json.loads(texto))
-    r = validar_contrato.validar(d)
-    if r["erros"]:
-        return json.dumps({"ok": False, **r}, ensure_ascii=False)
-    gerar_contrato.gerar(d, saida, BRASAO)
-    return json.dumps({"ok": True, **r}, ensure_ascii=False)
-
-
-def extenso(valor):
-    return gerar_contrato.extenso(valor)
+def gerar(extraidos_json, editados_json, form_json, unidade_json, saida):
+    g = servico.etapa_gerar(json.loads(extraidos_json), json.loads(editados_json), json.loads(form_json), json.loads(unidade_json))
+    docx = g.pop("docx", None)
+    if g.get("ok") and docx:
+        with open(saida, "wb") as f:
+            f.write(docx)
+    return json.dumps(g, ensure_ascii=False)

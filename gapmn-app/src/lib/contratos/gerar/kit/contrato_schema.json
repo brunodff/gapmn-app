@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "contrato.json - Gerar Contrato (gapmn.app)",
-  "description": "Entrada do gerar_contrato.py. A IA devolve tudo MENOS numero, pag_tr (se o formulário já tiver), pag_desmembrado e unidade, que o site preenche a partir do formulário e do cadastro de unidades apoiadas. Texto: **negrito** e [[pendente]] (amarelo).",
+  "description": "Entrada do gerar_contrato.py. Quem monta é o motor sem IA (motor/montar.py), com os campos conferidos pela SCON, o formulário e o cadastro de unidades apoiadas. Texto: **negrito** e [[pendente]] (amarelo).",
   "type": "object",
   "required": [
     "numero",
@@ -35,7 +35,7 @@
     },
     "unidade": {
       "type": "object",
-      "description": "Registro do cadastro de unidades apoiadas (ver unidades_apoiadas_inicial.json). Nunca vem da IA."
+      "description": "Registro do cadastro de unidades apoiadas (ver unidades_apoiadas_inicial.json). Vem sempre do cadastro, nunca dos documentos."
     },
     "contratada": {
       "type": "object",
