@@ -11,6 +11,7 @@ import { configDaUnidade, unidadePadrao, type UnidadeApoiada } from "../../lib/a
 import ReajusteContrato from "./ReajusteContrato";
 import ImportarCarga from "./ImportarCarga";
 import CompletarContratosGov from "./CompletarContratosGov";
+import TutorialAjuda from "../TutorialAjuda";
 
 /** UG do GAP-MN no Contratos.gov.br (os contratos da SCON estão nela) */
 const UG_GAPMN = "120630";
@@ -122,6 +123,7 @@ export default function Reajustes() {
         <div>
           <h1 className="text-lg font-bold text-slate-800">Reajuste por apostilamento</h1>
           <p className="text-xs text-slate-500">Memória de cálculo, Declaração de Disponibilidade Orçamentária, Parecer Técnico, Termo de Apostilamento e Checklist do Fiscal — regras da SCON.</p>
+          {!aberto && <TutorialAjuda modulo="reajuste" />}
         </div>
         {!contrato && (
           <div className="ml-auto flex gap-1 rounded-lg border border-slate-200 bg-white p-1">

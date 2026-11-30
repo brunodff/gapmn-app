@@ -8,6 +8,7 @@ import { configDaUnidade, unidadePadrao } from "../../lib/apostilamento/unidades
 import { carregarUnidades } from "../../lib/apostilamento/unidadesBanco";
 import CompletarContratosGov from "../reajustes/CompletarContratosGov";
 import AditivoContrato from "./AditivoContrato";
+import TutorialAjuda from "../TutorialAjuda";
 
 /** UG do GAP-MN no Contratos.gov.br (a mesma dos Reajustes) e quem usa as ferramentas em lote (as mesmas dos Reajustes) */
 const UG_GAPMN = "120630";
@@ -93,6 +94,7 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
       <div>
         <h2 className="text-base font-bold text-slate-800">Termos Aditivos</h2>
         <p className="text-xs text-slate-500">Prorrogação, reajuste, acréscimo e supressão: o site preenche com o cadastro do contrato nos Reajustes e a carga do SILOMS, confere os pareceres referenciais da AGU e gera os documentos da Lista de Verificação com o kit da SCON. Os dados da OM que assina vêm de Reajustes › Configurações (unidades apoiadas).</p>
+        <TutorialAjuda modulo="aditivos" />
       </div>
       {erro && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{erro}</div>}
 
