@@ -1,6 +1,7 @@
 // Papai Noel no trenó cruzando o céu de estrelas da tela inicial (pedido do Bruno, 30/11/2026). Desenho próprio em SVG,
 // só CSS (funciona no Firefox), sem clique (pointer-events: none). Já abre com o trenó na tela (atraso negativo da
-// animação: começa no meio do primeiro voo) e, na página de login, com neve caindo. Aparece na época do Natal e some sozinho depois do
+// animação: começa no meio do primeiro voo), volta a passar logo em seguida (voo contínuo) e, na página de login,
+// com neve caindo. Aparece na época do Natal e some sozinho depois do
 // Dia de Reis; quem pede menos movimento no sistema (prefers-reduced-motion) não vê a animação.
 import type React from "react";
 
@@ -11,7 +12,7 @@ function epocaDeNatal(hoje = new Date()): boolean {
 }
 
 const CSS = `
-.pn-voo { position: absolute; left: 0; top: var(--pn-topo, 16%); width: var(--pn-largura, clamp(170px, 22vw, 300px)); animation: pn-voo 34s linear -7s infinite; will-change: transform; }
+.pn-voo { position: absolute; left: 0; top: var(--pn-topo, 16%); width: var(--pn-largura, clamp(170px, 22vw, 300px)); animation: pn-voo 19s linear -7s infinite; will-change: transform; }
 .pn-balanco { animation: pn-balanco 1.8s ease-in-out infinite alternate; }
 .pn-galope { transform-box: fill-box; transform-origin: center; animation: pn-galope .45s ease-in-out infinite alternate; }
 .pn-galope2 { animation-delay: .22s; }
@@ -22,8 +23,7 @@ const CSS = `
 .pn-presente { position: absolute; width: 9%; animation: pn-cair 2.6s ease-in infinite; opacity: 0; }
 @keyframes pn-voo {
   0%   { transform: translate(calc(-100% - 60px), 30px); }
-  28%  { transform: translate(calc(50vw - 50%), -14px); }
-  56%  { transform: translate(calc(100vw + 60px), 10px); }
+  50%  { transform: translate(calc(50vw - 50%), -14px); }
   100% { transform: translate(calc(100vw + 60px), 10px); }
 }
 @keyframes pn-balanco { from { transform: translateY(-5px) rotate(-2deg); } to { transform: translateY(5px) rotate(1.5deg); } }
