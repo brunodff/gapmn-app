@@ -1,6 +1,7 @@
 // Papai Noel no trenó cruzando o céu de estrelas da tela inicial (pedido do Bruno, 30/11/2026). Desenho próprio em SVG,
 // só CSS (funciona no Firefox), sem clique (pointer-events: none). Aparece na época do Natal e some sozinho depois do
 // Dia de Reis; quem pede menos movimento no sistema (prefers-reduced-motion) não vê a animação.
+import type React from "react";
 
 /** 20/11 a 06/01 */
 function epocaDeNatal(hoje = new Date()): boolean {
@@ -9,7 +10,7 @@ function epocaDeNatal(hoje = new Date()): boolean {
 }
 
 const CSS = `
-.pn-voo { position: absolute; left: 0; top: 16%; width: clamp(170px, 22vw, 300px); animation: pn-voo 34s linear 1.5s infinite; transform: translate(calc(-100% - 60px), 0); will-change: transform; }
+.pn-voo { position: absolute; left: 0; top: var(--pn-topo, 16%); width: var(--pn-largura, clamp(170px, 22vw, 300px)); animation: pn-voo 34s linear 1.5s infinite; transform: translate(calc(-100% - 60px), 0); will-change: transform; }
 .pn-balanco { animation: pn-balanco 1.8s ease-in-out infinite alternate; }
 .pn-galope { transform-box: fill-box; transform-origin: center; animation: pn-galope .45s ease-in-out infinite alternate; }
 .pn-galope2 { animation-delay: .22s; }
@@ -32,7 +33,7 @@ const CSS = `
   10%  { opacity: 1; }
   100% { opacity: 0; transform: translate(-28px, 150px) rotate(-160deg); }
 }
-@media (max-width: 767px) { .pn-voo { top: 70px; } }
+@media (max-width: 767px) { .pn-voo { top: var(--pn-topo-cel, 70px); } }
 @media (prefers-reduced-motion: reduce) { .pn-voo { display: none; } }
 `;
 
@@ -75,10 +76,12 @@ function Presente({ cor, fita }: { cor: string; fita: string }) {
   );
 }
 
-export default function PapaiNoel() {
+/** topo/largura/topoCelular: onde o trenó voa (padrão: céu da página inicial) */
+export default function PapaiNoel({ topo, largura, topoCelular }: { topo?: string; largura?: string; topoCelular?: string }) {
   if (!epocaDeNatal()) return null;
+  const lugar = { "--pn-topo": topo, "--pn-largura": largura, "--pn-topo-cel": topoCelular } as React.CSSProperties;
   return (
-    <div aria-hidden="true">
+    <div aria-hidden="true" style={lugar}>
       <style>{CSS}</style>
       <div className="pn-voo">
         <div className="pn-balanco" style={{ position: "relative" }}>

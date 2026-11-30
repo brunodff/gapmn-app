@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { initAnalytics, logActivity, startHeartbeat } from "../lib/analytics";
 import { SparklesCore } from "../components/ui/sparkles";
+import PapaiNoel from "../components/ui/PapaiNoel";
 import FeedNoticias from "../components/FeedNoticias";
 import GerenciamentoProcessos from "../components/GerenciamentoProcessos";
 import GerenciamentoContratos from "../components/GerenciamentoContratos";
@@ -1812,6 +1813,11 @@ export default function AppChat() {
           <SparklesCore background="transparent" minSize={0.3} maxSize={1.1}
             particleDensity={40} particleColor={tema === "dia" ? "#64748b" : "#38bdf8"} speed={0.65} className="w-full h-full" />
         </div>
+        {/* Papai Noel cruzando o céu só na tela inicial do app (época do Natal): menor, na faixa abaixo da barra de cima,
+            sobre o conteúdo e sob o menu lateral (40); não pega clique */}
+        {view === "dashboard" && <div style={{ position: "absolute", inset: 0, zIndex: 20, pointerEvents: "none", overflow: "hidden" }}>
+          <PapaiNoel topo="60px" topoCelular="60px" largura="clamp(130px, 13vw, 200px)" />
+        </div>}
 
         {/* Sidebar */}
         <Sidebar
