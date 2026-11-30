@@ -1,5 +1,6 @@
 // Papai Noel no trenó cruzando o céu de estrelas da tela inicial (pedido do Bruno, 30/11/2026). Desenho próprio em SVG,
-// só CSS (funciona no Firefox), sem clique (pointer-events: none). Aparece na época do Natal e some sozinho depois do
+// só CSS (funciona no Firefox), sem clique (pointer-events: none). Já abre com o trenó na tela (atraso negativo da
+// animação: começa no meio do primeiro voo) e, na página de login, com neve caindo. Aparece na época do Natal e some sozinho depois do
 // Dia de Reis; quem pede menos movimento no sistema (prefers-reduced-motion) não vê a animação.
 import type React from "react";
 
@@ -10,7 +11,7 @@ function epocaDeNatal(hoje = new Date()): boolean {
 }
 
 const CSS = `
-.pn-voo { position: absolute; left: 0; top: var(--pn-topo, 16%); width: var(--pn-largura, clamp(170px, 22vw, 300px)); animation: pn-voo 34s linear 1.5s infinite; transform: translate(calc(-100% - 60px), 0); will-change: transform; }
+.pn-voo { position: absolute; left: 0; top: var(--pn-topo, 16%); width: var(--pn-largura, clamp(170px, 22vw, 300px)); animation: pn-voo 34s linear -7s infinite; will-change: transform; }
 .pn-balanco { animation: pn-balanco 1.8s ease-in-out infinite alternate; }
 .pn-galope { transform-box: fill-box; transform-origin: center; animation: pn-galope .45s ease-in-out infinite alternate; }
 .pn-galope2 { animation-delay: .22s; }
@@ -73,6 +74,42 @@ function Presente({ cor, fita }: { cor: string; fita: string }) {
       <rect x="0.5" y="2" width="11" height="2.4" rx="0.6" fill={cor} stroke={fita} strokeWidth="0.6" />
       <path d="M6 2 Q3 -1 2.6 1.6 Q4 2.4 6 2 Q8 2.4 9.4 1.6 Q9 -1 6 2 Z" fill={fita} />
     </svg>
+  );
+}
+
+const CSS_NEVE = `
+.nv-trilho { position: absolute; top: 0; height: 100%; width: 0; animation: nv-cair linear infinite; will-change: transform; }
+.nv-floco { position: absolute; bottom: 0; left: 0; color: #fff; line-height: 1; animation: nv-balanco ease-in-out infinite alternate; }
+@keyframes nv-cair { from { transform: translateY(-102%); } to { transform: translateY(4%); } }
+@keyframes nv-balanco { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) { .nv-trilho { display: none; } }
+`;
+/** pseudoaleatório fixo por índice (a neve sai igual em toda renderização) */
+const sorteio = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+const FLOCOS = Array.from({ length: 48 }, (_, i) => {
+  const glifo = i % 4 === 0;
+  return {
+    esquerda: sorteio(i, 1) * 100, duracao: 9 + sorteio(i, 2) * 10, atraso: -sorteio(i, 3) * 19, balanco: 2.5 + sorteio(i, 4) * 3,
+    tamanho: glifo ? 10 + sorteio(i, 5) * 8 : 2 + sorteio(i, 5) * 3.5, opacidade: 0.45 + sorteio(i, 6) * 0.5, glifo,
+  };
+});
+
+/** Neve caindo sobre o céu (só na página de login), já espalhada pela tela quando a página abre */
+export function Neve() {
+  if (!epocaDeNatal()) return null;
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+      <style>{CSS_NEVE}</style>
+      {FLOCOS.map((f, i) => (
+        <div key={i} className="nv-trilho" style={{ left: `${f.esquerda}%`, animationDuration: `${f.duracao}s`, animationDelay: `${f.atraso}s` }}>
+          <span className="nv-floco" style={{ animationDuration: `${f.balanco}s`, opacity: f.opacidade, ...(f.glifo
+            ? { fontSize: f.tamanho, textShadow: "0 0 6px rgba(255,255,255,.6)" }
+            : { width: f.tamanho, height: f.tamanho, borderRadius: "50%", background: "#fff", boxShadow: "0 0 4px rgba(255,255,255,.8)" }) }}>
+            {f.glifo ? "❄" : null}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
