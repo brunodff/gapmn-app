@@ -23,7 +23,7 @@ import { anoMinimoEnvio, lerCSVFiltrado, lerNEs, linhasDesdeAno, pedidoDeEmail, 
 
 const PLANILHA_NE =
   Deno.env.get("PLANILHA_NE_URL") ??
-  "https://docs.google.com/spreadsheets/d/1XQ5CGcB0dTVADeEGfKjtXRhqtHxsNf1J1H_9VKjBklM/export?format=csv&gid=1297815245";
+  "https://docs.google.com/spreadsheets/d/14fG0UcoyfKDNej4_nGTwC9ZWsl4ZJE4mVt2zXfubYFY/export?format=csv&gid=226329541";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",

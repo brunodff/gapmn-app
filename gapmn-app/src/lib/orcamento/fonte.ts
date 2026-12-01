@@ -17,7 +17,7 @@ export const PLANILHAS_ORCAMENTO = {
   /** Saldo de crédito disponível; no BI, tabela "Crédito Disponível". */
   disponivel: csv("1u_C28gNt0klzmSaaTWg9wK9YJAvnSImmvDmc65V8aDo", "1376861542"),
   /** Notas de empenho; no BI, tabela "Dados". */
-  empenhos: csv("1XQ5CGcB0dTVADeEGfKjtXRhqtHxsNf1J1H_9VKjBklM", "1297815245"),
+  empenhos: csv("14fG0UcoyfKDNej4_nGTwC9ZWsl4ZJE4mVt2zXfubYFY", "226329541"),
   /** Situação dos empenhos (valor atual de cada NE pelo SIAFI): o empenhado do cartão, que fecha com o disponível. */
   situacao: csv("1WXiRR3_QnjgYJHWeBQ5QPivF5z6bJsooqAw7BdH00JI", "837657910"),
 };

@@ -19,9 +19,10 @@ export const SHEET_URLS = {
   rp:         "https://docs.google.com/spreadsheets/d/1-_2ZqIaKjuzCf5dbujD9V3wP3gt3vtGanjxXqUGLlZ8/export?format=csv&gid=0",
   rpNE:       "https://docs.google.com/spreadsheets/d/1-_2ZqIaKjuzCf5dbujD9V3wP3gt3vtGanjxXqUGLlZ8/export?format=csv&gid=792698456",
   empenhos:   "https://docs.google.com/spreadsheets/d/1Gb-2Q1b6VJQff-MHTZyzwUIKvQI-sZnYwNB0ZU__Vb4/export?format=csv&gid=0",
-  empenhosNF: "https://docs.google.com/spreadsheets/d/1XQ5CGcB0dTVADeEGfKjtXRhqtHxsNf1J1H_9VKjBklM/export?format=csv&gid=1297815245",
+  // 01/12/2026: arquivo novo; o antigo (1XQ5CG…) corrompeu e o Google parou de exportá-lo (503)
+  empenhosNF: "https://docs.google.com/spreadsheets/d/14fG0UcoyfKDNej4_nGTwC9ZWsl4ZJE4mVt2zXfubYFY/export?format=csv&gid=226329541",
   // anos anteriores (só Painel de Execução e Contratos): aba à parte para a aba acima continuar leve
-  empenhosNFAnteriores: "https://docs.google.com/spreadsheets/d/1XQ5CGcB0dTVADeEGfKjtXRhqtHxsNf1J1H_9VKjBklM/export?format=csv&gid=2022025",
+  empenhosNFAnteriores: "https://docs.google.com/spreadsheets/d/14fG0UcoyfKDNej4_nGTwC9ZWsl4ZJE4mVt2zXfubYFY/export?format=csv&gid=487327352",
   execucao:   "https://docs.google.com/spreadsheets/d/1WXiRR3_QnjgYJHWeBQ5QPivF5z6bJsooqAw7BdH00JI/export?format=csv&gid=837657910",
 } as const;
 
