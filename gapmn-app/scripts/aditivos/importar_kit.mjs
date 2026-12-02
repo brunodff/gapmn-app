@@ -29,6 +29,8 @@ const ARQUIVOS = [
   "brasao.png",
   // revisão 10: reajuste do aditivo puxado do cadastro dos Reajustes e filtros da tela inicial
   "reajuste_vinculo.py", "filtros_contratos.py",
+  // revisão 11: período do índice (INCC da FGV) e itens do contrato inicial
+  "periodo_indice.py", "itens_contrato_inicial.py",
 ];
 const PESSOAL = [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, /[\w.-]+@[\w-]+\.[\w.]+/, /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/];
 

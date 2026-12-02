@@ -3,11 +3,15 @@ import { armazemBanco, type Armazem } from "../../lib/apostilamento/armazem";
 import type { ContratoGov } from "../../lib/apostilamento/contratosGov";
 import CompletarAutomatico from "./CompletarAutomatico";
 import { motor } from "../../lib/apostilamento/motor";
-import { buscarIndice, chaveIndice, periodoDoReajuste, SERIES_SGS, urlCalculadora } from "../../lib/apostilamento/indice";
+import { buscarIndice, chaveIndice, periodoDoReajuste, regraPeriodo, SERIES_SGS, urlCalculadora } from "../../lib/apostilamento/indice";
+import { acharContratoGov, numBR } from "../../lib/apostilamento/contratosGov";
+import { listaDaUg, pdfDoContrato } from "../../lib/apostilamento/contratosGovApi";
+import { itensDoPdf } from "../../lib/apostilamento/tabelasPdf";
+import { paraCadastro } from "../../lib/apostilamento/itensIniciais";
 import { acumuladoFgv, ehFgv, linksFgv } from "../../lib/apostilamento/indiceFgv";
 import { tabelaDaFgv } from "../../lib/apostilamento/fgvApi";
 import { ITENS_CHECKLIST, avisosChecklist, checklistIniciado, marcar, normalizarChecklist } from "../../lib/apostilamento/checklist";
-import { completarReajustesDevidos, dadosIniciais, itensColados, paraMotor, reajustesAplicados, type ContratoScon } from "../../lib/apostilamento/cadastro";
+import { completarReajustesDevidos, dadosIniciais, lerColados, paraMotor, reajustesAplicados, type ContratoScon } from "../../lib/apostilamento/cadastro";
 import { motivoForaDaAutomacao, pendenciasCadastro, proximoApostilamento, situacaoCadastro, type CargaGuardada, type FonteDataBase } from "../../lib/apostilamento/carga";
 import type { ConfigApostilamento, DadosReajuste, ItemContrato, MarcacaoChecklist, ResultadoChecagem, ResultadoGeracao } from "../../lib/apostilamento/tipos";
 import { Caixa, Campo, CampoNumero, Secao, brl } from "./campos";
@@ -70,13 +74,13 @@ async function indicesFaltando(d: DadosReajuste): Promise<{ dados: DadosReajuste
   }
   let reajustes = d.reajustes;
   for (const r of faltam) {
-    const per = periodoDoReajuste(d.data_base, r.n);
+    const per = periodoDoReajuste(d.data_base, r.n, d.indice.nome);
     try {
       const res = fgv
         ? { ...(await acumuladoFgv(d.indice.nome, per.inicio, per.fim, tabelaDaFgv)), completo: true }
         : await buscarIndice(d.indice.nome, per.inicio, per.fim, valorParaCalculadora({ ...d, reajustes }, r.n));
       if (!res.completo) { avisos.push(`${r.n}º reajuste: o ${res.indice} de ${per.fim} ainda não saiu.`); continue; }
-      reajustes = reajustes.map((x) => (x.n === r.n ? { ...x, indice_pct: res.percentual } : x));
+      reajustes = reajustes.map((x) => (x.n === r.n ? { ...x, indice_pct: res.percentual, ...(fgv ? { periodo_regra: "FGV_MESMO_MES" as const } : {}) } : x));
       achados.push(`${r.n}º ${pct(res.percentual, casasDoIndice(d.indice.nome))}%`);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
@@ -129,6 +133,15 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
       if (temCadastro) { setDedicacao(!!data!.dedicacao_exclusiva); setVersao(data!.versao); }
       setSalvo(data?.atualizado_em ? { nome: data.atualizado_nome ?? null, em: data.atualizado_em } : null);
       const feitos: string[] = [];
+      // INCC (revisão 11, 01/12/2026): percentual de pedido agora buscado com a janela antiga (linha do mês anterior ao
+      // aniversário) é limpo para nova busca na FGV; os já aplicados ficam como foram assinados
+      if (regraPeriodo(base.indice?.nome) === "FGV_MESMO_MES") {
+        const velhos = base.reajustes.filter((r) => r.novo && r.periodo_regra !== "FGV_MESMO_MES" && (r.indice_pct != null || r.print));
+        if (velhos.length) {
+          base = { ...base, reajustes: base.reajustes.map((r) => (velhos.includes(r) ? { ...r, indice_pct: null, print: null, periodo_regra: "FGV_MESMO_MES" as const } : r)) };
+          feitos.push(`Período do INCC corrigido em 01/12/2026 (${velhos.map((r) => `${r.n}º`).join(", ")}): percentual e print limpos – buscar de novo na FGV`);
+        }
+      }
       const devidos = completarReajustesDevidos(base);
       if (devidos) { base = { ...base, reajustes: devidos }; feitos.push("reajustes devidos hoje incluídos"); }
       if (taPedido && (base.instrumento !== "Termo Aditivo" || base.numero_instrumento !== taPedido)) {
@@ -192,6 +205,18 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
 
   const fgv = ehFgv(d.indice.nome);
   const casas = casasDoIndice(d.indice.nome);
+  // seção 4 (revisão 11): contrato com valor mensal (coluna Unitário mensal) ou valor único por item; título pela base
+  const temMensal = d.tem_mensal !== false;
+  const rotuloValor = d.base === "MENSAL" ? "Valor mensal" : d.base === "TOTAL" ? "Valor total" : "Valor anual";
+  // os itens são os do contrato inicial: soma ≠ valor inicial, ou (sem o valor inicial) soma = valor do último documento
+  const valoresDocs = d.historico_valores.filter((h) => h.valor != null);
+  const valorAtualDoc = valoresDocs.length > 1 ? valoresDocs[valoresDocs.length - 1].valor : null;
+  const itensErrados = !d.itens.length || !totalItens ? null
+    : d.itens_total_inicial != null && Math.abs(totalItens - d.itens_total_inicial) >= 0.05
+      ? `Os itens não batem com o valor inicial do contrato (${brl(d.itens_total_inicial)}; soma ${brl(totalItens)}). A seção 4 deve ter os valores do contrato inicial, sem reajustes nem aditivos – reler do contrato inicial.`
+      : d.itens_total_inicial == null && valorAtualDoc != null && Math.abs(totalItens - valorAtualDoc) < 0.05
+        ? `Os itens somam o valor ATUAL do contrato (${brl(valorAtualDoc)}, último documento), e não o inicial. A seção 4 deve ter os valores do contrato inicial, sem reajustes nem aditivos – reler do contrato inicial.`
+        : null;
   const ck = normalizarChecklist(d.checklist);
   const comChecklist = checklistIniciado(d.checklist);
   const avisosCk = avisosChecklist(d.checklist);
@@ -241,7 +266,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
 
   async function checar() {
     if (!d) return null;
-    const q = await rodar("Conferindo os dados…", (p) => motor.checar(paraMotor(d), config, p));
+    const q = await rodar("Conferindo os dados…", (p) => motor.checar(paraMotor(comVigencia(d)), config, p));
     if (q) setChecagem(q);
     return q;
   }
@@ -250,7 +275,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
     const q = await checar();
     if (!q) return;
     if (!q.pode_gerar) { setMsg({ ok: false, txt: "Há campos marcados com ❌ no quadro de checagem: preencha antes de conferir os valores." }); return; }
-    const r = await rodar("Calculando…", (p) => motor.simular(paraMotor(d), config, p));
+    const r = await rodar("Calculando…", (p) => motor.simular(paraMotor(comVigencia(d)), config, p));
     if (r) setSimulacao(r);
   }
   async function gerar() {
@@ -258,7 +283,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
     if (alterado) { setMsg({ ok: false, txt: SALVE }); return; }
     const q = await checar();
     if (!q?.pode_gerar) { if (q) setMsg({ ok: false, txt: "Há campos marcados com ❌ no quadro de checagem." }); return; }
-    const r = await rodar("Gerando os documentos…", (p) => motor.gerar(paraMotor(d), config, printsNovos, p, comChecklist ? ck : undefined));
+    const r = await rodar("Gerando os documentos…", (p) => motor.gerar(paraMotor(comVigencia(d)), config, printsNovos, p, comChecklist ? ck : undefined));
     if (!r) return;
     setSimulacao(r);
     baixar(r.zip, `Apostilamento - CT ${contrato.numero_contrato.replace(/\//g, "-")}.zip`);
@@ -278,7 +303,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
         p_versao: versao, p_salvo_em: salvo?.em ?? null, p_nome: nomeUsuario || null });
       if (error) { setMsg({ ok: false, txt: /Somente|42501|permission/i.test(`${error.message} ${error.code}`) ? `${SO_SCON}.` : /function|schema cache/i.test(error.message) ? "Falta a migração 20261126_termos_scon no banco." : error.message }); return; }
     }
-    const r = await rodar("Gerando o Termo de Apostilamento…", (p) => motor.termo(paraMotor(d), config, printsNovos, p));
+    const r = await rodar("Gerando o Termo de Apostilamento…", (p) => motor.termo(paraMotor(comVigencia(d)), config, printsNovos, p));
     if (!r) return;
     baixar(r.docx, r.arquivo);
     setMsg({ ok: true, txt: `Termo de Apostilamento gerado com o cadastro salvo${salvo ? ` por ${salvo.nome ?? "—"} em ${quando(salvo.em)}` : ""}: ${r.arquivo}.` + (r.avisos.length ? ` Confira: ${r.avisos.join(" ")}` : "") });
@@ -288,7 +313,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
   async function gerarChecklist() {
     if (!d) return;
     if (alterado) { setMsg({ ok: false, txt: SALVE }); return; }
-    const r = await rodar("Gerando o checklist…", (p) => motor.checklist(paraMotor(d), config, ck, p));
+    const r = await rodar("Gerando o checklist…", (p) => motor.checklist(paraMotor(comVigencia(d)), config, ck, p));
     if (!r) return;
     baixar(r.docx, r.arquivo);
     setMsg({ ok: !r.avisos.length, txt: `Checklist gerado: ${r.arquivo}.` + (r.avisos.length ? ` Confira: ${r.avisos.join(" ")}` : "") });
@@ -299,8 +324,8 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
     const r = d!.reajustes[idx];
     if (!/^\d{2}\/\d{4}$/.test(d!.data_base)) { setMsg({ ok: false, txt: "Informe a data do orçamento (MM/AAAA) antes." }); return; }
     if (!d!.indice.nome) { setMsg({ ok: false, txt: "Informe o índice do contrato antes." }); return; }
-    const per = periodoDoReajuste(d!.data_base, r.n);
-    const usar = (v: number) => muda((x) => ({ ...x, reajustes: x.reajustes.map((y, i) => (i === idx ? { ...y, indice_pct: v } : y)) }));
+    const per = periodoDoReajuste(d!.data_base, r.n, d!.indice.nome);
+    const usar = (v: number) => muda((x) => ({ ...x, reajustes: x.reajustes.map((y, i) => (i === idx ? { ...y, indice_pct: v, ...(fgv ? { periodo_regra: "FGV_MESMO_MES" as const } : {}) } : y)) }));
     setBuscandoIdx(idx); setMsg(null);
     try {
       if (fgv) {
@@ -318,6 +343,41 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
       const m = e instanceof Error ? e.message : String(e);
       setMsg({ ok: false, txt: fgv ? `Não consegui o índice na FGV: ${m}. Abra a consulta do índice e digite o percentual da tabela.` : m });
     } finally { setBuscandoIdx(null); }
+  }
+
+  /** Vigência do contrato para o motor (memória MENSAL quando há supressão/acréscimo no meio do reajuste, pacote da
+   *  SCON de 01/12/2026): a do cadastro, senão a da carga do SILOMS, senão a do contrato no app */
+  const comVigencia = (x: DadosReajuste): DadosReajuste => ({
+    ...x,
+    vigencia_inicio: x.vigencia_inicio || carga?.siloms?.vigencia_inicio || (contrato as ContratoScon & { data_inicio?: string | null }).data_inicio || null,
+    vigencia_fim: x.vigencia_fim || carga?.siloms?.vigencia_fim || contrato.data_final || null,
+  });
+
+  /** Seção 4 = itens do CONTRATO INICIAL (revisão 11): relê a tabela de itens do PDF do contrato (Contratos.gov.br,
+   *  aba Arquivos, instrumento "Contrato") e troca os itens; o valor inicial vem do Contratos.gov.br */
+  async function relerItensIniciais() {
+    setMsg(null);
+    try {
+      let c = contratoGov ?? null;
+      if (!c) {
+        if (!ugGov) { setMsg({ ok: false, txt: "Sem a UG do Contratos.gov.br: cole os itens da planilha do contrato inicial." }); return; }
+        setOcupado("Buscando o contrato no Contratos.gov.br (a primeira vez leva cerca de 40 s)…");
+        c = acharContratoGov(contrato.numero_contrato, contrato.pag_nup, (contrato as ContratoScon & { data_inicio?: string | null }).data_inicio ?? null, await listaDaUg(ugGov));
+      }
+      if (!c) { setMsg({ ok: false, txt: "Não achei o contrato no Contratos.gov.br: cole os itens da planilha do contrato inicial." }); return; }
+      setOcupado("Baixando o PDF do contrato (Contratos.gov.br)…");
+      const pdf = await pdfDoContrato(c);
+      if (!pdf) { setMsg({ ok: false, txt: "O Contratos.gov.br não tem o PDF do contrato na aba Arquivos: cole os itens da planilha do contrato inicial." }); return; }
+      const inicial = d?.itens_total_inicial ?? numBR(c.valor_inicial);
+      const r = await itensDoPdf(pdf.bytes, inicial, 12, (etapa) => setOcupado(etapa));
+      if (!r) { setMsg({ ok: false, txt: "Não achei a tabela de itens no PDF do contrato (pode ser imagem): cole os itens da planilha do contrato inicial." }); return; }
+      muda((x) => ({ ...x, itens: paraCadastro(r.itens), tem_mensal: r.info.tem_mensal, mostrar_unitario: r.info.tem_mensal,
+        ...(r.info.fator_unitario ? { fator_anual: r.info.fator_unitario } : {}), itens_total_inicial: x.itens_total_inicial ?? numBR(c!.valor_inicial) }));
+      setMsg({ ok: !r.avisos.some((a) => a.startsWith("🔴")), txt: `Itens do contrato inicial lidos do PDF (${pdf.nome}): ${r.itens.length} itens, soma ${brl(r.info.soma_itens)}${r.info.tem_mensal ? " (com unitário mensal)" : " (valor único por item)"}.`
+        + (r.avisos.length ? ` ${r.avisos.join(" ")}` : "") + " Confira e salve." });
+    } catch (e) {
+      setMsg({ ok: false, txt: `Não consegui ler os itens do contrato inicial: ${e instanceof Error ? e.message : String(e)}` });
+    } finally { setOcupado(null); }
   }
 
   const setItem = (i: number, campo: keyof ItemContrato, v: unknown) => muda((x) => ({ ...x, itens: x.itens.map((it, j) => (j === i ? { ...it, [campo]: v } : it)) }));
@@ -449,7 +509,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
           <thead className="text-slate-500"><tr><th className="text-left py-1">Reajuste</th><th className="text-left">Período (12 índices)</th><th className="text-left">Índice (%)</th><th className="text-left">Situação</th><th className="text-left">Print da consulta do índice</th><th /></tr></thead>
           <tbody>
             {d.reajustes.map((r, i) => {
-              const per = /^\d{2}\/\d{4}$/.test(d.data_base) ? periodoDoReajuste(d.data_base, r.n) : null;
+              const per = /^\d{2}\/\d{4}$/.test(d.data_base) ? periodoDoReajuste(d.data_base, r.n, d.indice.nome) : null;
               // INCC: tabela anual da FGV já rolada até o acumulado; os demais: Calculadora do Cidadão já preenchida
               const lf = per && fgv ? linksFgv(d.indice.nome, per.inicio, per.fim) : null;
               const link = lf ? lf.url_print : per && d.indice.nome ? urlCalculadora(d.indice.nome, per.inicio, per.fim, valorParaCalculadora(d, r.n)) : null;
@@ -458,7 +518,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
                   <td className="py-1.5 font-medium">{r.n}º</td>
                   <td className="py-1.5 text-slate-600">{per ? `${per.inicio} a ${per.fim} · efeitos 01/${per.aniversario}` : "–"}</td>
                   <td className="py-1.5">
-                    <CampoNumero valor={r.indice_pct} casas={casas} className="w-28" onChange={(v) => muda((x) => ({ ...x, reajustes: x.reajustes.map((y, j) => (j === i ? { ...y, indice_pct: v } : y)) }))} />
+                    <CampoNumero valor={r.indice_pct} casas={casas} className="w-28" onChange={(v) => muda((x) => ({ ...x, reajustes: x.reajustes.map((y, j) => (j === i ? { ...y, indice_pct: v, ...(fgv ? { periodo_regra: "FGV_MESMO_MES" as const } : {}) } : y)) }))} />
                     {r.novo && <button disabled={buscandoIdx != null} onClick={() => buscarNaFonte(i)} className="ml-2 text-sky-700 hover:underline disabled:opacity-40">{buscandoIdx === i ? "buscando…" : fgv ? "Buscar na FGV" : "Buscar no Banco Central"}</button>}
                   </td>
                   <td className="py-1.5">
@@ -484,16 +544,16 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
         </table>
         <button className="mt-2 text-xs text-sky-700 hover:underline" onClick={() => muda((x) => ({ ...x, reajustes: [...x.reajustes, { n: (x.reajustes.reduce((m, r) => Math.max(m, r.n), 0) || 0) + 1, indice_pct: null, novo: true }] }))}>+ reajuste</button>
         <p className="text-[11px] text-slate-400 mt-1">Os já aplicados vêm antes dos pedidos agora. Os prints (um por reajuste pedido) vão como anexo do parecer e ficam guardados com o cadastro (salve depois de anexar): o Parecer Técnico do termo aditivo usa o mesmo print.
-          {fgv && " INCC: vale o \"Acumulado 12 meses\" da linha do último mês do período, com 2 casas, como na tabela da FGV."}</p>
+          {fgv && " INCC (regra de 01/12/2026): os 12 meses vão do mês seguinte ao orçamento até o mês de aniversário; vale o \"Acumulado 12 meses\" da linha do mês de aniversário, com 2 casas, como na tabela da FGV. O INCC-M sai no fim do próprio mês; o INCC-DI, no início do mês seguinte."}</p>
       </Secao>
 
       <Secao titulo="4. Itens (numeração igual à do contrato)" direita={<button className="text-xs text-sky-700 hover:underline" onClick={() => setColar("")}>Colar da planilha</button>}>
         {colar != null && (
           <div className="mb-3 rounded-lg bg-slate-50 p-3">
-            <p className="text-[11px] text-slate-600 mb-1">Cole as linhas da planilha (colunas: item, descrição, CATSER, quantidade, unitário mensal, valor do item na base). As linhas substituem os itens atuais.</p>
+            <p className="text-[11px] text-slate-600 mb-1">Cole as linhas da tabela do <b>contrato inicial</b> (nunca de termo aditivo ou apostilamento). Com a linha de cabeçalho, as colunas são reconhecidas pelo nome; sem ela: item, descrição, CATSER, quantidade, unitário mensal e valor anual — ou, se o contrato tem valor único por item, item, descrição, CATSER, quantidade e valor anual. As linhas substituem os itens atuais.</p>
             <textarea className="w-full rounded border border-slate-200 p-2 text-xs font-mono min-h-[90px]" value={colar} onChange={(e) => setColar(e.target.value)} />
             <div className="flex gap-2 mt-1">
-              <button className="rounded bg-sky-600 text-white px-2 py-1 text-xs disabled:opacity-40" disabled={!itensColados(colar).length} onClick={() => { set("itens", itensColados(colar)); setColar(null); }}>Usar {itensColados(colar).length} itens</button>
+              <button className="rounded bg-sky-600 text-white px-2 py-1 text-xs disabled:opacity-40" disabled={!lerColados(colar).itens.length} onClick={() => { const l = lerColados(colar); muda((x) => ({ ...x, itens: l.itens, tem_mensal: l.tem_mensal, mostrar_unitario: l.tem_mensal })); setColar(null); }}>Usar {lerColados(colar).itens.length} itens</button>
               <button className="text-xs text-slate-500" onClick={() => setColar(null)}>Cancelar</button>
             </div>
           </div>
@@ -503,7 +563,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
             <thead className="text-slate-500"><tr>
               <th className="text-left py-1 w-14">Item</th><th className="text-left">Descrição</th><th className="text-left w-20">CATSER</th>
               <th className="text-right w-20">Qtd atual</th><th className="text-right w-20" title="só se houve supressão ou acréscimo">Qtd inicial</th>
-              <th className="text-right w-28">Unitário mensal</th><th className="text-right w-28">Valor na base</th><th />
+              {temMensal && <th className="text-right w-28">Unitário mensal</th>}<th className="text-right w-28">{rotuloValor}</th><th />
             </tr></thead>
             <tbody>
               {d.itens.map((it, i) => (
@@ -513,21 +573,31 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
                   <td><input className={`${cel} w-20`} value={it.catser ?? ""} onChange={(e) => setItem(i, "catser", e.target.value)} /></td>
                   <td className="text-right"><CampoNumero valor={it.qtd} casas={0} className="w-20" onChange={(v) => setItem(i, "qtd", v)} /></td>
                   <td className="text-right"><CampoNumero valor={it.qtd_inicial ?? null} casas={0} className="w-20" onChange={(v) => setItem(i, "qtd_inicial", v)} /></td>
-                  <td className="text-right"><CampoNumero valor={it.valor_unit} className="w-28" onChange={(v) => setItem(i, "valor_unit", v)} /></td>
+                  {temMensal && <td className="text-right"><CampoNumero valor={it.valor_unit} className="w-28" onChange={(v) => setItem(i, "valor_unit", v)} /></td>}
                   <td className="text-right"><CampoNumero valor={it.valor_base} className="w-28" onChange={(v) => setItem(i, "valor_base", v)} /></td>
                   <td className="text-right"><button className="text-red-400 hover:text-red-600" onClick={() => muda((x) => ({ ...x, itens: x.itens.filter((_, j) => j !== i) }))}>✕</button></td>
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr className="border-t border-slate-200 font-medium"><td colSpan={6} className="text-right py-1.5 pr-2">Soma dos itens</td><td className="text-right">{brl(totalItens)}</td><td /></tr></tfoot>
+            <tfoot><tr className="border-t border-slate-200 font-medium"><td colSpan={temMensal ? 6 : 5} className="text-right py-1.5 pr-2">Soma dos itens</td><td className="text-right">{brl(totalItens)}</td><td /></tr></tfoot>
           </table>
         </div>
         <div className="flex flex-wrap items-end gap-4 mt-2">
           <button className="text-xs text-sky-700 hover:underline" onClick={() => muda((x) => ({ ...x, itens: [...x.itens, { item: (x.itens.reduce((m, it) => Math.max(m, it.item), 0) || 0) + 1, descricao: "", catser: "", qtd: 1, valor_unit: null, valor_base: null }] }))}>+ item</button>
-          <label className="text-xs text-slate-600">Valor do contrato na base (conferência da soma):{" "}
+          <label className="text-xs text-slate-600">Valor inicial do contrato ({d.base === "TOTAL" ? "total" : d.base === "MENSAL" ? "mensal" : "anual"}):{" "}
             <CampoNumero valor={d.itens_total_inicial} className="w-32" onChange={(v) => set("itens_total_inicial", v)} />
           </label>
+          <Caixa rotulo="A tabela do contrato tem valor mensal (coluna Unitário mensal)" marcado={temMensal}
+            onChange={(v) => muda((x) => ({ ...x, tem_mensal: v, mostrar_unitario: v }))} />
+          {(ugGov || contratoGov) && <button className="text-xs text-sky-700 hover:underline" onClick={() => void relerItensIniciais()}>📑 Reler do contrato inicial (PDF)</button>}
         </div>
+        {itensErrados && (
+          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            🔴 {itensErrados}
+            {(ugGov || contratoGov) && <button className="ml-2 rounded border border-red-300 bg-white px-2 py-0.5 font-medium hover:bg-red-100" onClick={() => void relerItensIniciais()}>Reler do contrato inicial</button>}
+          </div>
+        )}
+        <p className="text-[11px] text-slate-400 mt-1">A seção 4 é o ponto de partida da memória, que aplica todos os reajustes em sequência: ela sempre tem os valores do <b>contrato inicial</b> (termo de contrato original), sem reajustes nem aditivos. Com acréscimo ou supressão assinados, os unitários continuam os iniciais; muda só a Qtd atual.</p>
       </Secao>
 
       <Secao titulo="5. Histórico de valores e termos aditivos">

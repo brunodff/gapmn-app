@@ -91,11 +91,10 @@ test("reajuste do aditivo: cadastro dos Reajustes no formato do kit e data de re
   assert.equal(c.data_orcamento, "07/2024");
   assert.equal(c.base, "anual");
   assert.equal(c.indice, "IPCA");
-  assert.deepEqual(c.itens, [], "1º já aplicado sem percentual: sem valor atual por item, o kit calcula sobre o total");
-  // valor_base = data do orçamento; o 1º reajuste (já aplicado) entra item a item com 2 casas, como no motor
-  const comPct = { ...dados, itens: [{ item: 1, descricao: "Serviço A", qtd: 1, valor_unit: 5750, valor_base: 69000 }, { item: 2, descricao: "Serviço B", qtd: 1, valor_unit: 3833.33, valor_base: 46000 }],
-    reajustes: [{ ...dados.reajustes[0], indice_pct: 4.347826 }, dados.reajustes[1]] } as DadosReajuste;
-  assert.deepEqual(cadastroParaVinculo("X", comPct, 120000)!.itens.map((i) => i.valor_atual), [72000, 48000]);
+  // revisão 11: os itens vão como estão no cadastro (valores do contrato inicial); quem aplica os já aplicados é o kit
+  assert.deepEqual(c.itens, [{ item: 1, descricao: "Serviço A", valor_anual: 72000, unitario_mensal: 6000 }, { item: 2, descricao: "Serviço B", valor_anual: 48000, unitario_mensal: 4000 }]);
+  assert.equal(c.valor_inicial, undefined, "sem o valor inicial no cadastro, o kit usa a soma dos itens");
+  assert.equal(cadastroParaVinculo("X", { ...dados, itens_total_inicial: 115000 } as DadosReajuste, 120000)!.valor_inicial, 115000);
   assert.deepEqual(c.reajustes, [
     { ordem: 1, situacao: "ja_aplicado", percentual: null, documento: "1º Termo de Apostilamento", print: null },
     { ordem: 2, situacao: "pedido", percentual: 5.35117, documento: null, print: "ipca_07-2025_06-2026.png" },

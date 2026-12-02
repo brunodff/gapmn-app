@@ -61,6 +61,7 @@ export default function QuadroReajuste({ r, cadastro, dataRef, demo, ocupado, on
                 ? pedidos.map((p) => <div key={p.ordem}>{p.ordem}º – {p.periodo} – efeitos {p.efeitos} – {pct(p.percentual) ?? <span className="text-amber-700">sem percentual</span>} – {p.print ? "print ✓" : <span className="text-amber-700">sem print</span>}</div>)
                 : "nenhum devido até a data de referência"}
                 {pedidos.length > 0 && <div className="text-slate-500">prints {comPrint}/{pedidos.length}{pedidos.length > 1 && r.percentual ? ` · acumulado ${r.percentual}` : ""}</div>}</Linha>}
+              {r.valor_inicial != null && <Linha rotulo="Valor inicial">{brl(r.valor_inicial)} <span className="text-slate-500">(contrato inicial; os itens partem daqui)</span></Linha>}
               {r.valor_atual != null && <Linha rotulo="Valor atual">{brl(r.valor_atual)}</Linha>}
               {r.data_orcamento && <Linha rotulo="Valor que passará a ser">{r.valor_reajustado != null && r.valor != null ? <>{brl(r.valor_reajustado)} <span className="text-slate-500">(reajuste de {brl(r.valor)})</span></> : <span className="text-amber-700">— (falta percentual)</span>}</Linha>}
               <div className="text-[11px] text-slate-500">Data de referência: {r.data_referencia} (início do novo período; sem prorrogação, o dia da leitura). Lido em {quando(r.lido_em!)}.</div>

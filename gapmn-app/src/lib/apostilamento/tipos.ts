@@ -36,6 +36,9 @@ export interface Reajuste {
   documento?: string;        // reajuste já aplicado: documento que o aplicou
   /** print da consulta do índice guardado (depósito reajustes-prints): o termo aditivo também usa */
   print?: { caminho: string; nome: string; em: string } | null;
+  /** INCC: o percentual foi buscado/digitado já com a janela da revisão 11 (mês seguinte ao orçamento até o
+   *  aniversário). Pedido agora sem a marca = percentual da linha antiga: o site limpa e pede nova busca. */
+  periodo_regra?: "FGV_MESMO_MES" | null;
 }
 
 export interface ItemContrato {
@@ -83,7 +86,12 @@ export interface DadosReajuste {
   instrumento: string; // "Termo de Apostilamento" | "Termo Aditivo"
   parecer_numero: string;
   itens: ItemContrato[];
-  itens_total_inicial: number | null;
+  itens_total_inicial: number | null; // revisão 11: valor inicial do contrato, anual (Contratos.gov.br valor_inicial)
+  /** revisão 11: a tabela do contrato inicial tem valor mensal (coluna "Unitário mensal"); false = valor único por item */
+  tem_mensal?: boolean | null;
+  /** vigência do contrato (memória MENSAL do motor quando há supressão/acréscimo no meio do reajuste) */
+  vigencia_inicio?: string | null;
+  vigencia_fim?: string | null;
   historico_valores: HistoricoValor[];
   alteracoes_quantitativas: AlteracaoQuantitativa[];
   complemento_supressao: boolean;

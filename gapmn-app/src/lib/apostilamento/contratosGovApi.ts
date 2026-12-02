@@ -113,7 +113,9 @@ export async function trDaCompra(c: ContratoGov): Promise<(ArquivoLido & { compr
   return null;
 }
 
-export interface LeituraOficial { contrato: AchadosPdf | null; tr: AchadosPdf | null; avisos: string[]; origemContrato: string; origemTr: string }
+export interface LeituraOficial { contrato: AchadosPdf | null; tr: AchadosPdf | null; avisos: string[]; origemContrato: string; origemTr: string;
+  /** o PDF do contrato (revisão 11: a tabela de itens do contrato inicial é lida dele) */
+  pdfContrato: Uint8Array | null }
 
 /** Lê o contrato e o TR oficiais (um não depende do outro; o que falhar vira aviso) */
 export async function lerDocumentosOficiais(c: ContratoGov, cnpjEmpresa?: string): Promise<LeituraOficial> {
@@ -126,5 +128,5 @@ export async function lerDocumentosOficiais(c: ContratoGov, cnpjEmpresa?: string
   const [contrato, tr] = await Promise.all([ler(pdfC), ler(pdfT)]);
   if (!pdfC) avisos.push("O Contratos.gov.br não tem o PDF do contrato na aba Arquivos.");
   if (!pdfT) avisos.push("Não achei o Termo de Referência da compra no PNCP.");
-  return { contrato, tr, avisos, origemContrato: `PDF do contrato (Contratos.gov.br)`, origemTr: pdfT ? `TR no PNCP (${pdfT.compra})` : "TR no PNCP" };
+  return { contrato, tr, avisos, origemContrato: `PDF do contrato (Contratos.gov.br)`, origemTr: pdfT ? `TR no PNCP (${pdfT.compra})` : "TR no PNCP", pdfContrato: pdfC?.bytes ?? null };
 }

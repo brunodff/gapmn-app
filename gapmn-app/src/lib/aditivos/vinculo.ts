@@ -7,26 +7,16 @@ import type { DadosAditivo, ReajusteAditivo } from "./tipos.ts";
 /** cadastro_reajuste.json do kit (reajuste_vinculo.py) */
 export interface CadastroVinculo {
   id: string; contrato: string; indice: string | null; clausula: string | null; data_orcamento: string; base: string;
-  valor_atual?: number | null;
-  itens: { item: number; descricao: string; valor_atual: number | null }[];
+  valor_atual?: number | null; valor_inicial?: number | null;
+  itens: { item: number; descricao: string; valor_anual: number | null; unitario_mensal: number | null }[];
   historico: { documento: string; valor: number | null }[];
   reajustes: { ordem: number; situacao: "pedido" | "ja_aplicado"; percentual: number | null; documento?: string | null; print?: string | null }[];
 }
 
-const r2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
-/** Valor atual de cada item: no cadastro dos Reajustes o valor_base é o da data do orçamento, e o motor encadeia os
- *  reajustes já aplicados item a item com 2 casas (gerar_apostilamento.py). Já aplicado sem percentual → não dá (null). */
-function itensAtuais(dados: DadosReajuste): CadastroVinculo["itens"] | null {
-  const aplicados = (dados.reajustes ?? []).filter((r) => !r.novo).sort((x, y) => x.n - y.n);
-  if (aplicados.some((r) => r.indice_pct == null)) return null;
-  return (dados.itens ?? []).map((i) => ({
-    item: i.item, descricao: i.descricao,
-    valor_atual: i.valor_base == null ? null : aplicados.reduce((v, r) => r2(v * (1 + r.indice_pct! / 100)), r2(i.valor_base)),
-  }));
-}
-
 /** O cadastro dos Reajustes no formato do kit; sem data do orçamento não dá para saber os aniversários (null).
- *  Sem o valor atual por item (já aplicado sem percentual), vão sem itens e o kit calcula sobre o valor atual total. */
+ *  Revisão 11: os itens são os do CONTRATO INICIAL (valor_base do cadastro, já com a quantidade vigente: sem
+ *  qtd_inicial/qtd, para o kit não aplicar de novo o acréscimo/supressão); o kit aplica os já aplicados (valor atual)
+ *  e os pedidos (valor que passará a ser), item a item, e confere com o valor inicial e o último documento. */
 export function cadastroParaVinculo(numeroContrato: string, dados: DadosReajuste, valorAtual: number | null | undefined): CadastroVinculo | null {
   const data = String(dados.data_base ?? "").trim();
   if (!/^\d{2}\/\d{4}$/.test(data)) return null;
@@ -35,7 +25,8 @@ export function cadastroParaVinculo(numeroContrato: string, dados: DadosReajuste
     indice: dados.indice?.nome?.trim() || null, clausula: dados.indice?.clausula?.trim() || null,
     data_orcamento: data, base: String(dados.base || "ANUAL").toLowerCase(),
     ...(valorAtual != null ? { valor_atual: valorAtual } : {}),
-    itens: itensAtuais(dados) ?? [],
+    ...(dados.itens_total_inicial != null ? { valor_inicial: dados.itens_total_inicial } : {}),
+    itens: (dados.itens ?? []).map((i) => ({ item: i.item, descricao: i.descricao, valor_anual: i.valor_base, unitario_mensal: i.valor_unit })),
     historico: (dados.historico_valores ?? []).map((h) => ({ documento: h.documento, valor: h.valor })),
     reajustes: (dados.reajustes ?? []).map((r) => ({
       ordem: r.n, situacao: r.novo ? "pedido" : "ja_aplicado", percentual: r.indice_pct, documento: r.documento ?? null, print: r.print?.nome ?? null,

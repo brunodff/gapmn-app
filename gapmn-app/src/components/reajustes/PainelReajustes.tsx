@@ -5,6 +5,8 @@ import { contarTipos, tipoDoContrato, TIPOS_CONTRATO, type TipoContrato } from "
 
 export type Cadastro = {
   numero_contrato: string; data_base: string | null; reajustes_aplicados: number; dedicacao_exclusiva: boolean; atualizado_em: string | null;
+  /** índice do cadastro (INCC: janela e divulgação da FGV, revisão 11) */
+  indice?: string | null;
   /** quem salvou por último (revisão 7) */
   atualizado_nome?: string | null;
   situacao_cadastro?: string | null; pendencias?: string[] | null; carga_em?: string | null; fora?: boolean | null;
@@ -44,6 +46,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
         nao_aplicavel: cad?.nao_aplicavel ?? null,
         // como o painel da SCON: o fim da vigência no SILOMS (a carga traz também os encerrados)
         vigencia_fim: isoDaVigencia(cad?.vig_siloms) ?? c.data_final,
+        indice: cad?.indice ?? null,
       };
     });
     return painel(entrada, undefined, diasAlerta).map((l) => ({ ...l, c: porNumero.get(l.contrato)!, cad: cadastros.get(l.contrato), data_base: entrada.find((e) => e.contrato === l.contrato)?.data_base ?? null }));

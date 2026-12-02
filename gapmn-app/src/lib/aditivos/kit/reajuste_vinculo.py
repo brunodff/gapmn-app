@@ -16,7 +16,9 @@ cadastro_reajuste.json (o que a aba Reajustes já guarda):
    "reajustes": [{"ordem": 1, "percentual": null, "situacao": "ja_aplicado"},
                  {"ordem": 4, "percentual": "3,512345%", "situacao": "pedido", "print": "ist_4.png"}]}
 """
-import json, sys, datetime
+import json, sys, datetime, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import periodo_indice as PI
 from decimal import Decimal, ROUND_HALF_UP
 
 MESES_PUBLICACAO = 12
@@ -33,19 +35,23 @@ def soma_meses(a, m, n):
     return t // 12, t % 12 + 1
 
 
-def periodos_devidos(data_orcamento, data_ref):
-    """Aniversários com efeitos até a data de referência: [(ordem, 'MM/AAAA a MM/AAAA', efeitos, indice_publicado_em)]."""
-    a0, m0 = mes_ano(data_orcamento)
+def periodos_devidos(data_orcamento, data_ref, indice="IPCA"):
+    """Aniversários com efeitos até a data de referência: [(ordem, 'MM/AAAA a MM/AAAA', efeitos, indice_publicado_em)].
+    A janela de 12 meses segue periodo_indice.py: INCC (FGV) = mês seguinte ao orçamento até o mesmo mês um ano
+    depois (12/2023 → 01/2024 a 12/2024); Calculadora do Cidadão = mês do orçamento até o mês anterior ao aniversário."""
     out, k = [], 1
     while True:
-        ini = soma_meses(a0, m0, 12 * (k - 1))
-        fim = soma_meses(a0, m0, 12 * k - 1)
-        ef = soma_meses(a0, m0, 12 * k)
-        efeitos = datetime.date(ef[0], ef[1], 1)
+        p = PI.periodo(indice, data_orcamento, k)
+        efeitos = datetime.datetime.strptime(p["efeitos"], "%d/%m/%Y").date()
         if efeitos > data_ref:
             break
-        pub = datetime.date(ef[0], ef[1], MESES_PUBLICACAO)
-        out.append((k, f"{ini[1]:02d}/{ini[0]} a {fim[1]:02d}/{fim[0]}", efeitos, pub))
+        if p["regra"] == "FGV_MESMO_MES":       # INCC-M sai no fim do próprio mês; INCC-DI no início do seguinte
+            fm, fa = (int(x) for x in p["fim"].split("/"))
+            pub = datetime.date(fa, fm, 28) if "DI" not in str(indice).upper() else \
+                datetime.date(fa + (fm == 12), fm % 12 + 1, 10)
+        else:
+            pub = datetime.date(efeitos.year, efeitos.month, MESES_PUBLICACAO)
+        out.append((k, p["periodo"], efeitos, pub))
         k += 1
     return out
 
@@ -64,16 +70,55 @@ def _r2(x):
     return float(Decimal(str(x)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
+def _num(x):
+    if x in (None, ""):
+        return None
+    if isinstance(x, (int, float)):
+        return float(x)
+    t = str(x).replace("R$", "").strip()
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    return float(t)
+
+
+def _brl(v):
+    return "R$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _valor_documentado(cad):
+    """Valor vigente informado (campo próprio ou último valor do histórico de documentos)."""
+    if _num(cad.get("valor_atual")) is not None:
+        return _num(cad["valor_atual"])
+    hist = [h for h in (cad.get("historico") or []) if _num(h.get("valor")) is not None]
+    return _num(hist[-1]["valor"]) if hist else None
+
+
+def itens_iniciais(cad):
+    """Itens da seção 4 = valores do CONTRATO INICIAL (sem reajustes nem aditivos).
+    Chaves: valor_anual (antes 'valor_base'; 'valor_atual' antigo é aceito com aviso), unitario_mensal (opcional),
+    qtd_inicial e qtd (quantidade vigente, se houve acréscimo/supressão)."""
+    out, antigos = [], False
+    for it in cad.get("itens") or []:
+        v = _num(it.get("valor_anual"))
+        if v is None:
+            v = _num(it.get("valor_base"))
+        if v is None and _num(it.get("valor_atual")) is not None:
+            v, antigos = _num(it["valor_atual"]), True
+        if v is None:
+            continue
+        qi, q = _num(it.get("qtd_inicial")), _num(it.get("qtd"))
+        out.append({"item": it.get("item"), "valor_inicial": v,
+                    "fator_qtd": (q / qi) if (qi and q is not None and q != qi) else 1.0})
+    return out, antigos
+
+
 def _valor_atual(cad):
-    """Valor vigente do contrato (já com os reajustes anteriores): campo próprio, último valor do histórico ou soma dos itens."""
-    for k in ("valor_atual", "valor_base"):
-        if cad.get(k) not in (None, ""):
-            return float(cad[k])
-    hist = [h for h in (cad.get("historico") or []) if h.get("valor") not in (None, "")]
-    if hist:
-        return float(hist[-1]["valor"])
-    itens = [i for i in (cad.get("itens") or []) if i.get("valor_atual") not in (None, "")]
-    return round(sum(float(i["valor_atual"]) for i in itens), 2) if itens else None
+    """Compatibilidade (rev10): valor vigente documentado ou, sem ele, soma dos itens."""
+    v = _valor_documentado(cad)
+    if v is not None:
+        return v
+    its, _ = itens_iniciais(cad)
+    return round(sum(i["valor_inicial"] for i in its), 2) if its else None
 
 
 def _ultimo_aplicado(cad, linhas):
@@ -102,18 +147,23 @@ def bloco_aditivo(cad, data_ref):
     hoje = datetime.date.today()
     regs = {int(r["ordem"]): r for r in cad.get("reajustes") or []}
     linhas, avisos = [], []
-    pedidos_pct = []
-    for ordem, periodo, efeitos, pub in periodos_devidos(cad["data_orcamento"], data_ref):
+    aplic_pct, pedidos_pct = [], []
+    idx = str(cad.get("indice") or "")
+    for ordem, periodo, efeitos, pub in periodos_devidos(cad["data_orcamento"], data_ref, idx):
         r = regs.get(ordem, {})
         sit = r.get("situacao") or "pedido"            # sem registro → devido: entra como "pedido neste aditivo"
-        if sit == "ja_aplicado":
-            linhas.append({"ordem": ordem, "periodo": periodo, "efeitos": efeitos.strftime("%d/%m/%Y"), "situacao": "já aplicado"})
-            continue
         p = pct(r.get("percentual"))
+        if sit == "ja_aplicado":
+            aplic_pct.append(p)
+            linhas.append({"ordem": ordem, "periodo": periodo, "efeitos": efeitos.strftime("%d/%m/%Y"),
+                           "percentual": r.get("percentual"), "situacao": "já aplicado"})
+            continue
         if p is None:
-            avisos.append(f"{ordem}º reajuste ({periodo}): sem percentual – "
-                          + ("buscar no Banco Central" if cad.get("indice", "").upper() in BCB
-                             else f"{cad.get('indice')} não está no Banco Central: digitar e anexar o print da fonte")
+            onde = ("buscar no Banco Central" if idx.upper() in BCB else
+                    f"buscar na FGV (linha {PI.periodo(idx, cad['data_orcamento'], ordem).get('linha_fgv')})"
+                    if PI.regra(idx) == "FGV_MESMO_MES" else
+                    f"{idx} não está no Banco Central: digitar e anexar o print da fonte")
+            avisos.append(f"{ordem}º reajuste ({periodo}): sem percentual – {onde}"
                           + (f" (índice publicado a partir de {pub:%d/%m/%Y})" if pub > hoje else ""))
         pedidos_pct.append(p)
         if not r.get("print"):
@@ -125,25 +175,41 @@ def bloco_aditivo(cad, data_ref):
         avisos.append("Nenhum reajuste devido até a data de referência: confira a data do orçamento e os já aplicados.")
     completo = bool(pedidos) and all(x is not None for x in pedidos_pct)
 
-    # valores: item a item, 2 casas por reajuste (igual ao motor dos Reajustes); sem itens, sobre o total
-    atual = _valor_atual(cad)
-    novo = None
-    if completo and atual is not None:
-        itens = [i for i in (cad.get("itens") or []) if i.get("valor_atual") not in (None, "")]
-        if itens and abs(sum(float(i["valor_atual"]) for i in itens) - atual) < 0.05:
-            tot = 0.0
-            for it in itens:
-                v = float(it["valor_atual"])
-                for p in pedidos_pct:
-                    v = _r2(v * (1 + p))
-                tot += v
-            novo = round(tot, 2)
-        else:
-            novo = atual
-            for p in pedidos_pct:
-                novo = _r2(novo * (1 + p))
-            if itens:
-                avisos.append("Soma dos itens diferente do valor atual: valor calculado sobre o total – conferir os itens.")
+    # Valores. Seção 4 (itens) = valores do CONTRATO INICIAL. Item a item, 2 casas por reajuste, aplicando em
+    # sequência os já aplicados (→ valor atual) e depois os pedidos (→ valor que passará a ser).
+    its, antigos = itens_iniciais(cad)
+    soma_ini = round(sum(i["valor_inicial"] for i in its), 2) if its else None
+    v_inicial = _num(cad.get("valor_inicial"))
+    documentado = _valor_documentado(cad)
+    if antigos:
+        avisos.append("Itens gravados como 'valor atual' (padrão antigo): a seção 4 deve ter os valores do CONTRATO "
+                      "INICIAL – conferir.")
+    if soma_ini is not None and v_inicial is not None and abs(soma_ini - v_inicial) >= 0.05:
+        avisos.append(f"Soma dos itens ({_brl(soma_ini)}) diferente do valor inicial do contrato ({_brl(v_inicial)}): "
+                      "os itens precisam ser os do contrato inicial, sem reajustes nem aditivos.")
+
+    def aplica(v, lista):
+        for x in lista:
+            v = _r2(v * (1 + x))
+        return v
+
+    atual = novo = None
+    if its and all(x is not None for x in aplic_pct):
+        atual = round(sum(aplica(_r2(i["valor_inicial"] * i["fator_qtd"]), aplic_pct) for i in its), 2)
+        if completo:
+            novo = round(sum(aplica(aplica(_r2(i["valor_inicial"] * i["fator_qtd"]), aplic_pct), pedidos_pct)
+                             for i in its), 2)
+        if documentado is not None and abs(atual - documentado) >= 0.05:
+            avisos.append(f"Valor atual calculado dos itens iniciais ({_brl(atual)}) ≠ valor do último documento "
+                          f"({_brl(documentado)}): conferir itens, percentuais já aplicados e acréscimos/supressões.")
+    else:
+        if its:
+            faltam = [l["ordem"] for l in linhas if l["situacao"] == "já aplicado" and pct(l.get("percentual")) is None]
+            avisos.append(f"Falta o percentual do(s) reajuste(s) já aplicado(s) {faltam}: sem ele não dá para partir "
+                          "dos valores iniciais – cálculo feito sobre o valor do último documento.")
+        atual = documentado if documentado is not None else soma_ini
+        if completo and atual is not None:
+            novo = aplica(atual, pedidos_pct)
     fator = 1.0
     for p in pedidos_pct if completo else []:
         fator *= 1 + p
@@ -156,12 +222,12 @@ def bloco_aditivo(cad, data_ref):
                   + (f" assinado em {ultimo['assinatura']}" if ultimo.get("assinatura") else ""))
     else:
         partida, motivo = cad["data_orcamento"], "data do orçamento (primeiro reajuste do contrato)"
-    idx = str(cad.get("indice") or "")
     return {
         "origem": "reajustes",                         # o reajuste vem do cadastro da aba Reajustes
         "vinculo_reajuste": cad.get("id") or cad.get("contrato"),
         "indice": cad.get("indice"),
-        "fonte_indice": "Calculadora do Cidadão (Banco Central do Brasil)" if idx.upper() in BCB else "FGV / fonte do índice",
+        "fonte_indice": ("Calculadora do Cidadão (Banco Central do Brasil)" if idx.upper() in BCB else
+                         "FGV – acumulado em 12 meses" if PI.regra(idx) == "FGV_MESMO_MES" else "fonte do índice"),
         "clausula": cad.get("clausula"),
         "data_orcamento": cad.get("data_orcamento"),
         "data_partida": partida,
@@ -171,6 +237,7 @@ def bloco_aditivo(cad, data_ref):
         "periodos": linhas,
         "efeitos": pedidos[0]["efeitos"] if pedidos else None,
         "percentual": (f"{(fator - 1) * 100:.6f}".replace(".", ",") + "%") if completo else None,
+        "valor_inicial": v_inicial if v_inicial is not None else soma_ini,
         "valor_atual": atual,
         "valor_reajustado": novo,                      # "passará a ser"
         "valor": round(novo - atual, 2) if (novo is not None and atual is not None) else None,

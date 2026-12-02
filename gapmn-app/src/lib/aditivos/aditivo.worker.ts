@@ -16,6 +16,7 @@ import mapaPy from "./kit/gerar_mapa_riscos.py?raw";
 import pesquisaPy from "./kit/gerar_pesquisa_precos.py?raw";
 import fichaPy from "./kit/gerar_ficha_autorizacao.py?raw";
 import vinculoPy from "./kit/reajuste_vinculo.py?raw";
+import periodoPy from "./kit/periodo_indice.py?raw";
 import sicafPy from "./kit/verificar_sicaf.py?raw";
 import regularidadePy from "./kit/consultar_regularidade.py?raw";
 import bibliotecaJson from "./kit/biblioteca_riscos.json?raw";
@@ -25,7 +26,7 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
 const KIT: [string, string][] = [
   ["pareceres.py", pareceresPy], ["gerar_lista_verificacao.py", listaPy], ["gerar_declaracao_orcamentaria.py", declaracaoPy],
   ["gerar_declaracao_vantajosidade.py", vantajosidadePy], ["gerar_parecer_tecnico.py", parecerPy], ["gerar_demonstrativo_saldo.py", demonstrativoPy], ["gerar_termo_aditivo.py", termoPy], ["gerar_atestado_adequacao.py", atestadoPy], ["montar_zip.py", montarZipPy],
-  ["gerar_mapa_riscos.py", mapaPy], ["gerar_pesquisa_precos.py", pesquisaPy], ["gerar_ficha_autorizacao.py", fichaPy], ["reajuste_vinculo.py", vinculoPy],
+  ["gerar_mapa_riscos.py", mapaPy], ["gerar_pesquisa_precos.py", pesquisaPy], ["gerar_ficha_autorizacao.py", fichaPy], ["reajuste_vinculo.py", vinculoPy], ["periodo_indice.py", periodoPy],
   ["verificar_sicaf.py", sicafPy], ["consultar_regularidade.py", regularidadePy], ["biblioteca_riscos.json", bibliotecaJson], ["biblioteca_pareceres.json", pareceresJson],
 ];
 

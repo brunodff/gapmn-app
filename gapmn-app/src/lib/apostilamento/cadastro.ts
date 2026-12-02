@@ -1,5 +1,7 @@
 // Cadastro do reajuste de um contrato: o que vem pronto do contratos_scon e o que a SCON completa.
 import { ehFgv } from "./indiceFgv.ts";
+import { periodoDoReajuste, regraPeriodo } from "./indice.ts";
+import { ehTabelaDeItens, montarItens, numero, paraCadastro } from "./itensIniciais.ts";
 import { dataBaseDe, hojeLocal, statusContrato } from "./painel.ts";
 import type { DadosReajuste, ItemContrato, Reajuste } from "./tipos.ts";
 
@@ -58,17 +60,25 @@ export function dadosIniciais(c: ContratoScon, ano = new Date().getFullYear()): 
   };
 }
 
-/** Itens colados de uma planilha (Excel/Calc): uma linha por item, colunas separadas por tabulação.
- *  Ordem: item, descrição, CATSER, quantidade, valor unitário mensal, valor do item na base (ex.: anual). */
+/** Itens colados de uma planilha (Excel/Calc): uma linha por item, colunas separadas por tabulação (revisão 11:
+ *  os dois formatos do contrato inicial). Com a linha de cabeçalho, as colunas são reconhecidas pelo nome, como na
+ *  leitura do PDF (itensIniciais.ts). Sem cabeçalho, pela posição: item, descrição, CATSER, quantidade, unitário
+ *  mensal e valor anual (6 colunas) ou item, descrição, CATSER, quantidade e valor anual (5 colunas, valor único). */
 export function itensColados(texto: string): ItemContrato[] {
-  const num = (s: string | undefined) => {
-    const t = String(s ?? "").replace(/R\$\s*/i, "").trim();
-    if (!t) return null;
-    const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
-    return Number.isFinite(n) ? n : null;
-  };
-  return texto.split(/\r?\n/).map((l) => l.split("\t")).filter((c) => c.length >= 4 && /^\d+$/.test(c[0].trim()))
-    .map((c) => ({ item: Number(c[0]), descricao: (c[1] ?? "").trim(), catser: (c[2] ?? "").trim(), qtd: num(c[3]), valor_unit: num(c[4]), valor_base: num(c[5]) }));
+  return lerColados(texto).itens;
+}
+export function lerColados(texto: string): { itens: ItemContrato[]; tem_mensal: boolean } {
+  const linhas = texto.split(/\r?\n/).map((l) => l.split("\t")).filter((c) => c.some((x) => x.trim()));
+  const cab = linhas.findIndex((c) => !/^\d/.test(c[0]?.trim() ?? "") && ehTabelaDeItens(c));
+  if (cab >= 0) {
+    const its = paraCadastro(montarItens(linhas[cab], linhas.slice(cab + 1)).itens);
+    return { itens: its, tem_mensal: its.some((i) => i.valor_unit != null) };
+  }
+  const dados = linhas.filter((c) => c.length >= 4 && /^\d+$/.test(c[0].trim()));
+  const comMensal = dados.some((c) => c.length >= 6 && !!c[5]?.trim());
+  const itens = dados.map((c) => ({ item: Number(c[0]), descricao: (c[1] ?? "").trim(), catser: (c[2] ?? "").trim(), qtd: numero(c[3]),
+    valor_unit: comMensal ? numero(c[4]) : null, valor_base: numero(comMensal ? c[5] : c[4]) }));
+  return { itens, tem_mensal: comMensal };
 }
 
 /** Para o banco e o painel: quantos reajustes já foram aplicados (marcados como não novos). */
@@ -103,10 +113,23 @@ export function paraMotor(d: DadosReajuste): DadosReajuste {
     const i = { ...it } as Record<string, unknown>;
     if (i.qtd_inicial == null) delete i.qtd_inicial;
     if (i.valor_atual_documentado == null) delete i.valor_atual_documentado;
+    // item de valor único (revisão 11: sem unitário mensal): sem a chave, o motor usa o valor do item
+    if (i.valor_unit == null) delete i.valor_unit;
     if (!i.catser) delete i.catser;
     return i as unknown as ItemContrato;
   });
-  x.reajustes = x.reajustes.map((r) => (r.novo ? { n: r.n, indice_pct: r.indice_pct, novo: true } : r));
+  // INCC (revisão 11): a janela de 12 meses vai do mês seguinte ao orçamento até o aniversário. O motor aceita o
+  // período pronto (inicio/fim); só nos pedidos agora: os já aplicados ficam como foram assinados.
+  const incc = regraPeriodo(x.indice?.nome) === "FGV_MESMO_MES" && /^\d{2}\/\d{4}$/.test(x.data_base ?? "");
+  x.reajustes = x.reajustes.map((r) => {
+    if (!r.novo) { const y = { ...r }; delete y.periodo_regra; return y; }
+    const p = incc ? periodoDoReajuste(x.data_base, r.n, x.indice.nome) : null;
+    return { n: r.n, indice_pct: r.indice_pct, novo: true, ...(p ? { inicio: p.inicio, fim: p.fim } : {}) } as Reajuste;
+  });
+  // contrato com valor único por item (revisão 11): sem a coluna de unitário na memória
+  if (x.tem_mensal === false) x.mostrar_unitario = false;
+  delete (x as Record<string, unknown>).tem_mensal;
+  for (const k of ["vigencia_inicio", "vigencia_fim"] as const) if (!x[k]) delete x[k];
   x.observacoes_extras = x.observacoes_extras.filter((s) => s.trim());
   return x;
 }
@@ -114,11 +137,11 @@ export function paraMotor(d: DadosReajuste): DadosReajuste {
 /** Reajustes devidos hoje (com o índice do último mês já divulgado) que ainda não estão no cadastro entram
  *  como pedidos agora — é o que falta num contrato que chegou pela carga do SILOMS, que só traz os já
  *  aplicados. Devolve a lista nova, ou null se não há o que acrescentar (ou sem data do orçamento). */
-export function completarReajustesDevidos(d: Pick<DadosReajuste, "data_base"> & { reajustes?: Reajuste[] },
+export function completarReajustesDevidos(d: Pick<DadosReajuste, "data_base"> & { reajustes?: Reajuste[]; indice?: { nome?: string } | null },
   hoje = hojeLocal()): Reajuste[] | null {
   if (!/^\d{2}\/\d{4}$/.test(d.data_base || "")) return null;
   const atuais = d.reajustes ?? [];
-  const st = statusContrato({ contrato: "", data_base: d.data_base, reajustes_aplicados: atuais.filter((r) => !r.novo).length }, hoje);
+  const st = statusContrato({ contrato: "", data_base: d.data_base, reajustes_aplicados: atuais.filter((r) => !r.novo).length, indice: d.indice?.nome ?? null }, hoje);
   const ja = new Set(atuais.map((r) => r.n));
   const novos: Reajuste[] = st.reajustes_devidos.filter((x) => x.indice_divulgado && !ja.has(x.n)).map((x) => ({ n: x.n, indice_pct: null, novo: true }));
   return novos.length ? [...atuais, ...novos].sort((a, b) => a.n - b.n) : null;

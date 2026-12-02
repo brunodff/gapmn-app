@@ -4,6 +4,8 @@ import { cadastroDoContrato, enderecoPeloCnpj, lerDocumentosOficiais, listaDaUg 
 import { aplicarAchados } from "../../lib/apostilamento/documentosGov";
 import { extrairDoTexto, type AchadosPdf } from "../../lib/apostilamento/lerPdfs";
 import { textoDoPdf } from "../../lib/apostilamento/pdfTexto";
+import { itensDoPdf } from "../../lib/apostilamento/tabelasPdf";
+import { paraCadastro } from "../../lib/apostilamento/itensIniciais";
 import type { DadosReajuste } from "../../lib/apostilamento/tipos";
 
 type Props = {
@@ -46,6 +48,20 @@ export default function CompletarAutomatico({ numero, pag, inicio, ug, contratoG
       const docs = await lerDocumentosOficiais(c, final.empresa?.cnpj);
       const doPdf = aplicarAchados(final, docs.contrato, docs.tr, { ugApoioNome, siglasPadrao: [ugApoioSigla, c.contratante?.orgao?.unidade_gestora?.nome_resumido], origemContrato: docs.origemContrato, origemTr: docs.origemTr });
       final = doPdf.dados;
+      // revisão 11: itens sem valor (os do Contratos.gov.br são os atuais) → tabela do contrato inicial no PDF
+      const avisosItens: string[] = [];
+      if (docs.pdfContrato && (!final.itens?.length || final.itens.every((i) => i.valor_base == null))) {
+        setOcupado("Lendo a tabela de itens do contrato inicial no PDF (na primeira vez o navegador baixa o Python, cerca de 15 MB)…");
+        try {
+          const r = await itensDoPdf(docs.pdfContrato, final.itens_total_inicial ?? null, 12, (t) => setOcupado(t));
+          if (r) {
+            final = { ...final, itens: paraCadastro(r.itens), tem_mensal: r.info.tem_mensal, mostrar_unitario: r.info.tem_mensal,
+              ...(r.info.fator_unitario ? { fator_anual: r.info.fator_unitario } : {}) };
+            preenchidos.push(`itens do contrato inicial (${r.itens.length}, tabela do PDF do contrato)`);
+            avisosItens.push(...r.avisos);
+          } else avisosItens.push("O PDF do contrato não tem a tabela de itens legível: cole os itens da planilha do contrato inicial (seção 4)");
+        } catch (e) { avisosItens.push(`Tabela de itens do PDF: ${e instanceof Error ? e.message : String(e)}`); }
+      }
       // sem o nome da OM no PDF, vale a unidade contratante do Contratos.gov.br
       const ugGov = c.contratante?.orgao?.unidade_gestora;
       if (!final.om_contratante_nome && ugGov?.nome) { final = { ...final, om_contratante_nome: ugGov.nome }; preenchidos.push("om_contratante_nome"); }
@@ -62,7 +78,7 @@ export default function CompletarAutomatico({ numero, pag, inicio, ug, contratoG
       const dosPdfs = doPdf.preenchidos.map((p) => `${p.rotulo} (${/TR/.test(p.origem) ? "TR" : "contrato"})`);
       setMsg({ ok: true, txt: (preenchidos.length || dosPdfs.length
         ? `Preenchido: ${[...preenchidos.map((p) => `${p} (Contratos.gov.br)`), ...dosPdfs].join(", ")}.` : "Nada vazio a preencher: o cadastro já tinha esses dados.")
-        + ([...r.avisos, ...docs.avisos].length ? ` Atenção: ${[...r.avisos, ...docs.avisos].join("; ")}.` : "") + " Confira e salve." });
+        + ([...r.avisos, ...docs.avisos, ...avisosItens].length ? ` Atenção: ${[...r.avisos, ...docs.avisos, ...avisosItens].join("; ")}.` : "") + " Confira e salve." });
     } catch (e) {
       setMsg({ ok: false, txt: `Não consegui buscar no Contratos.gov.br: ${e instanceof Error ? e.message : String(e)}` });
     } finally { setOcupado(null); }

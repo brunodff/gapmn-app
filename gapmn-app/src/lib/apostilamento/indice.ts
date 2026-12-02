@@ -25,12 +25,22 @@ export function chaveIndice(nome: string): string {
   return s.trim();
 }
 
-/** Período do n-ésimo reajuste (regra DOZE_INDICES): do mês do orçamento + 12(n−1) até 11 meses depois. */
-export function periodoDoReajuste(dataBase: string, n: number): { inicio: string; fim: string; aniversario: string } {
+/** Regra da janela de 12 meses (revisão 11 da SCON, 01/12/2026; kit/periodo_indice.py): o INCC da FGV vai do mês
+ *  SEGUINTE ao do orçamento até o mesmo mês um ano depois (12/2023 → 01/2024 a 12/2024, linha dez/24 da tabela);
+ *  os demais (Calculadora do Cidadão) vão do mês do orçamento até o mês anterior ao aniversário. */
+export type RegraPeriodo = "FGV_MESMO_MES" | "DOZE_INDICES";
+export const regraPeriodo = (indice: string | null | undefined): RegraPeriodo =>
+  String(indice ?? "").toUpperCase().replace(/–/g, "-").replace(/\s+/g, "").startsWith("INCC") ? "FGV_MESMO_MES" : "DOZE_INDICES";
+
+/** Período do n-ésimo reajuste. Os efeitos são sempre no 1º dia do aniversário; só a janela do índice muda. */
+export function periodoDoReajuste(dataBase: string, n: number, indice?: string | null): { inicio: string; fim: string; aniversario: string } {
   const m = /^(\d{2})\/(\d{4})$/.exec(dataBase);
   if (!m) throw new Error("data do orçamento no formato MM/AAAA");
-  const ini = somaMeses(+m[1], +m[2], 12 * (n - 1));
   const aniv = somaMeses(+m[1], +m[2], 12 * n);
+  if (regraPeriodo(indice) === "FGV_MESMO_MES") {
+    return { inicio: mmAaaa(...somaMeses(+m[1], +m[2], 12 * (n - 1) + 1)), fim: mmAaaa(...aniv), aniversario: mmAaaa(...aniv) };
+  }
+  const ini = somaMeses(+m[1], +m[2], 12 * (n - 1));
   return { inicio: mmAaaa(...ini), fim: mmAaaa(...somaMeses(aniv[0], aniv[1], -1)), aniversario: mmAaaa(...aniv) };
 }
 

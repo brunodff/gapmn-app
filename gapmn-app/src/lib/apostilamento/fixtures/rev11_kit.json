@@ -1,0 +1,1257 @@
+{
+ "periodos": [
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/12/2024",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/24"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/12/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/25"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/12/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/26"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "02/2024",
+   "fim": "01/2025",
+   "efeitos": "01/01/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/25"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "02/2025",
+   "fim": "01/2026",
+   "efeitos": "01/01/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/26"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "02/2026",
+   "fim": "01/2027",
+   "efeitos": "01/01/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/27"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "08/2024",
+   "fim": "07/2025",
+   "efeitos": "01/07/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/25"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "08/2025",
+   "fim": "07/2026",
+   "efeitos": "01/07/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/26"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "08/2026",
+   "fim": "07/2027",
+   "efeitos": "01/07/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/27"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/11/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/26"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "12/2026",
+   "fim": "11/2027",
+   "efeitos": "01/11/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/27"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "12/2027",
+   "fim": "11/2028",
+   "efeitos": "01/11/2028",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/28"
+  },
+  {
+   "indice": "INCC",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/12/2024",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/24"
+  },
+  {
+   "indice": "INCC",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/12/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/25"
+  },
+  {
+   "indice": "INCC",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/12/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/26"
+  },
+  {
+   "indice": "INCC",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "02/2024",
+   "fim": "01/2025",
+   "efeitos": "01/01/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/25"
+  },
+  {
+   "indice": "INCC",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "02/2025",
+   "fim": "01/2026",
+   "efeitos": "01/01/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/26"
+  },
+  {
+   "indice": "INCC",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "02/2026",
+   "fim": "01/2027",
+   "efeitos": "01/01/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/27"
+  },
+  {
+   "indice": "INCC",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "08/2024",
+   "fim": "07/2025",
+   "efeitos": "01/07/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/25"
+  },
+  {
+   "indice": "INCC",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "08/2025",
+   "fim": "07/2026",
+   "efeitos": "01/07/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/26"
+  },
+  {
+   "indice": "INCC",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "08/2026",
+   "fim": "07/2027",
+   "efeitos": "01/07/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/27"
+  },
+  {
+   "indice": "INCC",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/11/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/26"
+  },
+  {
+   "indice": "INCC",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "12/2026",
+   "fim": "11/2027",
+   "efeitos": "01/11/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/27"
+  },
+  {
+   "indice": "INCC",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "12/2027",
+   "fim": "11/2028",
+   "efeitos": "01/11/2028",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/28"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/12/2024",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/24"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/12/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/25"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/12/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "dez/26"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "02/2024",
+   "fim": "01/2025",
+   "efeitos": "01/01/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/25"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "02/2025",
+   "fim": "01/2026",
+   "efeitos": "01/01/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/26"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "02/2026",
+   "fim": "01/2027",
+   "efeitos": "01/01/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jan/27"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "08/2024",
+   "fim": "07/2025",
+   "efeitos": "01/07/2025",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/25"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "08/2025",
+   "fim": "07/2026",
+   "efeitos": "01/07/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/26"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "08/2026",
+   "fim": "07/2027",
+   "efeitos": "01/07/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "jul/27"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/11/2026",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/26"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "12/2026",
+   "fim": "11/2027",
+   "efeitos": "01/11/2027",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/27"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "12/2027",
+   "fim": "11/2028",
+   "efeitos": "01/11/2028",
+   "regra": "FGV_MESMO_MES",
+   "linha_fgv": "nov/28"
+  },
+  {
+   "indice": "IPCA",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "12/2023",
+   "fim": "11/2024",
+   "efeitos": "01/12/2024",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "12/2024",
+   "fim": "11/2025",
+   "efeitos": "01/12/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/12/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/01/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/01/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/01/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "07/2024",
+   "fim": "06/2025",
+   "efeitos": "01/07/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "07/2025",
+   "fim": "06/2026",
+   "efeitos": "01/07/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "07/2026",
+   "fim": "06/2027",
+   "efeitos": "01/07/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "11/2025",
+   "fim": "10/2026",
+   "efeitos": "01/11/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "11/2026",
+   "fim": "10/2027",
+   "efeitos": "01/11/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IPCA",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "11/2027",
+   "fim": "10/2028",
+   "efeitos": "01/11/2028",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "12/2023",
+   "fim": "11/2024",
+   "efeitos": "01/12/2024",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "12/2024",
+   "fim": "11/2025",
+   "efeitos": "01/12/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/12/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/01/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/01/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/01/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "07/2024",
+   "fim": "06/2025",
+   "efeitos": "01/07/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "07/2025",
+   "fim": "06/2026",
+   "efeitos": "01/07/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "07/2026",
+   "fim": "06/2027",
+   "efeitos": "01/07/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "11/2025",
+   "fim": "10/2026",
+   "efeitos": "01/11/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "11/2026",
+   "fim": "10/2027",
+   "efeitos": "01/11/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IGP-M",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "11/2027",
+   "fim": "10/2028",
+   "efeitos": "01/11/2028",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "12/2023",
+   "k": 1,
+   "inicio": "12/2023",
+   "fim": "11/2024",
+   "efeitos": "01/12/2024",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "12/2023",
+   "k": 2,
+   "inicio": "12/2024",
+   "fim": "11/2025",
+   "efeitos": "01/12/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "12/2023",
+   "k": 3,
+   "inicio": "12/2025",
+   "fim": "11/2026",
+   "efeitos": "01/12/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "01/2024",
+   "k": 1,
+   "inicio": "01/2024",
+   "fim": "12/2024",
+   "efeitos": "01/01/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "01/2024",
+   "k": 2,
+   "inicio": "01/2025",
+   "fim": "12/2025",
+   "efeitos": "01/01/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "01/2024",
+   "k": 3,
+   "inicio": "01/2026",
+   "fim": "12/2026",
+   "efeitos": "01/01/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "07/2024",
+   "k": 1,
+   "inicio": "07/2024",
+   "fim": "06/2025",
+   "efeitos": "01/07/2025",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "07/2024",
+   "k": 2,
+   "inicio": "07/2025",
+   "fim": "06/2026",
+   "efeitos": "01/07/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "07/2024",
+   "k": 3,
+   "inicio": "07/2026",
+   "fim": "06/2027",
+   "efeitos": "01/07/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "11/2025",
+   "k": 1,
+   "inicio": "11/2025",
+   "fim": "10/2026",
+   "efeitos": "01/11/2026",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "11/2025",
+   "k": 2,
+   "inicio": "11/2026",
+   "fim": "10/2027",
+   "efeitos": "01/11/2027",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  },
+  {
+   "indice": "IST",
+   "base": "11/2025",
+   "k": 3,
+   "inicio": "11/2027",
+   "fim": "10/2028",
+   "efeitos": "01/11/2028",
+   "regra": "DOZE_INDICES",
+   "linha_fgv": null
+  }
+ ],
+ "tabelas": [
+  {
+   "nome": "A mensal e anual",
+   "cabecalho": [
+    "Item",
+    "Descrição",
+    "CATSER",
+    "Unid.",
+    "Qtd",
+    "Valor unitário mensal",
+    "Valor mensal",
+    "Valor anual"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Posto de manutenção",
+     "5762",
+     "posto",
+     "2",
+     "10.000,00",
+     "20.000,00",
+     "240.000,00"
+    ],
+    [
+     "2",
+     "Material de reposição",
+     "",
+     "mês",
+     "1",
+     "1.500,00",
+     "1.500,00",
+     "18.000,00"
+    ],
+    [
+     "",
+     "TOTAL",
+     "",
+     "",
+     "",
+     "",
+     "21.500,00",
+     "258.000,00"
+    ]
+   ],
+   "valor_inicial": 258000.0,
+   "meses": 12,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "catser": 2,
+    "unidade": 3,
+    "qtd": 4,
+    "unit_mensal": 5,
+    "valor_mensal": 6,
+    "valor_anual": 7
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Posto de manutenção",
+     "catser": "5762",
+     "qtd_inicial": 2.0,
+     "qtd": 2.0,
+     "unitario_mensal": 10000.0,
+     "valor_anual": 240000.0
+    },
+    {
+     "item": 2,
+     "descricao": "Material de reposição",
+     "catser": null,
+     "qtd_inicial": 1.0,
+     "qtd": 1.0,
+     "unitario_mensal": 1500.0,
+     "valor_anual": 18000.0
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "catser": 2,
+     "unidade": 3,
+     "qtd": 4,
+     "unit_mensal": 5,
+     "valor_mensal": 6,
+     "valor_anual": 7
+    },
+    "tem_mensal": true,
+    "fator_unitario": 12,
+    "mostrar_unitario_na_memoria": true,
+    "soma_itens": 258000.0,
+    "valor_inicial_anual": 258000.0,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Unitário mensal",
+     "Valor anual"
+    ]
+   },
+   "avisos": []
+  },
+  {
+   "nome": "B valor único",
+   "cabecalho": [
+    "Item",
+    "Descrição",
+    "CATMAT",
+    "Unidade",
+    "Quantidade",
+    "Valor unitário",
+    "Valor total"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Passagem rodoviária",
+     "",
+     "unidade",
+     "2.023.375",
+     "1,00",
+     "2.023.375,00"
+    ],
+    [
+     "2",
+     "Taxa de agenciamento",
+     "",
+     "unidade",
+     "20.000",
+     "0,0001",
+     "2,00"
+    ]
+   ],
+   "valor_inicial": 2023377.0,
+   "meses": 12,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "catser": 2,
+    "unidade": 3,
+    "qtd": 4,
+    "unit": 5,
+    "valor_total": 6
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Passagem rodoviária",
+     "catser": null,
+     "qtd_inicial": 2023375.0,
+     "qtd": 2023375.0,
+     "unitario_mensal": null,
+     "valor_anual": 2023375.0
+    },
+    {
+     "item": 2,
+     "descricao": "Taxa de agenciamento",
+     "catser": null,
+     "qtd_inicial": 20.0,
+     "qtd": 20.0,
+     "unitario_mensal": null,
+     "valor_anual": 2.0
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "catser": 2,
+     "unidade": 3,
+     "qtd": 4,
+     "unit": 5,
+     "valor_total": 6
+    },
+    "tem_mensal": false,
+    "fator_unitario": null,
+    "mostrar_unitario_na_memoria": false,
+    "soma_itens": 2023377.0,
+    "valor_inicial_anual": 2023377.0,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Valor anual"
+    ]
+   },
+   "avisos": []
+  },
+  {
+   "nome": "C unidade mês",
+   "cabecalho": [
+    "Item",
+    "Especificação",
+    "Unid.",
+    "Qtd",
+    "Valor unitário",
+    "Valor total"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Manutenção predial preventiva",
+     "mês",
+     "12",
+     "34.850,00",
+     "418.200,00"
+    ]
+   ],
+   "valor_inicial": 418200.0,
+   "meses": 12,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "unidade": 2,
+    "qtd": 3,
+    "unit": 4,
+    "valor_total": 5
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Manutenção predial preventiva",
+     "catser": null,
+     "qtd_inicial": 12.0,
+     "qtd": 12.0,
+     "unitario_mensal": 34850.0,
+     "valor_anual": 418200.0
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "unidade": 2,
+     "qtd": 3,
+     "unit": 4,
+     "valor_total": 5
+    },
+    "tem_mensal": true,
+    "fator_unitario": 1,
+    "mostrar_unitario_na_memoria": true,
+    "soma_itens": 418200.0,
+    "valor_inicial_anual": 418200.0,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Unitário mensal",
+     "Valor anual"
+    ]
+   },
+   "avisos": []
+  },
+  {
+   "nome": "D 30 meses",
+   "cabecalho": [
+    "Item",
+    "Descrição",
+    "Qtd",
+    "Valor unitário",
+    "Valor total"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Serviço X",
+     "1",
+     "300.000,00",
+     "300.000,00"
+    ]
+   ],
+   "valor_inicial": 750000.0,
+   "meses": 30,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "qtd": 2,
+    "unit": 3,
+    "valor_total": 4
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Serviço X",
+     "catser": null,
+     "qtd_inicial": 1.0,
+     "qtd": 1.0,
+     "unitario_mensal": null,
+     "valor_anual": 120000.0
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "qtd": 2,
+     "unit": 3,
+     "valor_total": 4
+    },
+    "tem_mensal": false,
+    "fator_unitario": null,
+    "mostrar_unitario_na_memoria": false,
+    "soma_itens": 120000.0,
+    "valor_inicial_anual": 300000.0,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Valor anual"
+    ]
+   },
+   "avisos": [
+    "Vigência inicial de 30 meses: valor anual = valor inicial × 12 ÷ 30.",
+    "🔴 Soma dos itens (120,000.00) ≠ valor inicial anual do contrato (300,000.00): a tabela lida não é a do contrato inicial ou está incompleta – conferir antes de calcular."
+   ]
+  },
+  {
+   "nome": "E só valor mensal",
+   "cabecalho": [
+    "Nº do item",
+    "Descrição do serviço",
+    "Quantidade",
+    "Valor mensal",
+    "Valor anual"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Vigilância diurna",
+     "3",
+     "15.000,00",
+     "180.000,00"
+    ],
+    [
+     "2",
+     "Vigilância noturna",
+     "3",
+     "16.500,00",
+     "198.000,00"
+    ],
+    [
+     "Subtotal",
+     "",
+     "",
+     "31.500,00",
+     "378.000,00"
+    ]
+   ],
+   "valor_inicial": 378000.0,
+   "meses": 12,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "qtd": 2,
+    "valor_mensal": 3,
+    "valor_anual": 4
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Vigilância diurna",
+     "catser": null,
+     "qtd_inicial": 3.0,
+     "qtd": 3.0,
+     "unitario_mensal": 5000.0,
+     "valor_anual": 180000.0
+    },
+    {
+     "item": 2,
+     "descricao": "Vigilância noturna",
+     "catser": null,
+     "qtd_inicial": 3.0,
+     "qtd": 3.0,
+     "unitario_mensal": 5500.0,
+     "valor_anual": 198000.0
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "qtd": 2,
+     "valor_mensal": 3,
+     "valor_anual": 4
+    },
+    "tem_mensal": true,
+    "fator_unitario": 12,
+    "mostrar_unitario_na_memoria": true,
+    "soma_itens": 378000.0,
+    "valor_inicial_anual": 378000.0,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Unitário mensal",
+     "Valor anual"
+    ]
+   },
+   "avisos": []
+  },
+  {
+   "nome": "F sem valor inicial",
+   "cabecalho": [
+    "Item",
+    "Descrição",
+    "Qtd",
+    "Preço unitário mensal",
+    "Valor anual"
+   ],
+   "linhas": [
+    [
+     "1",
+     "Link de dados",
+     "2",
+     "1.234,56",
+     "29.629,44"
+    ]
+   ],
+   "valor_inicial": null,
+   "meses": 12,
+   "colunas": {
+    "item": 0,
+    "descricao": 1,
+    "qtd": 2,
+    "unit_mensal": 3,
+    "valor_anual": 4
+   },
+   "itens": [
+    {
+     "item": 1,
+     "descricao": "Link de dados",
+     "catser": null,
+     "qtd_inicial": 2.0,
+     "qtd": 2.0,
+     "unitario_mensal": 1234.56,
+     "valor_anual": 29629.44
+    }
+   ],
+   "info": {
+    "colunas": {
+     "item": 0,
+     "descricao": 1,
+     "qtd": 2,
+     "unit_mensal": 3,
+     "valor_anual": 4
+    },
+    "tem_mensal": true,
+    "fator_unitario": 12,
+    "mostrar_unitario_na_memoria": true,
+    "soma_itens": 29629.44,
+    "valor_inicial_anual": null,
+    "colunas_site": [
+     "Item",
+     "Descrição",
+     "CATSER",
+     "Qtd atual",
+     "Qtd inicial",
+     "Unitário mensal",
+     "Valor anual"
+    ]
+   },
+   "avisos": []
+  }
+ ],
+ "devidos": [
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 1,
+   "periodo": "01/2024 a 12/2024",
+   "efeitos": "01/12/2024",
+   "publicacao": "2024-12-28"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 2,
+   "periodo": "01/2025 a 12/2025",
+   "efeitos": "01/12/2025",
+   "publicacao": "2025-12-28"
+  },
+  {
+   "indice": "INCC-M",
+   "base": "12/2023",
+   "k": 3,
+   "periodo": "01/2026 a 12/2026",
+   "efeitos": "01/12/2026",
+   "publicacao": "2026-12-28"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "11/2024",
+   "k": 1,
+   "periodo": "12/2024 a 11/2025",
+   "efeitos": "01/11/2025",
+   "publicacao": "2025-12-10"
+  },
+  {
+   "indice": "INCC-DI",
+   "base": "11/2024",
+   "k": 2,
+   "periodo": "12/2025 a 11/2026",
+   "efeitos": "01/11/2026",
+   "publicacao": "2026-12-10"
+  },
+  {
+   "indice": "IPCA",
+   "base": "07/2024",
+   "k": 1,
+   "periodo": "07/2024 a 06/2025",
+   "efeitos": "01/07/2025",
+   "publicacao": "2025-07-12"
+  },
+  {
+   "indice": "IPCA",
+   "base": "07/2024",
+   "k": 2,
+   "periodo": "07/2025 a 06/2026",
+   "efeitos": "01/07/2026",
+   "publicacao": "2026-07-12"
+  }
+ ]
+}

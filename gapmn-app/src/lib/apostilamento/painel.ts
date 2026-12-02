@@ -23,6 +23,7 @@ export interface ContratoPainel {
   dedicacao_exclusiva?: boolean;
   nao_aplicavel?: string | null;   // motivo da carga do SILOMS (siloms.reajuste_nao_aplicavel)
   vigencia_fim?: string | null;    // AAAA-MM-DD
+  indice?: string | null;          // INCC: janela e divulgação da FGV (revisão 11)
 }
 
 export interface ReajusteDevido { n: number; periodo: string; efeitos: string; indice_divulgado: boolean }
@@ -104,12 +105,16 @@ export function statusContrato(c: ContratoPainel, hoje: Data = hojeLocal(), dias
     const [am, aa] = somaMeses(dbm, dba, 12 * n);
     const aniv = { a: aa, m: am, d: 1 };
     if (cmp(aniv, hoje) > 0) break;
-    const ini = somaMeses(dbm, dba, 12 * (n - 1));
-    const fim = somaMeses(am, aa, -1); // 12 índices: até o mês anterior ao aniversário
-    const [dm, da] = somaMeses(fim[0], fim[1], 1);
+    const incc = /^INCC/.test(String(c.indice ?? "").toUpperCase().replace(/\s+/g, ""));
+    // 12 índices: até o mês anterior ao aniversário; INCC (revisão 11): do mês seguinte ao orçamento até o aniversário
+    const ini = somaMeses(dbm, dba, 12 * (n - 1) + (incc ? 1 : 0));
+    const fim = incc ? [am, aa] as [number, number] : somaMeses(am, aa, -1);
+    // divulgação: Calculadora até o dia 12 do mês seguinte; INCC-M no fim do próprio mês; INCC-DI no início do seguinte
+    const [dm, da] = incc && !/DI/.test(String(c.indice).toUpperCase()) ? fim : somaMeses(fim[0], fim[1], 1);
+    const dia = incc ? (/DI/.test(String(c.indice).toUpperCase()) ? 10 : 28) : DIA_DIVULGACAO_INDICE;
     devidos.push({
       n, periodo: `${mmAaaa(...ini)} a ${mmAaaa(...fim)}`, efeitos: fmt(aniv),
-      indice_divulgado: cmp(hoje, { a: da, m: dm, d: DIA_DIVULGACAO_INDICE }) >= 0,
+      indice_divulgado: cmp(hoje, { a: da, m: dm, d: dia }) >= 0,
     });
     n++;
   }

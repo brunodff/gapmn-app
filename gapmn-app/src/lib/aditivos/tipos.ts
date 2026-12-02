@@ -18,7 +18,7 @@ export interface ReajusteAditivo {
   origem?: "reajustes"; vinculo_reajuste?: string | null; fonte_indice?: string | null; clausula?: string | null;
   data_orcamento?: string | null; data_partida?: string | null; data_partida_motivo?: string | null; ultimo_reajuste?: PeriodoReajuste | null;
   base?: string | null; periodos?: PeriodoReajuste[]; efeitos?: string | null;
-  valor_atual?: number | null; valor_reajustado?: number | null; prints?: string[];
+  valor_inicial?: number | null; valor_atual?: number | null; valor_reajustado?: number | null; prints?: string[];
   /** quando o site leu o cadastro dos Reajustes (e quem o salvou por último lá) */
   lido_em?: string | null; cadastro_salvo?: string | null;
   /** data de referência usada (início do novo período ou o dia da leitura) e as pendências do quadro */

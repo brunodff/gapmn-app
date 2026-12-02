@@ -195,6 +195,21 @@ export function dadosDoContratosGov(c: ContratoGov, itens: ItemGov[], historico:
     if (dados.base === "TOTAL") avisos.push(`Contrato de ${m} meses: base TOTAL sugerida — confira (a SCON costuma usar ANUAL)`);
   }
 
+  // revisão 11 (seção 10.2): a seção 4 é a do CONTRATO INICIAL. Conferência = valor_inicial (não o valor_global);
+  // os itens "atuais" do Contratos.gov.br já trazem reajustes e acréscimos/supressões: os valores deles só servem
+  // se ainda somam o valor inicial (contrato sem alteração de valor); senão ficam só número, descrição e quantidade
+  const valorInicial = numBR(c.valor_inicial) ?? (inicial ? numBR(inicial.valor_global) : null);
+  const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (valorInicial != null && valorInicial > 0) dados.itens_total_inicial = valorInicial;
+  if (its.length && valorInicial != null) {
+    const soma = its.reduce((t, i) => t + (i.valor_base ?? 0), 0);
+    if (Math.abs(soma - valorInicial) >= 0.05) {
+      dados.itens = its.map((i) => ({ ...i, valor_unit: null, valor_base: null }));
+      delete dados.fator_anual;
+      avisos.push(`Os itens do Contratos.gov.br estão com os valores atuais (${brl(soma)}, já com reajustes ou aditivos) e o contrato inicial é de ${brl(valorInicial)}: os valores da seção 4 vêm da tabela do contrato inicial (PDF do contrato) ou da planilha colada`);
+    }
+  }
+
   // dotação: o empenho mais recente; o PTRES às vezes vem vazio nele, então o do empenho anterior do mesmo PI
   const nes = [...empenhos].sort((a, b) => b.numero.localeCompare(a.numero));
   const ultimo = nes.find((e) => e.fonte_recurso && e.naturezadespesa) ?? null;
