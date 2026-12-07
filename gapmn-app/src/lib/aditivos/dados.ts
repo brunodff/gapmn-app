@@ -25,16 +25,20 @@ const siglaNorm = (s: string) => s.trim().toUpperCase().replace(/\s+/g, " ");
 
 export interface ContratoParaAditivo {
   numero_contrato: string; contrato: string; objeto: string; empresa: string; om: string; vigencia_fim: string | null; aditivos: number;
+  /** UG responsável no SILOMS (contratos_scon.ugr; sem ela, a da carga ou a sigla da OM): filtro por UG */
+  ug: string;
   /** para os filtros da tela inicial (revisão 10, seção 9.4): objeto completo, caixa Dedicação exclusiva dos Reajustes e a
    *  natureza do objeto confirmada na seção 2 do último aditivo; aditivo em rascunho para o botão "Abrir" */
   objeto_completo: string; dedicacao_exclusiva: boolean; natureza_objeto: string | null; aditivo_aberto: string | null;
 }
 export async function contratosParaAditivo(): Promise<ContratoParaAditivo[]> {
-  const [c, a] = await Promise.all([
+  const [c, a, s] = await Promise.all([
     supabase.from("contratos_apostilamento").select("numero_contrato, dados, carga, dedicacao_exclusiva").limit(2000),
     supabase.from("contratos_aditivos").select("id, numero_contrato, situacao, atualizado_em, natureza:estado->>natureza, conferida:estado->>natureza_conferida").order("atualizado_em", { ascending: false }).limit(5000),
+    supabase.from("contratos_scon").select("numero_contrato, ugr").limit(5000),
   ]);
   if (c.error) throw new Error(c.error.message);
+  const ugr = new Map(((s.data ?? []) as { numero_contrato: string; ugr: string | null }[]).map((x) => [x.numero_contrato, x.ugr ?? ""]));
   const contagem = new Map<string, number>();
   const natureza = new Map<string, string>();
   const aberto = new Map<string, string>();
@@ -48,6 +52,7 @@ export async function contratosParaAditivo(): Promise<ContratoParaAditivo[]> {
     numero_contrato: r.numero_contrato, contrato: r.dados?.contrato || r.numero_contrato,
     objeto: r.dados?.objeto_resumido || r.carga?.siloms?.descricao_resumida || "", empresa: r.dados?.empresa?.nome || r.carga?.siloms?.empresa_nome_contrato || "",
     om: r.carga?.siloms?.ug_responsavel || r.dados?.om_contratante_sigla || "", vigencia_fim: r.carga?.siloms?.vigencia_fim ?? null,
+    ug: ugr.get(r.numero_contrato) || r.carga?.siloms?.ug_responsavel || r.dados?.om_contratante_sigla || "",
     aditivos: contagem.get(r.numero_contrato) ?? 0,
     objeto_completo: [r.dados?.objeto_completo, r.dados?.objeto_resumido, r.carga?.siloms?.descricao_resumida].filter(Boolean).join(" · "),
     dedicacao_exclusiva: !!r.dedicacao_exclusiva, natureza_objeto: natureza.get(r.numero_contrato) ?? null, aditivo_aberto: aberto.get(r.numero_contrato) ?? null,

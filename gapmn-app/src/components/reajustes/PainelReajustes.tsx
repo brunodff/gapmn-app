@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { painel, dataBaseDe, isoDaVigencia, ROTULOS, CORES, type StatusReajuste } from "../../lib/apostilamento/painel";
 import type { ContratoScon } from "../../lib/apostilamento/cadastro";
 import { contarTipos, tipoDoContrato, TIPOS_CONTRATO, type TipoContrato } from "../../lib/contratos/tipoContrato";
+import { daUg, opcoesUg } from "../../lib/contratos/filtroUg";
+import { useFiltroUg } from "../../lib/contratos/useFiltroUg";
+import FiltroUg from "../contratos/FiltroUg";
 
 export type Cadastro = {
   numero_contrato: string; data_base: string | null; reajustes_aplicados: number; dedicacao_exclusiva: boolean; atualizado_em: string | null;
@@ -17,7 +20,8 @@ export type Cadastro = {
 };
 
 type Props = {
-  contratos: (ContratoScon & { status: string | null })[];
+  /** ugr = UG responsável no SILOMS (filtro por UG, 07/12/2026) */
+  contratos: (ContratoScon & { status: string | null; ugr?: string | null })[];
   cadastros: Map<string, Cadastro>;
   diasAlerta: number;
   aoAbrir: (numero: string) => void;
@@ -31,10 +35,14 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
   const [filtro, setFiltro] = useState<StatusReajuste | "TODOS" | "PRONTOS">("TODOS");
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState<TipoContrato | "TODOS">("TODOS");
-  const contagemTipos = useMemo(() => contarTipos(contratos.map((c) => c.numero_contrato)), [contratos]);
+  // filtro por UG (fiscais): vale antes dos outros filtros e das contagens; fica guardado no navegador
+  const [ug, setUg] = useFiltroUg();
+  const opUg = useMemo(() => opcoesUg(contratos.map((c) => c.ugr)), [contratos]);
+  const daUgSel = useMemo(() => contratos.filter((c) => daUg(c.ugr, ug)), [contratos, ug]);
+  const contagemTipos = useMemo(() => contarTipos(daUgSel.map((c) => c.numero_contrato)), [daUgSel]);
 
   const linhas = useMemo(() => {
-    const doTipo = tipo === "TODOS" ? contratos : contratos.filter((c) => tipoDoContrato(c.numero_contrato) === tipo);
+    const doTipo = tipo === "TODOS" ? daUgSel : daUgSel.filter((c) => tipoDoContrato(c.numero_contrato) === tipo);
     const porNumero = new Map(doTipo.map((c) => [c.numero_contrato, c]));
     const entrada = doTipo.map((c) => {
       const cad = cadastros.get(c.numero_contrato);
@@ -50,7 +58,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
       };
     });
     return painel(entrada, undefined, diasAlerta).map((l) => ({ ...l, c: porNumero.get(l.contrato)!, cad: cadastros.get(l.contrato), data_base: entrada.find((e) => e.contrato === l.contrato)?.data_base ?? null }));
-  }, [contratos, cadastros, diasAlerta, tipo]);
+  }, [daUgSel, cadastros, diasAlerta, tipo]);
 
   const contagem = useMemo(() => {
     const m = new Map<StatusReajuste, number>();
@@ -62,7 +70,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
   const pronto = (l: (typeof linhas)[number]) => l.status === "VERMELHO" && l.cad?.situacao_cadastro === "COMPLETO";
   const nProntos = linhas.filter(pronto).length;
   const visiveis = linhas.filter((l) => (filtro === "TODOS" || (filtro === "PRONTOS" ? pronto(l) : l.status === filtro))
-    && (!busca.trim() || norm(`${l.contrato} ${l.c.fornecedor ?? ""} ${l.c.descricao ?? ""}`).includes(norm(busca))));
+    && (!busca.trim() || norm(`${l.contrato} ${l.c.fornecedor ?? ""} ${l.c.descricao ?? ""} ${l.c.ugr ?? ""}`).includes(norm(busca))));
 
   return (
     <div className="space-y-3">
@@ -82,9 +90,10 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
             {ROTULOS[s]} ({contagem.get(s)})
           </button>
         ))}
+        <FiltroUg className="ml-auto" valor={ug} opcoes={opUg} total={contratos.length} onChange={setUg} />
         <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoContrato | "TODOS")} title="Tipo do contrato (começo do número no SILOMS)"
-          className="ml-auto rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-sky-300">
-          <option value="TODOS">Todos os tipos ({contratos.length})</option>
+          className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-sky-300">
+          <option value="TODOS">Todos os tipos ({daUgSel.length})</option>
           {TIPOS_CONTRATO.filter((t) => contagemTipos.get(t.tipo)).map((t) => (
             <option key={t.tipo} value={t.tipo}>{t.rotulo} ({contagemTipos.get(t.tipo)})</option>
           ))}
@@ -99,6 +108,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
             <tr>
               <th className="px-3 py-2 text-left">Situação</th>
               <th className="px-3 py-2 text-left">Contrato</th>
+              <th className="px-3 py-2 text-left">UG</th>
               <th className="px-3 py-2 text-left">Empresa</th>
               <th className="px-3 py-2 text-left">Data do orçamento</th>
               <th className="px-3 py-2 text-left">Reajustes devidos</th>
@@ -112,6 +122,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
               <tr key={l.contrato} className="border-t border-slate-100 hover:bg-slate-50">
                 <td className="px-3 py-2"><span className="rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap" style={{ background: l.cor, color: "#1e293b" }}>{ROTULOS[l.status]}</span></td>
                 <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{l.contrato}</td>
+                <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{l.c.ugr ?? "–"}</td>
                 <td className="px-3 py-2 text-slate-600 max-w-[260px] truncate" title={l.c.fornecedor ?? ""}>{l.c.fornecedor ?? "–"}</td>
                 <td className="px-3 py-2 text-slate-600">{l.data_base ?? "–"}</td>
                 <td className="px-3 py-2 text-slate-600">
@@ -127,7 +138,7 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
                 </td>
               </tr>
             ))}
-            {!visiveis.length && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400">Nenhum contrato neste filtro.</td></tr>}
+            {!visiveis.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-400">{ug ? `Nenhum contrato da UG ${ug} neste filtro.` : "Nenhum contrato neste filtro."}</td></tr>}
           </tbody>
         </table>
       </div>

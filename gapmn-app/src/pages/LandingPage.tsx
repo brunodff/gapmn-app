@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { motion, useInView, AnimatePresence, type Variants } from "framer-motion";
 import { supabase } from "../lib/supabase";
 import { SparklesCore } from "../components/ui/sparkles";
-import PapaiNoel, { Neve } from "../components/ui/PapaiNoel";
 
 // ── Paleta ───────────────────────────────────────────────────────────────────
 const C = {
@@ -643,9 +642,6 @@ function Hero({ onScroll }: { onScroll: (id: string) => void }) {
           speed={1.2}
           className="w-full h-full"
         />
-        {/* Papai Noel cruzando o céu de estrelas na época do Natal */}
-        <PapaiNoel />
-        <Neve />
         {/* Preserva os glows e gradiente de rodapé */}
         <div className="absolute -right-48 top-1/2 -translate-y-1/2 h-[620px] w-[620px] rounded-full opacity-[0.07] border-2"
           style={{ borderColor: C.accent }} />

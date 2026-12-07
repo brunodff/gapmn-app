@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { initAnalytics, logActivity, startHeartbeat } from "../lib/analytics";
 import { SparklesCore } from "../components/ui/sparkles";
-import PapaiNoel from "../components/ui/PapaiNoel";
+import { diaMes, itensDoQuadro, porMes } from "../lib/novidades";
+import { contarNovas, enviarSugestao, MAX_TEXTO, textoOk } from "../lib/sugestoes";
+import SugestoesUsuarios from "../components/SugestoesUsuarios";
 import FeedNoticias from "../components/FeedNoticias";
 import GerenciamentoProcessos from "../components/GerenciamentoProcessos";
 import GerenciamentoContratos from "../components/GerenciamentoContratos";
@@ -67,11 +71,11 @@ type View =
   | "dashboard" | "processos" | "contratos" | "indicadores" | "atas" | "solicitacoes"
   | "calendario" | "pca" | "pesquisa-precos"
   | "painel-orcamento" | "painel-rp" | "painel-processos" | "painel-execucao"
-  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "gerar-contrato" | "tcu" | "agu" | "mapa-compras" | "dou";
+  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "gerar-contrato" | "tcu" | "agu" | "mapa-compras" | "dou" | "sugestoes";
 
 // Telas que abrem pelo endereço (?vista=…): o Painel de Governança usa ?painel=governanca; administração fica fora
 const VISTAS_URL: View[] = ["processos", "contratos", "reajustes", "reajuste-om", "aditivos", "gerar-contrato", "tcu", "agu", "mapa-compras", "dou", "indicadores", "atas",
-  "solicitacoes", "calendario", "pca", "pesquisa-precos", "painel-orcamento", "painel-rp", "painel-execucao", "painel-contratos", "ferramentas"];
+  "solicitacoes", "calendario", "pca", "pesquisa-precos", "painel-orcamento", "painel-rp", "painel-execucao", "painel-contratos", "ferramentas", "sugestoes"];
 const vistaDaUrl = (v: string | null): View | null => (v && (VISTAS_URL as string[]).includes(v) ? (v as View) : null);
 
 type UserInfo = { id?: string; nome: string; avatarKey?: string | null; setor?: string | null };
@@ -105,6 +109,7 @@ const VIEW_LABELS: Record<View, string> = {
   ferramentas:          "Ferramentas de Gestão",
   admin:                "Administração",
   analytics:            "Analytics DEV",
+  sugestoes:            "Sugestões dos usuários",
 };
 
 const AVATAR_OPTIONS = [
@@ -125,18 +130,8 @@ const NOTIF_ICONS: Record<string, string> = {
 };
 
 // ── Ticker items ───────────────────────────────────────────────────────────────
-const TICKER_ITEMS: { cor: string; text: string; img: string }[] = [
-  { cor: "#3FA9FF", img: "/gapmn.png",   text: "Maio 2026 — Gerador de Apostilamento com cálculo IPCA via API do Banco Central" },
-  { cor: "#3FA9FF", img: "/gapmn.png",   text: "Maio 2026 — Robô de ATAs: coluna de próximo reajuste e sincronização automática" },
-  { cor: "#3FA9FF", img: "/gapmn.png",   text: "Maio 2026 — Robô CNET: extração completa de propostas do ComprasNet para planilha" },
-  { cor: "#3FA9FF", img: "/gapmn.png",   text: "Maio 2026 — Despachante SILOMS: painel de frases favoritas para despachos rápidos" },
-  { cor: "#34d399", img: "/gapmn.png",   text: "Abril 2026 — Assistente SILOMS: leitura e registro automático de andamento de empenhos" },
-  { cor: "#34d399", img: "/gapmn.png",   text: "Abril 2026 — Feed de acompanhamentos com notificações push em tempo real" },
-  { cor: "#a78bfa", img: "/gapmn.png",   text: "Março 2026 — Indicadores de Lotação e controle de elaboração de processos licitatórios" },
-  { cor: "#fb7185", img: "/gapmn.png",   text: "Janeiro 2026 — Lançamento da plataforma GAP-MN com autenticação e perfis por setor" },
-  { cor: "#fbbf24", img: "/acantus.png", text: "Acantus — Inspirado na folha de acanto — símbolo da intendência — o Acantus representa a pureza de caráter, a perfeição moral e o trabalho honesto" },
-  { cor: "#38bdf8", img: "/gapmn.png",  text: "DOM — Grupamento de Apoio de Manaus - Prover apoio administrativo às organizações sediadas na Guarnição de Aeronáutica de Manaus, com vistas à preservação da capacidade de combate da Força Aérea Brasileira na Amazônia Ocidental." },
-];
+// Novidades do canto inferior esquerdo: src/lib/novidades.ts (toda entrega publicada entra lá)
+const TICKER_ITEMS = itensDoQuadro();
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function getBrasiliaHour(): number {
@@ -160,11 +155,11 @@ function getCeliaResponse(text: string, kpis: KPIs): string {
 
   // ── Saudações ──────────────────────────────────────────────────────────────
   if (/^(ola|oi|bom dia|boa tarde|boa noite|bem.?vindo|opa|eai|hey|tudo bem|tudo)/.test(q))
-    return "Olá! Sou a Cel. Susan Kelly, assistente virtual do GAP-MN. Posso ajudar com empenhos, processos, contratos, ATAs, indicadores, painéis gerenciais e ferramentas. O que deseja saber?";
+    return "Olá! Sou a IA SKY, assistente virtual do GAP-MN. Posso ajudar com empenhos, processos, contratos, ATAs, indicadores, painéis gerenciais e ferramentas. O que deseja saber?";
 
   // ── Identidade / sistema ───────────────────────────────────────────────────
   if (/quem (e|eh|es) voce|seu nome|como (se chama|voce se)|apresenta/.test(q))
-    return "Sou a Cel Int Susan Kelly, assistente virtual do GAP-MN. Fui desenvolvida para ajudar os agentes a navegar pelo sistema, consultar dados e entender as funcionalidades disponíveis no Grupamento de Apoio de Manaus.";
+    return "Sou a IA SKY, assistente virtual do GAP-MN. Fui desenvolvida para ajudar os agentes a navegar pelo sistema, consultar dados e entender as funcionalidades disponíveis no Grupamento de Apoio de Manaus.";
 
   if (/o que (e|eh|faz|pode|tem)|para que serve|missao.*sistema|o que.*sistema|sistema.*faz|app.*faz|plataforma|gapmn|gap.mn/.test(q))
     return "O GAP-MN centraliza a gestão administrativa do Grupamento de Apoio de Manaus:\n• Processos licitatórios (SLIC)\n• Contratos SCON com geradores de Termo Aditivo e Apostilamento\n• ATAs de Registro de Preço com alertas de reajuste\n• Empenhos SEO com rastreamento SILOMS\n• Indicadores de Lotação\n• Painéis analíticos: Orçamentário, Empenhos, RP, Processos e Execução\n• Ferramentas: Robô CNET, SILOMS Leitor e Despachante";
@@ -385,6 +380,7 @@ const NAV: NavNode[] = [
     { label: "Painel de Governança", path: "view:painel-governanca", icon: "🏛️", adminOnly: true },
   ]},
   { id: "tools",     label: "Ferramentas",           icon: "🔧", path: "view:ferramentas" },
+  { id: "sugestoes", label: "Sugestões dos usuários", icon: "💡", path: "view:sugestoes" },
   { id: "admin",     label: "Administração",          icon: "🛡️", path: "view:admin" },
   { id: "analytics", label: "Analytics DEV",          icon: "📡", path: "view:analytics" },
 ];
@@ -500,6 +496,7 @@ function ProfileModal({ user, onSave, onClose }: {
 function SidebarTicker() {
   const [idx,     setIdx]     = useState(0);
   const [visible, setVisible] = useState(true);
+  const [todas,   setTodas]   = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -513,9 +510,16 @@ function SidebarTicker() {
 
   return (
     <div style={{ padding: "8px 12px 6px", flexShrink: 0 }}>
-      <div style={{ fontSize: 9, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6, fontFamily: T.font }}>
-        Novidades
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
+        <div style={{ flex: 1, fontSize: 9, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em", fontFamily: T.font }}>
+          Novidades
+        </div>
+        <button onClick={() => setTodas(true)}
+          style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer", color: T.cyan, fontSize: 10, fontFamily: T.font }}>
+          ver todas
+        </button>
       </div>
+      {todas && <NovidadesModal onClose={() => setTodas(false)} />}
       <div style={{
         background: T.surf, border: `1px solid ${T.bdr}`, borderRadius: 10,
         overflow: "hidden", opacity: visible ? 1 : 0, transition: "opacity 0.35s ease",
@@ -560,10 +564,126 @@ function SidebarTicker() {
   );
 }
 
+// ── Janela sobre a tela (no <body>: o menu lateral tem backdrop-filter e prenderia um position:fixed) ──────
+function JanelaSobreposta({ titulo, onClose, largura = 420, children }: {
+  titulo: string; onClose: () => void; largura?: number; children: ReactNode;
+}) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onClose]);
+  return createPortal(
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.55)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={e => e.stopPropagation()} style={{ width: `min(${largura}px, 100%)`, maxHeight: "85vh", overflowY: "auto",
+        background: T.pop, border: `1px solid ${T.bdr2}`, borderRadius: 14, padding: "16px 18px",
+        fontFamily: T.font, color: T.txt, boxShadow: "0 24px 64px rgba(0,0,0,0.6)" }}>
+        <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
+          <div style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{titulo}</div>
+          <button onClick={onClose} aria-label="Fechar"
+            style={{ background: "transparent", border: "none", color: T.muted, fontSize: 16, cursor: "pointer" }}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ── Novidades: lista inteira, por mês ─────────────────────────────────────────
+function NovidadesModal({ onClose }: { onClose: () => void }) {
+  return (
+    <JanelaSobreposta titulo="Novidades do app" onClose={onClose} largura={500}>
+      {porMes().map(g => (
+        <div key={g.mes} style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: g.cor, marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>{g.mes}</div>
+          {g.itens.map((n, i) => (
+            <div key={i} style={{ display: "flex", gap: 10, fontSize: 12, lineHeight: 1.5, marginBottom: 3 }}>
+              <span style={{ width: 36, flexShrink: 0, color: T.muted, fontFamily: T.mono, fontSize: 10.5, paddingTop: 2 }}>{diaMes(n.data)}</span>
+              <span>{n.texto}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </JanelaSobreposta>
+  );
+}
+
+// ── Sugestões e melhorias (sempre à vista no menu lateral; ADMIN/DEV leem em "Sugestões dos usuários") ─────
+function FormSugestao({ vista, autoFocus }: { vista: string; autoFocus?: boolean }) {
+  const [texto,  setTexto]  = useState("");
+  const [estado, setEstado] = useState<{ ok?: boolean; msg?: string; enviando?: boolean }>({});
+  const pronto = textoOk(texto) && !estado.enviando;
+  async function enviar() {
+    if (!pronto) return;
+    setEstado({ enviando: true });
+    try {
+      await enviarSugestao(texto, vista);
+      setTexto("");
+      setEstado({ ok: true, msg: "Recebida, obrigado! A equipe do app vai ler." });
+    } catch (e) {
+      setEstado({ ok: false, msg: (e as Error).message });
+    }
+  }
+  return (
+    <>
+      <textarea value={texto} rows={2} maxLength={MAX_TEXTO} autoFocus={autoFocus}
+        placeholder="Escreva aqui sua sugestão ou melhoria para o app…"
+        onChange={e => { setTexto(e.target.value); if (estado.msg) setEstado({}); }}
+        onKeyDown={e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void enviar(); }}
+        style={{ width: "100%", resize: "vertical", minHeight: 46, maxHeight: 180, background: T.surf,
+          border: `1px solid ${T.bdr2}`, borderRadius: 8, padding: "7px 9px", color: T.txt, fontSize: 11.5,
+          fontFamily: T.font, lineHeight: 1.45, outline: "none", boxSizing: "border-box", display: "block" }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+        <span style={{ flex: 1, fontSize: 10, lineHeight: 1.35, fontFamily: T.font,
+          color: estado.ok === false ? T.rose : estado.ok ? T.green : T.muted }}>
+          {estado.msg ?? "A equipe do app lê todas."}
+        </span>
+        <button onClick={() => void enviar()} disabled={!pronto}
+          style={{ flexShrink: 0, border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 11, fontWeight: 600,
+            fontFamily: T.font, background: pronto ? T.cyan2 : T.surf2, color: pronto ? "#fff" : T.muted,
+            cursor: pronto ? "pointer" : "not-allowed" }}>
+          {estado.enviando ? "Enviando…" : "Enviar"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function CaixaSugestao({ vista, collapsed }: { vista: string; collapsed: boolean }) {
+  const [aberta, setAberta] = useState(false);
+  if (collapsed) return (
+    <>
+      <div style={{ display: "flex", justifyContent: "center", padding: "8px 0", flexShrink: 0 }}>
+        <button onClick={() => setAberta(true)} title="Sugestões e melhorias"
+          style={{ width: 38, height: 38, borderRadius: 10, fontSize: 17, cursor: "pointer",
+            background: "rgba(56,189,248,0.12)", border: `1px solid ${T.bdr2}` }}>💡</button>
+      </div>
+      {aberta && (
+        <JanelaSobreposta titulo="💡 Sugestões e melhorias" onClose={() => setAberta(false)}>
+          <FormSugestao vista={vista} autoFocus />
+        </JanelaSobreposta>
+      )}
+    </>
+  );
+  return (
+    <div style={{ padding: "2px 12px 10px", flexShrink: 0 }}>
+      <div style={{ fontSize: 9, color: T.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em",
+        marginBottom: 6, fontFamily: T.font }}>
+        💡 Sugestões e melhorias
+      </div>
+      <FormSugestao vista={vista} />
+    </div>
+  );
+}
+
 // ── Sidebar ───────────────────────────────────────────────────────────────────
-function Sidebar({ user, navTo, onView, collapsed, onLogout, onEdit }: {
+function Sidebar({ user, navTo, onView, collapsed, onLogout, onEdit, vista, novasSugestoes }: {
   user: UserInfo; navTo: (p: string) => void; onView: (v: View) => void;
   collapsed: boolean; onLogout: () => void; onEdit: () => void;
+  /** tela aberta (vai junto com a sugestão) e quantas sugestões novas há (ADMIN/DEV) */
+  vista: View; novasSugestoes: number;
 }) {
   const [open,   setOpen]   = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("home");
@@ -608,6 +728,7 @@ function Sidebar({ user, navTo, onView, collapsed, onLogout, onEdit }: {
       <div style={{ flex: 1, overflowY: "auto", padding: "8px", scrollbarWidth: "none" }}>
         {NAV.filter(n =>
           (n.id !== "admin"     || user.setor === "ADMIN" || user.setor === "DEV") &&
+          (n.id !== "sugestoes" || user.setor === "ADMIN" || user.setor === "DEV") &&
           (n.id !== "analytics" || user.setor === "DEV") &&
           (n.id !== "ob"        || user.setor === "DEV")
         ).map(n => (
@@ -632,6 +753,10 @@ function Sidebar({ user, navTo, onView, collapsed, onLogout, onEdit }: {
               {!collapsed && (
                 <>
                   <span style={{ flex: 1, textAlign: "left" }}>{n.label}</span>
+                  {n.id === "sugestoes" && novasSugestoes > 0 && (
+                    <span title={`${novasSugestoes} sugestão(ões) nova(s)`} style={{ fontSize: 10, fontWeight: 700, minWidth: 18, textAlign: "center",
+                      padding: "1px 6px", borderRadius: 9, background: T.cyan2, color: "#fff" }}>{novasSugestoes}</span>
+                  )}
                   {n.children && (
                     <span style={{ fontSize: 9, opacity: 0.4, display: "inline-block",
                       transform: open[n.id] ? "rotate(90deg)" : "none", transition: "transform 0.2s" }}>▶</span>
@@ -683,6 +808,8 @@ function Sidebar({ user, navTo, onView, collapsed, onLogout, onEdit }: {
       </div>
 
       {!collapsed && <SidebarTicker />}
+
+      <CaixaSugestao vista={vista} collapsed={collapsed} />
 
       {/* User chip */}
       <div style={{
@@ -1005,12 +1132,12 @@ function CeliaWidget({ kpis, onAbrir }: { kpis: KPIs; onAbrir: (link: string) =>
             background: `linear-gradient(135deg, ${T.bg2}, rgba(56,189,248,0.08))`,
             borderBottom: `1px solid ${T.bdr}` }}>
             <div style={{ width: 32, height: 32, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
-              <img src="/CELIA.png" alt="Cel Susan Kelly"
+              <img src="/CELIA.png" alt="IA SKY"
                 style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 8%" }}
                 onError={e => { (e.currentTarget as HTMLImageElement).src = "/CELIA.jpg"; }} />
             </div>
             <div>
-              <div style={{ color: T.txt, fontSize: 12, fontWeight: 700, fontFamily: T.font }}>Cel Int Susan Kelly</div>
+              <div style={{ color: T.txt, fontSize: 12, fontWeight: 700, fontFamily: T.font }}>IA SKY</div>
               <div style={{ color: T.green, fontSize: 10, fontFamily: T.font }}>● online</div>
             </div>
             {cota && <BarraCota cota={cota} aberto={verCota} alternar={() => setVerCota(v => !v)} />}
@@ -1097,7 +1224,7 @@ function CeliaWidget({ kpis, onAbrir }: { kpis: KPIs; onAbrir: (link: string) =>
         onMouseEnter={e => { const b = e.currentTarget as HTMLButtonElement; b.style.transform = "scale(1.08)"; }}
         onMouseLeave={e => { const b = e.currentTarget as HTMLButtonElement; b.style.transform = "scale(1)"; }}
       >
-        <img src="/CELIA.png" alt="Cel. Susan Kelly"
+        <img src="/CELIA.png" alt="IA SKY"
           style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 8%" }}
           onError={e => { (e.currentTarget as HTMLImageElement).src = "/CELIA.jpg"; }} />
       </button>
@@ -1392,6 +1519,15 @@ export default function AppChat() {
   const sw = collapsed ? SWC : SW;
 
   const isDev        = user.setor === "DEV";
+  // Sugestões dos usuários: ADMIN e DEV veem o número das novas no menu (relido a cada troca de tela)
+  const adminDev     = isDev || user.setor === "ADMIN";
+  const [novasSug, setNovasSug] = useState(0);
+  useEffect(() => {
+    if (!adminDev) return;
+    let vivo = true;
+    void contarNovas().then((n) => { if (vivo) setNovasSug(n); });
+    return () => { vivo = false; };
+  }, [adminDev, view]);
   const canEdit      = isDev || ["ADMIN","SLIC","SCON","SEO"].includes(user.setor ?? "");
   const canImportPrc = isDev || user.setor === "SLIC"  || user.setor === "ADMIN";
   const canImportCtr = isDev || user.setor === "SCON"  || user.setor === "ADMIN";
@@ -1813,15 +1949,11 @@ export default function AppChat() {
           <SparklesCore background="transparent" minSize={0.3} maxSize={1.1}
             particleDensity={40} particleColor={tema === "dia" ? "#64748b" : "#38bdf8"} speed={0.65} className="w-full h-full" />
         </div>
-        {/* Papai Noel cruzando o céu só na tela inicial do app (época do Natal): menor, na faixa abaixo da barra de cima,
-            sobre o conteúdo e sob o menu lateral (40); não pega clique */}
-        {view === "dashboard" && <div style={{ position: "absolute", inset: 0, zIndex: 20, pointerEvents: "none", overflow: "hidden" }}>
-          <PapaiNoel topo="60px" topoCelular="60px" largura="clamp(130px, 13vw, 200px)" />
-        </div>}
 
         {/* Sidebar */}
         <Sidebar
           user={user} navTo={navigate} onView={v => { setView(v); setFilterTipo("todos"); }}
+          vista={view} novasSugestoes={novasSug}
           collapsed={collapsed} onEdit={() => setShowProf(true)}
           onLogout={async () => { await supabase.auth.signOut(); navigate("/", { replace: true }); }}
         />
@@ -1976,6 +2108,15 @@ export default function AppChat() {
             {/* ── Administração (ADMIN/DEV only) ── */}
             {view === "admin" && (isDev || user.setor === "ADMIN"
               ? <AdminUsersPanel />
+              : <div style={{ textAlign: "center", padding: "60px 0", color: "rgba(234,241,251,0.4)" }}>
+                  <div style={{ fontSize: 36, marginBottom: 10 }}>🔒</div>
+                  <div style={{ fontSize: 14 }}>Acesso restrito a administradores.</div>
+                </div>
+            )}
+
+            {/* ── Sugestões dos usuários (ADMIN/DEV; o banco também só deixa eles lerem) ── */}
+            {view === "sugestoes" && (adminDev
+              ? <div className="svdark" style={{ padding: 16 }}><SugestoesUsuarios usuario={user.nome} aoMudar={() => void contarNovas().then(setNovasSug)} /></div>
               : <div style={{ textAlign: "center", padding: "60px 0", color: "rgba(234,241,251,0.4)" }}>
                   <div style={{ fontSize: 36, marginBottom: 10 }}>🔒</div>
                   <div style={{ fontSize: 14 }}>Acesso restrito a administradores.</div>

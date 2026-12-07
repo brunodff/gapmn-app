@@ -3,6 +3,9 @@ import { supabase } from "../../lib/supabase";
 import { aditivosEmAndamento, apagarAditivo, contratosParaAditivo, iniciarAditivo, type ContratoParaAditivo } from "../../lib/aditivos/dados";
 import type { RegistroAditivo } from "../../lib/aditivos/tipos";
 import { classificar, dataIso, diasParaVencer, FILTROS, type Filtro } from "../../lib/aditivos/filtros";
+import { daUg, opcoesUg } from "../../lib/contratos/filtroUg";
+import { useFiltroUg } from "../../lib/contratos/useFiltroUg";
+import FiltroUg from "../contratos/FiltroUg";
 import type { ContratoScon } from "../../lib/apostilamento/cadastro";
 import { CONFIG_VAZIA, type ConfigApostilamento } from "../../lib/apostilamento/tipos";
 import { configDaUnidade, unidadePadrao } from "../../lib/apostilamento/unidades";
@@ -64,6 +67,8 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   const [recarga, setRecarga] = useState(0);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro | null>(null);
+  // filtro por UG (fiscais): a mesma escolha dos Reajustes, guardada no navegador
+  const [ug, setUg] = useFiltroUg();
 
   useEffect(() => {
     let vivo = true;
@@ -74,10 +79,13 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   }, [recarga]);
 
   const nomeContrato = useMemo(() => new Map(contratos.map((c) => [c.numero_contrato, c])), [contratos]);
+  const opUg = useMemo(() => opcoesUg(contratos.map((c) => c.ug)), [contratos]);
+  const daUgSel = useMemo(() => contratos.filter((c) => daUg(c.ug, ug)), [contratos, ug]);
+  const aditivosUg = useMemo(() => (aditivos ?? []).filter((l) => daUg(nomeContrato.get(l.numero_contrato)?.ug, ug)), [aditivos, nomeContrato, ug]);
   // filtros prontos (revisão 10 da SCON, seção 9.4): contratos vigentes, classificados pelas regras do kit
   const classes = useMemo(() => new Map(contratos.map((c) => [c.numero_contrato, classificar({ numero: c.numero_contrato, objeto: c.objeto_completo || c.objeto,
     dedicacao_exclusiva: c.dedicacao_exclusiva ? true : null, natureza_objeto: c.natureza_objeto })])), [contratos]);
-  const vigentes = useMemo(() => contratos.filter((c) => { const n = diasParaVencer(c.vigencia_fim); return n == null || n >= 0; }), [contratos]);
+  const vigentes = useMemo(() => daUgSel.filter((c) => { const n = diasParaVencer(c.vigencia_fim); return n == null || n >= 0; }), [daUgSel]);
   const contagem = useMemo(() => {
     const tot = Object.fromEntries(FILTROS.map(([k]) => [k, 0])) as Record<Filtro, number>;
     for (const c of vigentes) for (const k of Object.keys(classes.get(c.numero_contrato) ?? {}) as Filtro[]) tot[k]++;
@@ -85,13 +93,13 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   }, [vigentes, classes]);
   const achados = useMemo(() => {
     const q = sem(busca.trim());
-    if (!filtro && q.length < 2) return [];
-    // filtro E texto; com filtro, o que vence primeiro no topo (sem data de vigência no fim)
+    if (!filtro && !ug && q.length < 2) return [];
+    // UG, filtro e texto; com filtro, o que vence primeiro no topo (sem data de vigência no fim); só a UG: todos dela
     const base = filtro ? vigentes.filter((c) => filtro in (classes.get(c.numero_contrato) ?? {}))
-      .sort((x, y) => (dataIso(x.vigencia_fim) ?? "9999").localeCompare(dataIso(y.vigencia_fim) ?? "9999") || x.contrato.localeCompare(y.contrato)) : contratos;
-    const r = q.length >= 2 ? base.filter((c) => sem(`${c.contrato} ${c.numero_contrato} ${c.objeto} ${c.empresa} ${c.om}`).includes(q)) : base;
-    return filtro ? r : r.slice(0, 30);
-  }, [busca, contratos, filtro, vigentes, classes]);
+      .sort((x, y) => (dataIso(x.vigencia_fim) ?? "9999").localeCompare(dataIso(y.vigencia_fim) ?? "9999") || x.contrato.localeCompare(y.contrato)) : daUgSel;
+    const r = q.length >= 2 ? base.filter((c) => sem(`${c.contrato} ${c.numero_contrato} ${c.objeto} ${c.empresa} ${c.om} ${c.ug}`).includes(q)) : base;
+    return filtro || ug ? r : r.slice(0, 30);
+  }, [busca, daUgSel, filtro, ug, vigentes, classes]);
 
   async function iniciar(c: ContratoParaAditivo) {
     setOcupado(c.numero_contrato);
@@ -107,7 +115,10 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-slate-800">Termos Aditivos</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-base font-bold text-slate-800">Termos Aditivos</h2>
+          <FiltroUg className="ml-auto" valor={ug} opcoes={opUg} total={contratos.length} onChange={setUg} />
+        </div>
         <p className="text-xs text-slate-500">Prorrogação, reajuste, repactuação, acréscimo e supressão: o site preenche com o cadastro do contrato nos Reajustes e a carga do SILOMS, confere os pareceres referenciais da AGU e gera os documentos da Lista de Verificação com o kit da SCON. Os dados da OM que assina vêm de Reajustes › Configurações (unidades apoiadas).</p>
         <TutorialAjuda modulo="aditivos" />
       </div>
@@ -125,10 +136,10 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
           ))}
         </div>
         <input className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-sky-300" placeholder="Procure o contrato: número, objeto, empresa ou OM…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        {(filtro || busca.trim().length >= 2) && (
+        {(filtro || ug || busca.trim().length >= 2) && (
           <ul className="mt-2 divide-y divide-slate-100 text-xs">
-            {filtro && <li className="py-1.5 text-[11px] text-slate-500">{achados.length} contrato(s) vigente(s) em <b>{FILTROS.find(([k]) => k === filtro)?.[1]}</b>{busca.trim().length >= 2 ? " com esse texto" : ""}, o que vence primeiro no topo.</li>}
-            {achados.length === 0 && <li className="py-2 text-slate-500">{filtro ? "Nenhum contrato vigente neste filtro." : "Nenhum contrato com esse texto no cadastro dos Reajustes."}</li>}
+            {(filtro || ug) && <li className="py-1.5 text-[11px] text-slate-500">{achados.length} contrato(s){filtro ? <> vigente(s) em <b>{FILTROS.find(([k]) => k === filtro)?.[1]}</b></> : null}{ug ? <> da UG <b>{ug}</b></> : null}{busca.trim().length >= 2 ? " com esse texto" : ""}{filtro ? ", o que vence primeiro no topo" : ""}.</li>}
+            {achados.length === 0 && <li className="py-2 text-slate-500">{filtro ? "Nenhum contrato vigente neste filtro." : ug && busca.trim().length < 2 ? `Nenhum contrato da UG ${ug} no cadastro dos Reajustes.` : "Nenhum contrato com esse texto no cadastro dos Reajustes."}</li>}
             {achados.map((c) => {
               const n = diasParaVencer(c.vigencia_fim);
               const razao = filtro ? classes.get(c.numero_contrato)?.[filtro] : undefined;
@@ -150,15 +161,16 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="mb-2 text-sm font-semibold text-slate-800">Aditivos em andamento</h3>
+        <h3 className="mb-2 text-sm font-semibold text-slate-800">Aditivos em andamento{ug ? <span className="font-normal text-slate-500"> · UG {ug} ({aditivosUg.length} de {aditivos?.length ?? 0})</span> : null}</h3>
         {aditivos === null && <p className="text-xs text-slate-500">Carregando…</p>}
         {aditivos?.length === 0 && !erro && <p className="text-xs text-slate-500">Nenhum aditivo iniciado. Procure o contrato acima.</p>}
-        {!!aditivos?.length && (
+        {!!aditivos?.length && !aditivosUg.length && <p className="text-xs text-slate-500">Nenhum aditivo da UG {ug}.</p>}
+        {!!aditivosUg.length && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="text-[10.5px] uppercase text-slate-500"><tr><th className="p-1.5">Aditivo</th><th className="p-1.5">Contrato</th><th className="p-1.5">Situação</th><th className="p-1.5">Salvo por</th><th className="p-1.5" /></tr></thead>
               <tbody>
-                {aditivos.map((l) => {
+                {aditivosUg.map((l) => {
                   const c = nomeContrato.get(l.numero_contrato);
                   return (
                     <tr key={l.id} className="border-t border-slate-100">

@@ -16,7 +16,7 @@ import TutorialAjuda from "../TutorialAjuda";
 /** UG do GAP-MN no Contratos.gov.br (os contratos da SCON estão nela) */
 const UG_GAPMN = "120630";
 
-type Contrato = ContratoScon & { status: string | null; data_inicio: string | null };
+type Contrato = ContratoScon & { status: string | null; data_inicio: string | null; ugr: string | null };
 type Aba = "painel" | "config";
 
 /** Carga do SILOMS e completar todos pelo Contratos.gov.br (gravam muitos cadastros de uma vez) */
@@ -72,7 +72,7 @@ export default function Reajustes() {
       setCarregando(true);
       const [c, a, u] = await Promise.all([
         supabase.from("contratos_scon")
-          .select("id, numero_contrato, pag_nup, fornecedor, cnpj, descricao, data_orcamento, data_inicio, data_final, vl_contratual, status")
+          .select("id, numero_contrato, pag_nup, fornecedor, cnpj, descricao, data_orcamento, data_inicio, data_final, vl_contratual, status, ugr")
           .order("numero_contrato"),
         supabase.from("contratos_apostilamento")
           .select("numero_contrato, data_base:dados->>data_base, indice:dados->indice->>nome, reajustes_aplicados, dedicacao_exclusiva, atualizado_em, atualizado_nome, situacao_cadastro, pendencias, carga_em, fora:carga->fora_da_carga, nao_aplicavel:carga->siloms->>reajuste_nao_aplicavel, vig_siloms:carga->siloms->>vigencia_fim"),
