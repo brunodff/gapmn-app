@@ -16,9 +16,11 @@ from datetime import date
 # ---------------------------------------------------------------------------
 # CONFIGURAÇÃO GERAL (alterar aqui quando a regra mudar)
 # ---------------------------------------------------------------------------
-# Regra do período lançado na Calculadora do Cidadão / FGV (12 índices mensais, confirmado pela SCON em 16/11/2026):
-#   "DOZE_INDICES" -> 07/2024 a 06/2025 (do mês do orçamento até o mês anterior ao aniversário)
-#   "MESMO_MES"    -> 07/2024 a 07/2025 (NÃO usar: conta 13 índices; mantido só para referência histórica)
+# Período de 12 meses e efeitos financeiros: ver periodo_indice.py (regra única do gerador, do painel e do site).
+#   Calculadora do Cidadão (IPCA etc.): 07/2024 a 06/2025 (do mês do orçamento até o mês anterior ao aniversário)
+#   INCC (FGV): mês seguinte ao orçamento até o mesmo mês um ano depois (12/2023 -> 01/2024 a 12/2024)
+#   Efeitos: dia 1º do mês seguinte ao fim do período (IPCA 06/2025 -> 01/07/2025; INCC 12/2024 -> 01/01/2025)
+#   "MESMO_MES" -> 07/2024 a 07/2025 (NÃO usar: conta 13 índices; mantido só para referência histórica)
 REGRA_PERIODO = "DOZE_INDICES"
 
 DEFAULTS = {
@@ -209,15 +211,22 @@ def lista_pt(itens):
 def calcular(dados):
     db_m, db_a = mm_aaaa(dados["data_base"])
     reaj = sorted(dados["reajustes"], key=lambda r: r["n"])
+    PI = _modulo("periodo_indice")
+    nome_indice = (dados.get("indice") or {}).get("nome")
     for r in reaj:
         n = r["n"]
-        ini = add_meses(db_m, db_a, 12 * (n - 1))
         aniv = add_meses(db_m, db_a, 12 * n)
-        fim = aniv if REGRA_PERIODO == "MESMO_MES" else add_meses(*aniv, -1)
-        r.setdefault("inicio", fmt_ma(*ini))
-        r.setdefault("fim", fmt_ma(*fim))
+        if REGRA_PERIODO == "MESMO_MES" and PI.regra(nome_indice) == "DOZE_INDICES":   # legado (não usar)
+            p = {"inicio": fmt_ma(*add_meses(db_m, db_a, 12 * (n - 1))), "fim": fmt_ma(*aniv)}
+        else:
+            p = PI.periodo(nome_indice, dados["data_base"], n)   # INCC: 01/2024 a 12/2024; IPCA: 07/2024 a 06/2025
+        r.setdefault("inicio", p["inicio"])
+        r.setdefault("fim", p["fim"])
         r["aniversario"] = fmt_ma(*aniv)
-        r["efeitos"] = f"01/{aniv[0]:02d}/{aniv[1]}"
+        # Efeitos financeiros (regra de 02/12/2026): dia 1º do mês SEGUINTE ao fim do período de 12 meses.
+        # Reajuste já aplicado com data de efeitos informada mantém a data que foi assinada.
+        if r.get("novo", True) or not r.get("efeitos"):
+            r["efeitos"] = PI.efeitos_apos(r["fim"])
         r["fator"] = D(1) + D(str(r["indice_pct"])) / D(100)
     novos = [r for r in reaj if r.get("novo", True)]
     antigos = [r for r in reaj if not r.get("novo", True)]
@@ -515,7 +524,7 @@ def textos(dados, calc):
     t["reaj_label"] = (f"{t['reaj_ord']} Reajuste" + ("s" if len(novos) > 1 else ""))
     per = []
     for i, r in enumerate(novos):
-        ini = r["inicio"] + (" (data do orçamento)" if r["n"] == 1 else "")
+        ini = r["inicio"] + (" (data do orçamento)" if r["inicio"] == dados["data_base"] else "")
         per.append(f"{ini} a {r['fim']}")
     t["periodos"] = lista_pt(per)
     t["base_txt"] = base  # anual / mensal / total
@@ -701,12 +710,12 @@ def obs_etapas(dados, calc, t, base, itens):
     n = len(novos)
     if n > 1:
         partes = [f"o {r['n']}° Reajuste referente ao período de {r['inicio']}"
-                  f"{' (data do orçamento)' if r['n']==1 else ''} a {r['fim']}" for r in novos]
+                  f"{' (data do orçamento)' if r['inicio']==dados['data_base'] else ''} a {r['fim']}" for r in novos]
         obs.append(f"O presente {t['inst_curto'].split(' ',1)[1].lower()} contém {n} ({NUM_EXT[n]}) reajustes: "
                    + lista_pt(partes) + ".")
     else:
         obs.append(f"O presente {t['inst_curto'].split(' ',1)[1].lower()} refere-se ao {rk['n']}° Reajuste, "
-                   f"período de {rk['inicio']}{' (data do orçamento)' if rk['n']==1 else ''} a {rk['fim']}.")
+                   f"período de {rk['inicio']}{' (data do orçamento)' if rk['inicio']==dados['data_base'] else ''} a {rk['fim']}.")
     if antigos:
         obs.append("As colunas em amarelo indicam reajustes já aplicados (" +
                    lista_pt([f"{r['n']}° Reajuste – {r.get('documento','documento anterior')}" for r in antigos])
@@ -1061,7 +1070,7 @@ def obs_mensal(dados, calc, t):
     obs = []
     n = len(novos)
     partes = [f"o {reaj[j-1]['n']}º, pelo {dados['indice']['nome']} de {reaj[j-1]['inicio']}"
-              f"{' (data do orçamento)' if reaj[j-1]['n'] == 1 else ''} a {reaj[j-1]['fim']} "
+              f"{' (data do orçamento)' if reaj[j-1]['inicio'] == dados['data_base'] else ''} a {reaj[j-1]['fim']} "
               f"({pct(reaj[j-1]['indice_pct'])}), pago a partir de {reaj[j-1]['efeitos']}" for j in novos]
     obs.append(f"O presente {t['inst_curto'].split(' ', 1)[1].lower()} contém {n} ({NUM_EXT[n]}) reajuste"
                f"{'s' if n > 1 else ''}: " + lista_pt(partes) + ".")
@@ -1276,13 +1285,13 @@ def gerar_memoria(dados, calc, t, caminho):
     obs = []
     if n > 1:
         partes = [f"o {r['n']}° Reajuste referente ao período de {r['inicio']}"
-                  f"{' (data do orçamento)' if r['n']==1 else ''} a {r['fim']}" for r in novos]
+                  f"{' (data do orçamento)' if r['inicio']==dados['data_base'] else ''} a {r['fim']}" for r in novos]
         obs.append(f"O presente {t['inst_curto'].split(' ',1)[1].lower()} contém {n} ({NUM_EXT[n]}) reajustes: "
                    + lista_pt(partes) + ".")
     else:
         r = novos[0]
         obs.append(f"O presente {t['inst_curto'].split(' ',1)[1].lower()} refere-se ao {r['n']}° Reajuste, "
-                   f"período de {r['inicio']}{' (data do orçamento)' if r['n']==1 else ''} a {r['fim']}.")
+                   f"período de {r['inicio']}{' (data do orçamento)' if r['inicio']==dados['data_base'] else ''} a {r['fim']}.")
     if antigos:
         obs.append("As colunas em amarelo indicam reajustes já aplicados (" +
                    lista_pt([f"{r['n']}° Reajuste – {r.get('documento','documento anterior')}" for r in antigos])

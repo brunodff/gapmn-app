@@ -7,9 +7,10 @@ O INCC não está na Calculadora do Cidadão. A SCON/GAP-MN usa a página anual 
 Acumulado 12 meses). Busca no Google: "índice INCC FGV <ano>". Exemplo de 2026:
     https://portal.fgv.br/noticias/incc-m-2026
 
-Qual linha usar: a do ÚLTIMO mês do período do reajuste. Pela regra de 12 índices (mês do orçamento
-até o mês anterior ao aniversário), esse "Acumulado 12 meses" cobre exatamente o período.
-    ex.: orçamento 11/2025 -> período 11/2025 a 10/2026 -> linha "out/26" -> 6,75%
+Qual linha usar: a do ÚLTIMO mês do período do reajuste, que no INCC é o mês de aniversário (período do mês
+seguinte ao orçamento até o mesmo mês um ano depois – periodo_indice.py). O "Acumulado 12 meses" dessa linha
+cobre exatamente o período. Efeitos financeiros: dia 1º do mês seguinte.
+    ex.: orçamento 12/2023 -> período 01/2024 a 12/2024 -> linha "dez/24" -> 6,34% -> efeitos 01/01/2025
 
 Qual página (ano): a do ano do último mês do período (que é o ano da data-base do reajuste, salvo
 aniversário em janeiro). Se a linha não estiver lá, tenta a página do ano seguinte, que também mostra

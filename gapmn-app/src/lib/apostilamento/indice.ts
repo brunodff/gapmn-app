@@ -32,16 +32,24 @@ export type RegraPeriodo = "FGV_MESMO_MES" | "DOZE_INDICES";
 export const regraPeriodo = (indice: string | null | undefined): RegraPeriodo =>
   String(indice ?? "").toUpperCase().replace(/–/g, "-").replace(/\s+/g, "").startsWith("INCC") ? "FGV_MESMO_MES" : "DOZE_INDICES";
 
-/** Período do n-ésimo reajuste. Os efeitos são sempre no 1º dia do aniversário; só a janela do índice muda. */
-export function periodoDoReajuste(dataBase: string, n: number, indice?: string | null): { inicio: string; fim: string; aniversario: string } {
+/** Efeitos financeiros (regra de 02/12/2026, periodo_indice.efeitos_apos): dia 1º do mês SEGUINTE ao fim do período.
+ *  IPCA 06/2025 → 01/07/2025 (igual a antes); INCC 12/2024 → 01/01/2025 (antes saía 01/12/2024). */
+export function efeitosApos(fim: string): string {
+  const [m, a] = fim.split("/").map(Number);
+  const [m2, a2] = somaMeses(m, a, 1);
+  return `01/${mmAaaa(m2, a2)}`;
+}
+
+/** Período do n-ésimo reajuste (12 meses; a janela depende do índice) e os efeitos financeiros, no mês seguinte ao fim. */
+export function periodoDoReajuste(dataBase: string, n: number, indice?: string | null): { inicio: string; fim: string; aniversario: string; efeitos: string } {
   const m = /^(\d{2})\/(\d{4})$/.exec(dataBase);
   if (!m) throw new Error("data do orçamento no formato MM/AAAA");
   const aniv = somaMeses(+m[1], +m[2], 12 * n);
   if (regraPeriodo(indice) === "FGV_MESMO_MES") {
-    return { inicio: mmAaaa(...somaMeses(+m[1], +m[2], 12 * (n - 1) + 1)), fim: mmAaaa(...aniv), aniversario: mmAaaa(...aniv) };
+    return { inicio: mmAaaa(...somaMeses(+m[1], +m[2], 12 * (n - 1) + 1)), fim: mmAaaa(...aniv), aniversario: mmAaaa(...aniv), efeitos: efeitosApos(mmAaaa(...aniv)) };
   }
   const ini = somaMeses(+m[1], +m[2], 12 * (n - 1));
-  return { inicio: mmAaaa(...ini), fim: mmAaaa(...somaMeses(aniv[0], aniv[1], -1)), aniversario: mmAaaa(...aniv) };
+  return { inicio: mmAaaa(...ini), fim: mmAaaa(...somaMeses(aniv[0], aniv[1], -1)), aniversario: mmAaaa(...aniv), efeitos: `01/${mmAaaa(...aniv)}` };
 }
 
 function decimal(s: string): { v: bigint; casas: number } {

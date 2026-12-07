@@ -100,12 +100,15 @@ export function statusContrato(c: ContratoPainel, hoje: Data = hojeLocal(), dias
   const aplicados = Math.max(0, Math.trunc(Number(c.reajustes_aplicados ?? 0)));
 
   const devidos: ReajusteDevido[] = [];
+  const incc = /^INCC/.test(String(c.indice ?? "").toUpperCase().replace(/\s+/g, ""));
+  // efeitos (regra de 02/12/2026): dia 1º do mês seguinte ao fim do período; no INCC o período termina no mês de
+  // aniversário, então os efeitos (e o reajuste devido) passam para o mês seguinte
+  const efeitosDo = (k: number): Data => { const [m, a] = somaMeses(dbm, dba, 12 * k + (incc ? 1 : 0)); return { a, m, d: 1 }; };
   let n = aplicados + 1;
   for (;;) {
     const [am, aa] = somaMeses(dbm, dba, 12 * n);
-    const aniv = { a: aa, m: am, d: 1 };
-    if (cmp(aniv, hoje) > 0) break;
-    const incc = /^INCC/.test(String(c.indice ?? "").toUpperCase().replace(/\s+/g, ""));
+    const efeitos = efeitosDo(n);
+    if (cmp(efeitos, hoje) > 0) break;
     // 12 índices: até o mês anterior ao aniversário; INCC (revisão 11): do mês seguinte ao orçamento até o aniversário
     const ini = somaMeses(dbm, dba, 12 * (n - 1) + (incc ? 1 : 0));
     const fim = incc ? [am, aa] as [number, number] : somaMeses(am, aa, -1);
@@ -113,13 +116,12 @@ export function statusContrato(c: ContratoPainel, hoje: Data = hojeLocal(), dias
     const [dm, da] = incc && !/DI/.test(String(c.indice).toUpperCase()) ? fim : somaMeses(fim[0], fim[1], 1);
     const dia = incc ? (/DI/.test(String(c.indice).toUpperCase()) ? 10 : 28) : DIA_DIVULGACAO_INDICE;
     devidos.push({
-      n, periodo: `${mmAaaa(...ini)} a ${mmAaaa(...fim)}`, efeitos: fmt(aniv),
+      n, periodo: `${mmAaaa(...ini)} a ${mmAaaa(...fim)}`, efeitos: fmt(efeitos),
       indice_divulgado: cmp(hoje, { a: da, m: dm, d: dia }) >= 0,
     });
     n++;
   }
-  const [pm, pa] = somaMeses(dbm, dba, 12 * n);
-  const proximo = { a: pa, m: pm, d: 1 };
+  const proximo = efeitosDo(n);
   const dias = cmp(proximo, hoje);
 
   let status: StatusReajuste;

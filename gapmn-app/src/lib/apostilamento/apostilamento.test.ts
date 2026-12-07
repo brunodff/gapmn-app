@@ -57,9 +57,9 @@ test("índice acumulado igual ao da Calculadora do Cidadão (6 casas)", () => {
 });
 
 test("período de 12 índices e link da Calculadora", () => {
-  assert.deepEqual(periodoDoReajuste("07/2024", 1), { inicio: "07/2024", fim: "06/2025", aniversario: "07/2025" });
-  assert.deepEqual(periodoDoReajuste("07/2024", 2), { inicio: "07/2025", fim: "06/2026", aniversario: "07/2026" });
-  assert.deepEqual(periodoDoReajuste("01/2025", 1), { inicio: "01/2025", fim: "12/2025", aniversario: "01/2026" });
+  assert.deepEqual(periodoDoReajuste("07/2024", 1), { inicio: "07/2024", fim: "06/2025", aniversario: "07/2025", efeitos: "01/07/2025" });
+  assert.deepEqual(periodoDoReajuste("07/2024", 2), { inicio: "07/2025", fim: "06/2026", aniversario: "07/2026", efeitos: "01/07/2026" });
+  assert.deepEqual(periodoDoReajuste("01/2025", 1), { inicio: "01/2025", fim: "12/2025", aniversario: "01/2026", efeitos: "01/01/2026" });
   assert.equal(urlCalculadora("IPCA", "07/2024", "06/2025", 16730),
     "https://www3.bcb.gov.br/CALCIDADAO/publico/corrigirPorIndice.do?method=corrigirPorIndice&aba=1&selIndice=00433IPCA&dataInicial=07/2024&dataFinal=06/2025&valorCorrecao=16.730,00");
   assert.equal(urlCalculadora("INCC", "07/2024", "06/2025", 1), null);

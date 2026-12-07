@@ -59,7 +59,8 @@ const sobrou = pessoais.filter((v) => motor.includes(v));
 if (sobrou.length) throw new Error(`dado pessoal ainda no motor: ${sobrou.join(", ")}`);
 
 // módulos irmãos que o motor importa (_modulo): vão como estão, conferindo que não trazem os dados pessoais
-const MODULOS = ["indice_fgv.py", "indice_bcb.py", "checklist.py"];
+// periodo_indice.py (02/12/2026): período de 12 meses e efeitos financeiros, regra única do gerador e do site
+const MODULOS = ["indice_fgv.py", "indice_bcb.py", "checklist.py", "periodo_indice.py"];
 const modulos = MODULOS.map((nome) => {
   const txt = fs.readFileSync(path.join(origem, "apostilamento", nome), "utf8");
   const vazou = pessoais.filter((v) => txt.includes(v));

@@ -5,6 +5,7 @@ import motorPy from "./motor/gerar_apostilamento.py?raw";
 import indiceFgvPy from "./motor/indice_fgv.py?raw";
 import indiceBcbPy from "./motor/indice_bcb.py?raw";
 import checklistPy from "./motor/checklist.py?raw";
+import periodoIndicePy from "./motor/periodo_indice.py?raw";
 import pontePy from "./motor/ponte.py?raw";
 import brasaoUrl from "./motor/brasao.jpg?url";
 
@@ -48,6 +49,7 @@ async function carregar(avisar: (etapa: string) => void): Promise<Py> {
   py.FS.writeFile("/motor/indice_fgv.py", indiceFgvPy);
   py.FS.writeFile("/motor/indice_bcb.py", indiceBcbPy);
   py.FS.writeFile("/motor/checklist.py", checklistPy);
+  py.FS.writeFile("/motor/periodo_indice.py", periodoIndicePy);
   py.FS.writeFile("/motor/ponte.py", pontePy);
   py.FS.writeFile("/motor/brasao.jpg", new Uint8Array(await (await fetch(brasaoUrl)).arrayBuffer()));
   py.runPython("import sys; sys.path.insert(0, '/motor'); import ponte");

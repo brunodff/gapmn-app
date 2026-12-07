@@ -506,7 +506,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
           <div className="pt-4"><Caixa rotulo="Mostrar a coluna de valor unitário na memória" marcado={d.mostrar_unitario} onChange={(v) => set("mostrar_unitario", v)} /></div>
         </div>
         <table className="w-full text-xs mt-3">
-          <thead className="text-slate-500"><tr><th className="text-left py-1">Reajuste</th><th className="text-left">Período (12 índices)</th><th className="text-left">Índice (%)</th><th className="text-left">Situação</th><th className="text-left">Print da consulta do índice</th><th /></tr></thead>
+          <thead className="text-slate-500"><tr><th className="text-left py-1">Reajuste</th><th className="text-left">Período (12 meses)</th><th className="text-left">Índice (%)</th><th className="text-left">Situação</th><th className="text-left">Print da consulta do índice</th><th /></tr></thead>
           <tbody>
             {d.reajustes.map((r, i) => {
               const per = /^\d{2}\/\d{4}$/.test(d.data_base) ? periodoDoReajuste(d.data_base, r.n, d.indice.nome) : null;
@@ -516,7 +516,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
               return (
                 <tr key={i} className="border-t border-slate-100 align-top">
                   <td className="py-1.5 font-medium">{r.n}º</td>
-                  <td className="py-1.5 text-slate-600">{per ? `${per.inicio} a ${per.fim} · efeitos 01/${per.aniversario}` : "–"}</td>
+                  <td className="py-1.5 text-slate-600">{per ? `${per.inicio} a ${per.fim} · efeitos ${per.efeitos}` : "–"}</td>
                   <td className="py-1.5">
                     <CampoNumero valor={r.indice_pct} casas={casas} className="w-28" onChange={(v) => muda((x) => ({ ...x, reajustes: x.reajustes.map((y, j) => (j === i ? { ...y, indice_pct: v, ...(fgv ? { periodo_regra: "FGV_MESMO_MES" as const } : {}) } : y)) }))} />
                     {r.novo && <button disabled={buscandoIdx != null} onClick={() => buscarNaFonte(i)} className="ml-2 text-sky-700 hover:underline disabled:opacity-40">{buscandoIdx === i ? "buscando…" : fgv ? "Buscar na FGV" : "Buscar no Banco Central"}</button>}

@@ -18,5 +18,5 @@ biblioteca_pareceres.json  sha256 186075cc636a
 brasao.png  sha256 37766d9c84a8
 reajuste_vinculo.py  sha256 9c9f683e1c42
 filtros_contratos.py  sha256 50ed5c119559
-periodo_indice.py  sha256 5da43800c710
+periodo_indice.py  sha256 362fe5560416  (atualização de 02/12/2026: efeitos no mês seguinte ao fim do período)
 itens_contrato_inicial.py  sha256 d18451d6dfa0

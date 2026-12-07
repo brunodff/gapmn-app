@@ -24,13 +24,15 @@ test("período de cada reajuste como o periodo_indice.py (INCC: mês seguinte ao
     const caso = `${p.indice} ${p.base} ${p.k}º`;
     assert.equal(r.inicio, p.inicio, caso);
     assert.equal(r.fim, p.fim, caso);
-    assert.equal(`01/${r.aniversario}`, p.efeitos, caso);
+    assert.equal(r.efeitos, p.efeitos, caso);
     assert.equal(regraPeriodo(p.indice), p.regra, caso);
     if (p.linha_fgv) assert.equal(rotulo(r.fim), p.linha_fgv, caso);
   }
   // o caso relatado: orçamento 12/2023, linha dez/24 (6,34%), não nov/24 (6,08%)
-  assert.deepEqual(periodoDoReajuste("12/2023", 1, "INCC-M"), { inicio: "01/2024", fim: "12/2024", aniversario: "12/2024" });
-  assert.deepEqual(periodoDoReajuste("07/2024", 1), { inicio: "07/2024", fim: "06/2025", aniversario: "07/2025" }, "sem índice = Calculadora");
+  // efeitos (atualização de 02/12/2026): dia 1º do mês seguinte ao fim do período – INCC 01/01/2025 (antes 01/12/2024)
+  assert.deepEqual(periodoDoReajuste("12/2023", 1, "INCC-M"), { inicio: "01/2024", fim: "12/2024", aniversario: "12/2024", efeitos: "01/01/2025" });
+  assert.deepEqual(periodoDoReajuste("12/2023", 2, "INCC-M").efeitos, "01/01/2026");
+  assert.deepEqual(periodoDoReajuste("07/2024", 1), { inicio: "07/2024", fim: "06/2025", aniversario: "07/2025", efeitos: "01/07/2025" }, "sem índice = Calculadora");
 });
 
 test("tabela de itens do contrato inicial como o itens_contrato_inicial.py", () => {
