@@ -3,7 +3,7 @@ import { armazemBanco, type Armazem } from "../../lib/apostilamento/armazem";
 import type { ContratoGov } from "../../lib/apostilamento/contratosGov";
 import CompletarAutomatico from "./CompletarAutomatico";
 import { motor } from "../../lib/apostilamento/motor";
-import { buscarIndice, chaveIndice, periodoDoReajuste, regraPeriodo, SERIES_SGS, urlCalculadora } from "../../lib/apostilamento/indice";
+import { buscarIndice, chaveIndice, conferenciaCalculadora, periodoDoReajuste, regraPeriodo, SERIES_SGS, urlCalculadora } from "../../lib/apostilamento/indice";
 import { acharContratoGov, numBR } from "../../lib/apostilamento/contratosGov";
 import { listaDaUg, pdfDoContrato } from "../../lib/apostilamento/contratosGovApi";
 import { itensDoPdf } from "../../lib/apostilamento/tabelasPdf";
@@ -49,12 +49,6 @@ const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyl
 const INDICES = ["IPCA", "INPC", "IGP-M", "IGP-DI", "IPCA-E", "INCC"];
 const ICONE = { OK: "✅", ATENCAO: "⚠️", FALTA: "❌" } as const;
 
-/** Valor para a Calculadora: total dos itens corrigido pelos reajustes anteriores (como no print da SCON). */
-function valorParaCalculadora(d: DadosReajuste, n: number): number {
-  let v = (d.itens ?? []).reduce((s, it) => s + (it.valor_base ?? 0), 0);
-  for (const r of d.reajustes) if (r.n < n && r.indice_pct != null) v = Math.round(v * (1 + r.indice_pct / 100) * 100) / 100;
-  return v;
-}
 
 /** Percentual com as casas da fonte: 6 na Calculadora do Cidadão, 2 na tabela da FGV (INCC) */
 const casasDoIndice = (nome: string) => (ehFgv(nome) ? 2 : 6);
@@ -78,7 +72,7 @@ async function indicesFaltando(d: DadosReajuste): Promise<{ dados: DadosReajuste
     try {
       const res = fgv
         ? { ...(await acumuladoFgv(d.indice.nome, per.inicio, per.fim, tabelaDaFgv)), completo: true }
-        : await buscarIndice(d.indice.nome, per.inicio, per.fim, valorParaCalculadora({ ...d, reajustes }, r.n));
+        : await buscarIndice(d.indice.nome, per.inicio, per.fim);
       if (!res.completo) { avisos.push(`${r.n}º reajuste: o ${res.indice} de ${per.fim} ainda não saiu.`); continue; }
       reajustes = reajustes.map((x) => (x.n === r.n ? { ...x, indice_pct: res.percentual, ...(fgv ? { periodo_regra: "FGV_MESMO_MES" as const } : {}) } : x));
       achados.push(`${r.n}º ${pct(res.percentual, casasDoIndice(d.indice.nome))}%`);
@@ -334,10 +328,10 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
         setMsg({ ok: true, txt: `${res.indice} ${per.inicio} a ${per.fim}: ${pct(res.percentual, 2)}% (tabela da FGV, linha ${res.linha_tabela}, Acumulado 12 meses). Confira e anexe o print da tabela.` });
         return;
       }
-      const res = await buscarIndice(d!.indice.nome, per.inicio, per.fim, valorParaCalculadora(d!, r.n));
+      const res = await buscarIndice(d!.indice.nome, per.inicio, per.fim);
       usar(res.percentual);
       setMsg({ ok: res.completo, txt: res.completo
-        ? `${res.indice} ${per.inicio} a ${per.fim}: ${pct(res.percentual, 6)}% (${res.meses} meses, como na Calculadora). Confira e anexe o print da Calculadora.`
+        ? `${res.indice} ${per.inicio} a ${per.fim}: ${pct(res.percentual, 6)}% (${res.meses} meses, como na Calculadora). Confira e anexe o print da Calculadora (consulta com R$ 1,00).`
         : `${res.indice} ${per.inicio} a ${per.fim}: só ${res.meses} meses divulgados — o índice do último mês ainda não saiu.` });
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
@@ -347,10 +341,12 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
 
   /** Vigência do contrato para o motor (memória MENSAL quando há supressão/acréscimo no meio do reajuste, pacote da
    *  SCON de 01/12/2026): a do cadastro, senão a da carga do SILOMS, senão a do contrato no app */
+  const vigenciaPadrao = {
+    inicio: carga?.siloms?.vigencia_inicio || (contrato as ContratoScon & { data_inicio?: string | null }).data_inicio || "",
+    fim: carga?.siloms?.vigencia_fim || contrato.data_final || "",
+  };
   const comVigencia = (x: DadosReajuste): DadosReajuste => ({
-    ...x,
-    vigencia_inicio: x.vigencia_inicio || carga?.siloms?.vigencia_inicio || (contrato as ContratoScon & { data_inicio?: string | null }).data_inicio || null,
-    vigencia_fim: x.vigencia_fim || carga?.siloms?.vigencia_fim || contrato.data_final || null,
+    ...x, vigencia_inicio: x.vigencia_inicio || vigenciaPadrao.inicio || null, vigencia_fim: x.vigencia_fim || vigenciaPadrao.fim || null,
   });
 
   /** Seção 4 = itens do CONTRATO INICIAL (revisão 11): relê a tabela de itens do PDF do contrato (Contratos.gov.br,
@@ -430,6 +426,9 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
           <Campo rotulo="OM contratante (nome por extenso)" valor={d.om_contratante_nome} onChange={(v) => set("om_contratante_nome", v)} placeholder="2º GRUPO DE DEFESA ANTIAÉREA" />
           <Campo rotulo="OM do Ordenador que assina" valor={d.om_ordenador ?? ""} onChange={(v) => set("om_ordenador", v.toUpperCase())} placeholder={configBase.ordenador.om_sigla || "GAP-MN"} dica={unidades ? "vazio = a unidade padrão; o cadastro da OM vem de Configurações" : "vazio = a da configuração"} />
           <Campo rotulo="Cabeçalho do termo (nome da OM que assina)" valor={d.termo_om_nome ?? ""} onChange={(v) => set("termo_om_nome", v)} placeholder={config.ug_apoio.nome} dica="vazio = o da unidade de apoio (Configurações)" />
+          <Campo rotulo="Vigência do contrato – início" valor={d.vigencia_inicio ?? ""} onChange={(v) => set("vigencia_inicio", v || null)} placeholder={vigenciaPadrao.inicio || "dd/mm/aaaa"}
+            dica="vazio = a do SILOMS ou do contrato no app; obrigatória na memória mês a mês (supressão/acréscimo no meio do reajuste)" />
+          <Campo rotulo="Vigência do contrato – fim" valor={d.vigencia_fim ?? ""} onChange={(v) => set("vigencia_fim", v || null)} placeholder={vigenciaPadrao.fim || "dd/mm/aaaa"} />
         </div>
         {d.ordenador?.nome
           ? <div className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">
@@ -512,7 +511,9 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
               const per = /^\d{2}\/\d{4}$/.test(d.data_base) ? periodoDoReajuste(d.data_base, r.n, d.indice.nome) : null;
               // INCC: tabela anual da FGV já rolada até o acumulado; os demais: Calculadora do Cidadão já preenchida
               const lf = per && fgv ? linksFgv(d.indice.nome, per.inicio, per.fim) : null;
-              const link = lf ? lf.url_print : per && d.indice.nome ? urlCalculadora(d.indice.nome, per.inicio, per.fim, valorParaCalculadora(d, r.n)) : null;
+              const link = lf ? lf.url_print : per && d.indice.nome ? urlCalculadora(d.indice.nome, per.inicio, per.fim) : null;
+              // o que conferir no print da Calculadora (R$ 1,00; Controle Interno, 04/12/2026)
+              const conf = !lf && link && r.indice_pct != null ? conferenciaCalculadora(r.indice_pct) : null;
               return (
                 <tr key={i} className="border-t border-slate-100 align-top">
                   <td className="py-1.5 font-medium">{r.n}º</td>
@@ -531,7 +532,10 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
                     {r.novo && <>
                       <input type="file" accept="image/png,image/jpeg" className="text-[11px] w-48" onChange={(e) => void escolherPrint(i, r.n, e.target.files?.[0])} />
                       {prints[r.n] && <span className="block text-[10px] text-emerald-700">✓ {prints[r.n].name}{r.print ? " (guardado)" : ""}</span>}
-                      {link && <a href={link} target="_blank" rel="noreferrer" className="block text-sky-700 hover:underline">{lf ? "Abrir consulta do índice (FGV) ↗" : "abrir a Calculadora já preenchida ↗"}</a>}
+                      {link && <a href={link} target="_blank" rel="noreferrer" className="block text-sky-700 hover:underline">{lf ? "Abrir consulta do índice (FGV) ↗" : "abrir a Calculadora já preenchida (R$ 1,00) ↗"}</a>}
+                      {!lf && link && <span className="block text-[10px] text-slate-500">{conf
+                        ? <>conferir no print: índice de correção <b>{conf.indice_correcao}</b> ({pct(r.indice_pct!, 6)}%), valor corrigido R$ {conf.valor_corrigido}</>
+                        : "consulta com R$ 1,00: o print mostra só o índice do período"}</span>}
                       {lf && <span className="block text-[10px] text-slate-500">linha {lf.linha_tabela}, coluna Acumulado 12 meses ·{" "}
                         <a href={lf.url_google} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">não abriu? buscar no Google</a></span>}
                     </>}

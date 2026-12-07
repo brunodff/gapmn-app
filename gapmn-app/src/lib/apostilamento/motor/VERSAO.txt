@@ -1,7 +1,7 @@
 Motor de reajuste por apostilamento da SCON (pacote automacao-apostilamento)
-gerar_apostilamento.py original: sha256 29600a0a819e
+gerar_apostilamento.py original: sha256 5759a2ee3905
 indice_fgv.py: sha256 27b73a386de4
-indice_bcb.py: sha256 b594eca51ab6
+indice_bcb.py: sha256 9b1bf16633f7
 checklist.py: sha256 dd71cd580585
 periodo_indice.py: sha256 362fe5560416
 importado em 2026-12-07

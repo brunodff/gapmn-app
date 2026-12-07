@@ -12,6 +12,7 @@ ATENÇÃO
     IPCA 07/2025 a 06/2026 = 4,641330 %
 - O parecer técnico exige o PRINT da consulta como anexo. Para isso use `url_calculadora()` e gere
   uma captura da página (ex.: Playwright headless) ou peça ao usuário para anexar o print.
+  Desde 04/12/2026 a consulta é sempre feita com R$ 1,00: o print mostra só o índice do período.
 - Índices da FGV que não estão na Calculadora (ex.: INCC) precisam de outra fonte (portal FGV/IBRE).
 """
 import requests
@@ -57,15 +58,21 @@ def acumulado(indice, mes_ini, mes_fim):
     return float(pct.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)), len(vars_)
 
 
-def url_calculadora(indice, mes_ini, mes_fim, valor):
-    """Link direto para a Calculadora do Cidadão já preenchida (para print/anexo do parecer)."""
-    v = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+# Regra do Controle Interno (04/12/2026): a consulta da Calculadora serve só para mostrar o ÍNDICE do período, e não o
+# valor reajustado do contrato. Toda consulta é feita com o valor de R$ 1,00 (com ou sem supressão no meio).
+VALOR_CONSULTA = 1.00
+
+
+def url_calculadora(indice, mes_ini, mes_fim, valor=None):
+    """Link direto para a Calculadora do Cidadão já preenchida (para print/anexo do parecer).
+    Sempre com R$ 1,00 (VALOR_CONSULTA); o parâmetro `valor` é ignorado desde 04/12/2026."""
+    v = f"{VALOR_CONSULTA:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return ("https://www3.bcb.gov.br/CALCIDADAO/publico/corrigirPorIndice.do?method=corrigirPorIndice"
             f"&aba=1&selIndice={CALCULADORA[indice]}&dataInicial={mes_ini}&dataFinal={mes_fim}&valorCorrecao={v}")
 
 
 if __name__ == "__main__":
-    print(url_calculadora("IPCA", "07/2024", "06/2025", 16730.00))
+    print(url_calculadora("IPCA", "07/2024", "06/2025"))
     try:
         print(acumulado("IPCA", "07/2024", "06/2025"), "(esperado 5.35117)")
     except Exception as e:

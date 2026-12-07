@@ -85,7 +85,7 @@ export function acumular(variacoes: string[]): number {
 export interface ResultadoIndice { indice: string; inicio: string; fim: string; percentual: number; meses: number; completo: boolean; url_calculadora: string | null }
 
 /** Busca no SGS do Banco Central e acumula. `completo` = vieram os 12 meses (índice do mês final já divulgado). */
-export async function buscarIndice(nome: string, inicio: string, fim: string, valorCalculadora = 1000, f: typeof fetch = fetch): Promise<ResultadoIndice> {
+export async function buscarIndice(nome: string, inicio: string, fim: string, f: typeof fetch = fetch): Promise<ResultadoIndice> {
   const indice = chaveIndice(nome);
   const serie = SERIES_SGS[indice];
   if (!serie) throw new Error(`${indice}: não está no Banco Central — informe o percentual à mão (para o INCC, a fonte é a FGV)`);
@@ -98,15 +98,29 @@ export async function buscarIndice(nome: string, inicio: string, fim: string, va
   const esperados = (af * 12 + mf) - (ai * 12 + mi) + 1;
   return {
     indice, inicio, fim, percentual: acumular(dados.map((d) => d.valor)), meses: dados.length,
-    completo: dados.length >= esperados, url_calculadora: urlCalculadora(indice, inicio, fim, valorCalculadora),
+    completo: dados.length >= esperados, url_calculadora: urlCalculadora(indice, inicio, fim),
   };
 }
 
-/** Link da Calculadora do Cidadão já preenchida (para o print que vai no parecer). */
-export function urlCalculadora(nome: string, inicio: string, fim: string, valor: number): string | null {
+/** Regra do Controle Interno (04/12/2026; indice_bcb.VALOR_CONSULTA): a Calculadora do Cidadão serve só para mostrar o
+ *  ÍNDICE do período; toda consulta é feita com R$ 1,00, uma por reajuste, com ou sem supressão no meio. */
+export const VALOR_CONSULTA = 1;
+
+/** Link da Calculadora do Cidadão já preenchida (para o print que vai no parecer), sempre com R$ 1,00. */
+export function urlCalculadora(nome: string, inicio: string, fim: string): string | null {
   const cod = CALCULADORA[chaveIndice(nome)];
   if (!cod) return null;
-  const v = valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const v = VALOR_CONSULTA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return "https://www3.bcb.gov.br/CALCIDADAO/publico/corrigirPorIndice.do?method=corrigirPorIndice"
     + `&aba=1&selIndice=${cod}&dataInicial=${inicio}&dataFinal=${fim}&valorCorrecao=${v}`;
+}
+
+/** O que conferir no print da Calculadora (R$ 1,00): "Índice de correção no período" com 8 casas (5,351170% →
+ *  1,05351170) e o valor corrigido (R$ 1,05), como o links_indice do motor da SCON */
+export function conferenciaCalculadora(percentual: number): { indice_correcao: string; valor_corrigido: string } {
+  const fator = Math.round((1 + percentual / 100) * 1e8) / 1e8;
+  return {
+    indice_correcao: fator.toLocaleString("pt-BR", { minimumFractionDigits: 8, maximumFractionDigits: 8 }),
+    valor_corrigido: (Math.round(VALOR_CONSULTA * fator * 100) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  };
 }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { painel, statusContrato, dataBaseDe, isoDaVigencia } from "./painel.ts";
-import { acumular, periodoDoReajuste, urlCalculadora, chaveIndice, buscarIndice } from "./indice.ts";
+import { acumular, periodoDoReajuste, urlCalculadora, chaveIndice, buscarIndice, conferenciaCalculadora } from "./indice.ts";
 import { dadosIniciais, itensColados, paraMotor, reajustesAplicados, omDoNumero } from "./cadastro.ts";
 
 const dia = (a: number, m: number, d: number) => ({ a, m, d });
@@ -60,9 +60,13 @@ test("período de 12 índices e link da Calculadora", () => {
   assert.deepEqual(periodoDoReajuste("07/2024", 1), { inicio: "07/2024", fim: "06/2025", aniversario: "07/2025", efeitos: "01/07/2025" });
   assert.deepEqual(periodoDoReajuste("07/2024", 2), { inicio: "07/2025", fim: "06/2026", aniversario: "07/2026", efeitos: "01/07/2026" });
   assert.deepEqual(periodoDoReajuste("01/2025", 1), { inicio: "01/2025", fim: "12/2025", aniversario: "01/2026", efeitos: "01/01/2026" });
-  assert.equal(urlCalculadora("IPCA", "07/2024", "06/2025", 16730),
-    "https://www3.bcb.gov.br/CALCIDADAO/publico/corrigirPorIndice.do?method=corrigirPorIndice&aba=1&selIndice=00433IPCA&dataInicial=07/2024&dataFinal=06/2025&valorCorrecao=16.730,00");
-  assert.equal(urlCalculadora("INCC", "07/2024", "06/2025", 1), null);
+  // Controle Interno (04/12/2026): a consulta é sempre com R$ 1,00 (o print mostra só o índice do período)
+  assert.equal(urlCalculadora("IPCA", "07/2024", "06/2025"),
+    "https://www3.bcb.gov.br/CALCIDADAO/publico/corrigirPorIndice.do?method=corrigirPorIndice&aba=1&selIndice=00433IPCA&dataInicial=07/2024&dataFinal=06/2025&valorCorrecao=1,00");
+  assert.equal(urlCalculadora("INCC", "07/2024", "06/2025"), null);
+  // o que conferir no print (links_indice do motor): CT 013, 1º e 2º reajustes
+  assert.deepEqual(conferenciaCalculadora(5.35117), { indice_correcao: "1,05351170", valor_corrigido: "1,05" });
+  assert.deepEqual(conferenciaCalculadora(4.64133), { indice_correcao: "1,04641330", valor_corrigido: "1,05" });
   assert.equal(chaveIndice("IPCA (Índice Nacional de Preços ao Consumidor Amplo)"), "IPCA");
   assert.equal(chaveIndice("igp-m"), "IGP-M");
 });
@@ -70,13 +74,13 @@ test("período de 12 índices e link da Calculadora", () => {
 test("busca no Banco Central: série, período e índice ainda não divulgado", async () => {
   let url = "";
   const falso = (async (u: string) => { url = u; return new Response(JSON.stringify(IPCA_0724_0625.map((valor) => ({ data: "01/01/2025", valor })))); }) as typeof fetch;
-  const r = await buscarIndice("IPCA", "07/2024", "06/2025", 16730, falso);
+  const r = await buscarIndice("IPCA", "07/2024", "06/2025", falso);
   assert.match(url, /bcdata\.sgs\.433\/dados\?formato=json&dataInicial=01\/07\/2024&dataFinal=28\/06\/2025$/);
   assert.equal(r.percentual, 5.35117);
   assert.equal(r.completo, true);
   const onze = (async () => new Response(JSON.stringify(IPCA_0724_0625.slice(0, 11).map((valor) => ({ data: "x", valor }))))) as typeof fetch;
-  assert.equal((await buscarIndice("IPCA", "07/2024", "06/2025", 1, onze)).completo, false);
-  await assert.rejects(buscarIndice("INCC", "07/2024", "06/2025", 1, falso), /FGV/);
+  assert.equal((await buscarIndice("IPCA", "07/2024", "06/2025", onze)).completo, false);
+  await assert.rejects(buscarIndice("INCC", "07/2024", "06/2025", falso), /FGV/);
 });
 
 test("cadastro inicial a partir do contrato e dados para o motor", () => {

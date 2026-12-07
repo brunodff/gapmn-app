@@ -9,7 +9,7 @@ Gerador dos 4 documentos de REAJUSTE (SCON/GAP-MN):
 
 Uso:  python3 gerar_apostilamento.py dados.json PASTA_SAIDA
 """
-import sys, json, io, os, re
+import sys, json, io, os, re, copy
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import date
 
@@ -834,7 +834,7 @@ def gerar_memoria_mensal(dados, calc, t, caminho):
     faixa(r, 1, NC, f"QUADRO 1 – PREÇO UNITÁRIO MENSAL DE CADA ITEM (o reajuste muda o preço; o {doc} muda a quantidade)",
           b=True, fill=CINZA, al=esq)
     r = 6
-    hdr = ["ITEM", "DESCRIÇÃO", "QTD INICIAL", f"QTD ATUAL\n(após o {doc})", "PREÇO MENSAL\nINICIAL"]
+    hdr = ["ITEM", "DESCRIÇÃO", "QTD INICIAL", f"QTD ATUAL\n(após o {doc})", "PREÇO INICIAL"]
     for k, rr_ in enumerate(reaj, start=1):
         hdr.append(f"{rr_['n']}º REAJUSTE\níndice {rr_['inicio'][:3]}{rr_['inicio'][-2:]} a "
                    f"{rr_['fim'][:3]}{rr_['fim'][-2:]}" + ("\n(já aplicado)" if not rr_.get("novo", True) else ""))
@@ -902,7 +902,7 @@ def gerar_memoria_mensal(dados, calc, t, caminho):
         h2.append(f"{rj['n']}º REAJUSTE\n(a partir de {rj['efeitos'][3:]})\n{dados['indice']['nome']} "
                   f"{rj['inicio']} a {rj['fim']}:\n{pct(rj['indice_pct'])}")
     cores_h = [AZUL, AZUL, CINZA, LAR] + [VERDE] * len(novos)
-    H_T2, H_HDR, H_MES, H_TOT, H_DIF = 18, 72, 15, 16, 30
+    H_T2, H_HDR, H_MES, H_TOT, H_DIF = 18, 72, 15, 16, 40
 
     def ultima_col(rr_, fill=None):
         """Mescla a última coluna do Quadro 2 até a largura do Quadro 1 (NC)."""
@@ -990,9 +990,9 @@ def gerar_memoria_mensal(dados, calc, t, caminho):
     ultima_col(RT, CINZA)
     ws.row_dimensions[RT].height = H_TOT
     RD = RT + 1
-    faixa(RD, 1, 2, "DIFERENÇA linha a linha para a coluna anterior (só nos meses com valor) – atualiza o saldo do "
-          "contrato", b=True, s=8, fill=CINZA, al=esq)
-    cel(RD, CQ["inicial"], "—", fill=CINZA)
+    faixa(RD, 1, 2, "DIFERENÇA linha a linha para a coluna anterior (só nos meses com valor) → VALOR PARA "
+          "ATUALIZAR NO SALDO DO CONTRATO", b=True, s=8, fill=CINZA, al=esq)
+    cel(RD, CQ["inicial"], "não se aplica", s=8, it=True, fill=CINZA)
     ant = "inicial"
     for k in cols[1:]:
         c, p = L(CQ[k]), L(CQ[ant])
@@ -1009,10 +1009,9 @@ def gerar_memoria_mensal(dados, calc, t, caminho):
     ws.row_breaks.append(Break(id=RD + 1))
     r = RD + 2
     faixa(r, 1, NC, f"QUADRO 3 – CÁLCULO DO VALOR DO {t['inst_curto'].upper()}", b=True, fill=VERDE2, al=esq)
-    linhas3 = [("A", f"Valor do contrato inicial – {m['n_meses']} meses (total da coluna VIGÊNCIA INICIAL)",
+    linhas3 = [("A", f"Valor do contrato inicial: {m['n_meses']} meses (total da coluna VIGÊNCIA INICIAL)",
                 f"={L(CQ['inicial'])}{RT}", False),
-               ("B", f"Diferença do {doc} ({'supressão' if sup else 'alteração'}) – já tratada no próprio termo "
-                     "aditivo; aqui só para conferência do saldo", f"={L(CQ['ta'])}{RD}", False)]
+               ("B", f"Diferença do {doc} ({'supressão' if sup else 'alteração'})", f"={L(CQ['ta'])}{RD}", False)]
     letras = "CDEFGH"
     refs_novos = []
     for i, j in enumerate(novos):
@@ -1021,8 +1020,7 @@ def gerar_memoria_mensal(dados, calc, t, caminho):
         refs_novos.append(letras[i])
     lt = letras[len(novos)]; lg = letras[len(novos) + 1]
     linhas3.append((lt, f"VALOR DO {t['inst_curto'].upper()} ({' + '.join(refs_novos)})", None, True))
-    linhas3.append((lg, f"Valor global do contrato após o {t['inst_curto']} (A + B + {lt}) – soma, mês a mês, do "
-                        "valor vigente em cada mês", None, False))
+    linhas3.append((lg, f"Valor global do contrato após o {t['inst_curto']} (A + B + {lt})", None, False))
     ref = {}
     for letra, txt, f, fin in linhas3:
         r += 1
@@ -1074,23 +1072,20 @@ def obs_mensal(dados, calc, t):
               f"({pct(reaj[j-1]['indice_pct'])}), pago a partir de {reaj[j-1]['efeitos']}" for j in novos]
     obs.append(f"O presente {t['inst_curto'].split(' ', 1)[1].lower()} contém {n} ({NUM_EXT[n]}) reajuste"
                f"{'s' if n > 1 else ''}: " + lista_pt(partes) + ".")
-    if m["antigos"]:
-        obs.append("Reajustes já aplicados (" + lista_pt([f"{reaj[j-1]['n']}º – {reaj[j-1].get('documento', 'documento anterior')}"
-                   for j in m["antigos"]]) + ") entram na coluna do termo aditivo, a partir dos seus efeitos.")
     obs.append(f"O contrato tem vigência de {d(m['inicio'])} a {d(m['fim'])} ({m['n_meses']} meses). Por isso o cálculo "
                f"é feito mês a mês até o fim da vigência, e a coluna VIGÊNCIA INICIAL soma o valor do contrato inicial "
                f"({m['n_meses']} × {brl(m['mens_qi'][0])} = {brl(m['totais']['inicial'])}).")
-    obs.append("O reajuste muda o PREÇO; o termo aditivo muda a QUANTIDADE. O Quadro 1 reajusta o preço unitário "
-               "mensal de cada item (preço anterior × (1 + índice), com 2 casas decimais, conforme a Calculadora do "
-               "Cidadão) e o Quadro 2 multiplica, mês a mês, a quantidade que o contrato tinha naquele mês pelo preço "
-               "vigente.")
     grupos = {}
     for it in itens:
         if it["_qi"] != it["_q"]:
             grupos.setdefault((fmt_qtd(it["_qi"]), fmt_qtd(it["_q"])), []).append(str(it["item"]))
     mud = lista_pt([f"{'itens' if len(v) > 1 else 'item'} {lista_pt(v)} de {a} para {b}" for (a, b), v in grupos.items()])
+    ja = ""
+    if m["antigos"]:
+        ja = ("; inclui os reajustes já aplicados – " + lista_pt([f"{reaj[j-1]['n']}º, "
+              f"{reaj[j-1].get('documento', 'documento anterior')}" for j in m["antigos"]]) + ", a partir dos seus efeitos")
     seq = [f"VIGÊNCIA INICIAL (quantidade inicial × preço inicial, em todos os meses)",
-           f"{doc} ({'supressão' if sup else 'alteração'} a partir de {ma(m['ta_ym'])}: {mud})"]
+           f"{doc} ({'supressão' if sup else 'alteração'} a partir de {ma(m['ta_ym'])}: {mud}{ja})"]
     for j in novos:
         e = efe(reaj[j - 1])
         if e < m["ta_ym"]:
@@ -1099,23 +1094,11 @@ def obs_mensal(dados, calc, t):
             q = "quantidade atual"
         seq.append(f"{reaj[j-1]['n']}º reajuste (a partir de {ma(e)}, com a {q})")
     obs.append("As colunas do Quadro 2 seguem a ordem dos fatos: " + "; ".join(seq) + ".")
-    ex = lista_pt([f"o {reaj[j-1]['n']}º reajuste não conta os meses antes de {ma(efe(reaj[j-1]))}" for j in novos])
-    obs.append("A diferença de cada coluna é a soma, linha a linha, da diferença para a coluna anterior, somente nos "
-               f"meses em que a coluna tem valor ({ex}). A diferença do {doc} é "
-               f"{'negativa: é o saldo que a supressão retirou do contrato' if m['difs']['ta'] < 0 else 'o saldo acrescido ao contrato'}"
-               f" ({brl(m['difs']['ta'])}), já tratada no próprio termo aditivo.")
     vals = [m["difs"][j] for j in novos]
     obs.append(f"Valor do {t['inst_curto']} = soma das diferenças dos reajustes: "
                + " + ".join(brl(v) for v in vals) + f" = {brl(m['valor_termo'])}. Como cada mês usa a quantidade "
                "daquele mês, o reajuste das unidades suprimidas entra somente nos meses em que elas ainda existiam; "
                "cada unidade é contada uma única vez.")
-    k = et["k"]
-    if k < len(reaj):
-        rk, rs = reaj[k - 1], reaj[k]
-        obs.append(f"O período de {rs['inicio']} a {rs['fim']} é, ao mesmo tempo, o de pagamento do {rk['n']}º reajuste e o "
-                   f"de apuração do índice do {rs['n']}º reajuste (informado no cabeçalho da coluna do {rs['n']}º reajuste, no Quadro 2). O índice mede apenas a "
-                   "inflação e não depende da quantidade contratada; por isso o termo aditivo no meio desse período não "
-                   f"altera o índice nem o {rs['n']}º reajuste.")
     obs.append("Os valores mensais são a soma de quantidade × preço unitário reajustado, que é o que se paga em cada "
                "fatura. Por isso podem diferir em centavos da aplicação do índice diretamente sobre o valor total.")
     return obs
@@ -1493,21 +1476,53 @@ def gerar_parecer(dados, calc, t, caminho):
     k0 = len(calc["antigos"])
     res = lista_pt([f"{brl(calc['totais'][k0 + i + 1])} no {r['n']}º reajuste" for i, r in enumerate(novos)])
     fonte = idx.get("fonte_curta", "pesquisa abaixo")
-    item(8, partes=[("MOTIVO: Necessidade de reajuste pelo ", False), ("índice ", True),
-                    (f"{idx['nome']}, conforme estabelece {idx['clausula']}, referente {per}. "
-                     f"O reajuste corresponde ao percentual de {pcts} sobre o valor {base} do contrato de "
-                     f"{brl(calc['total_atual'])}"
-                     + (f", vigente após a alteração quantitativa promovida pelo "
-                        f"{dados['alteracoes_quantitativas'][-1]['documento']}, assinado em "
-                        f"{dados['alteracoes_quantitativas'][-1]['data_assinatura']}"
-                        if dados.get('alteracoes_quantitativas') else "")
-                     + f", resultando no valor corrigido {base} de {res}, conforme {fonte}:", False)], just=True)
-    for img in dados.get("prints_indice", []):
-        if os.path.exists(img):
+    cons = links_indice(dados, calc)
+    calc_cid = any(c.get("fonte") == "Calculadora do Cidadão" for c in cons)
+    fim8 = (f"O índice de cada reajuste foi obtido na Calculadora do Cidadão (Banco Central do Brasil), com o valor de "
+            f"referência de R$ 1,00, conforme consulta{'s' if len(cons) > 1 else ''} abaixo:"
+            if calc_cid else f"Conforme {fonte}:")
+    if calc.get("mensal"):
+        mm = calc["mensal"]; alt = calc["etapas"]["alt"]
+        sup_txt = "supressão" if calc["etapas"].get("supressao", True) else "alteração"
+        txt8 = (f"{idx['nome']}, conforme estabelece {idx['clausula']}, referente {per}. "
+                f"O reajuste corresponde ao percentual de {pcts}. Como o {alt['documento']} ({sup_txt}), assinado "
+                f"em {alt['data_assinatura']}, alterou a quantidade do contrato durante o pagamento do reajuste, a "
+                "memória de cálculo aplica o índice mês a mês, sobre a quantidade de cada mês, resultando no valor "
+                f"mensal de {brl(mm['mens_qa'][-1])} a partir de {calc['reajustes'][mm['novos'][-1] - 1]['efeitos']}. "
+                + fim8)
+        item(8, partes=[("MOTIVO: Necessidade de reajuste pelo ", False), ("índice ", True), (txt8, False)], just=True)
+    else:
+        item(8, partes=[("MOTIVO: Necessidade de reajuste pelo ", False), ("índice ", True),
+                        (f"{idx['nome']}, conforme estabelece {idx['clausula']}, referente {per}. "
+                         f"O reajuste corresponde ao percentual de {pcts} sobre o valor {base} do contrato de "
+                         f"{brl(calc['total_atual'])}"
+                         + (f", vigente após a alteração quantitativa promovida pelo "
+                            f"{dados['alteracoes_quantitativas'][-1]['documento']}, assinado em "
+                            f"{dados['alteracoes_quantitativas'][-1]['data_assinatura']}"
+                            if dados.get('alteracoes_quantitativas') else "")
+                         + (f", resultando no valor corrigido {base} de {res}, conforme memória de cálculo. " + fim8
+                            if calc_cid else f", resultando no valor corrigido {base} de {res}, conforme {fonte}:"),
+                         False)], just=True)
+    prints = dados.get("prints_indice", []) or []
+    por_id = {str(x.get("id")): x.get("arquivo") for x in prints if isinstance(x, dict)}
+    lista = [x.get("arquivo") if isinstance(x, dict) else x for x in prints]
+    def _print(img, rotulo):
+        if img and os.path.exists(img):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.add_run().add_picture(img, width=Cm(11)); p.paragraph_format.space_after = Pt(10)
         else:
-            par(doc, f"[INSERIR PRINT DA CONSULTA: {img}]", bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, after=10)
+            par(doc, f"[INSERIR PRINT DA CONSULTA: {img or rotulo}]", bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+                after=10)
+    for i, c in enumerate(cons):
+        img = por_id.get(c["id"]) if por_id else (lista[i] if i < len(lista) else None)
+        if c.get("fonte") == "Calculadora do Cidadão":
+            ic = f"{c['indice_correcao']:.8f}".replace(".", ",")
+            par(doc, f"Consulta do {c['titulo']}. Índice de correção no período {ic} "
+                     f"({pct(c['percentual'])}).", bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, after=4, keep=True)
+        if img or c.get("fonte") == "Calculadora do Cidadão":
+            _print(img, c["titulo"])
+    for img in lista[len(cons):]:
+        _print(img, "")
     item(9, "TABELA DE ITENS:")
     tb = doc.add_table(rows=1 + len(dados["itens"]), cols=5); tabela_bordas(tb)
     tb.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -1684,6 +1699,21 @@ def gerar_termo(dados, calc, t, caminho):
         if not ultimo: par(doc, keep=True)
     doc.save(caminho)
 
+def para_pdf(caminho, saida=None):
+    """Converte um arquivo (memória .xlsx, parecer/termo .docx) para PDF com o LibreOffice em PORTUGUÊS DO BRASIL:
+    números como 7.082,74 e 5,351170%. O separador decimal da planilha vem do idioma de quem converte; num servidor em
+    inglês sairia 7,082.74. Devolve o caminho do PDF, ou None sem o soffice."""
+    import subprocess, shutil
+    if not shutil.which("soffice"):
+        return None
+    saida = saida or os.path.dirname(os.path.abspath(caminho))
+    env = dict(os.environ, LANG="pt_BR.UTF-8", LC_ALL="pt_BR.UTF-8", LANGUAGE="pt_BR")
+    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", saida, caminho],
+                   capture_output=True, timeout=180, env=env)
+    pdf = os.path.join(saida, os.path.splitext(os.path.basename(caminho))[0] + ".pdf")
+    return pdf if os.path.exists(pdf) else None
+
+
 def verificar_ultima_pagina(docx_path):
     """Regra: a última página do termo deve ter ao menos um item (5.2) antes das assinaturas."""
     import subprocess, tempfile, shutil
@@ -1769,6 +1799,20 @@ def checar(dados, hoje=None):
         add("Ordem dos TAs", "ATENCAO", "", "Datas fora de ordem cronológica")
     if alts and not any(it.get("qtd_inicial") is not None for it in itens):
         add("Quantidades da supressão", "FALTA", "", "Informar qtd_inicial dos itens alterados")
+    if alts and itens:
+        try:
+            c_ = calcular(copy.deepcopy(dados))
+        except Exception:
+            c_ = None
+        if c_ and c_.get("etapas"):
+            if c_.get("mensal"):
+                m_ = c_["mensal"]
+                add("Supressão no meio do reajuste – memória mês a mês", "OK",
+                    f"vigência {m_['inicio']:%d/%m/%Y} a {m_['fim']:%d/%m/%Y} ({m_['n_meses']} meses)")
+            elif str(dados.get("base", "ANUAL")).upper() in ("ANUAL", "MENSAL"):
+                add("Vigência do contrato (início e fim)", "FALTA", "",
+                    "Supressão/acréscimo assinado no meio do período de um reajuste: a memória é feita mês a mês "
+                    "até o fim da vigência (modelo da SCON). Informar vigencia_inicio e vigencia_fim.")
     # Histórico
     add("Histórico de valores (item 5 do parecer)", "OK" if dados.get("historico_valores") else "FALTA",
         len(dados.get("historico_valores") or []))
@@ -1780,18 +1824,25 @@ def checar(dados, hoje=None):
         if r.get("indice_pct") in (None, ""):
             add(f"{r.get('n')}º reajuste – índice", "FALTA", "", "Consultar a Calculadora do Cidadão / FGV")
     if dados.get("data_base") and novos:
-        dbm, dba = mm_aaaa(dados["data_base"])
-        ult = max(r["n"] for r in novos)
-        am, aa = add_meses(dbm, dba, 12 * ult)
-        fm, fa = (am, aa) if REGRA_PERIODO == "MESMO_MES" else add_meses(am, aa, -1)
-        pm, pa = add_meses(fm, fa, 1)
-        if hoje < date(pa, pm, 12):
-            add("Índice do mês final divulgado?", "ATENCAO", f"{fm:02d}/{fa}", "Índice provavelmente ainda não divulgado")
-        if hoje < date(aa, am, 1):
-            add("Aniversário do último reajuste", "FALTA", f"{am:02d}/{aa}", "Reajuste ainda não devido")
+        PI = _modulo("periodo_indice")
+        nome_i = idx.get("nome")
+        p_ = PI.periodo(nome_i, dados["data_base"], max(r["n"] for r in novos))
+        fm, fa = mm_aaaa(p_["fim"])
+        if p_["regra"] == "FGV_MESMO_MES" and "DI" not in str(nome_i).upper():
+            divulga = date(fa, fm, 28)                       # INCC-M sai no fim do próprio mês
+        else:
+            pm, pa = add_meses(fm, fa, 1); divulga = date(pa, pm, 12)
+        if hoje < divulga:
+            add("Índice do mês final divulgado?", "ATENCAO", p_["fim"], "Índice provavelmente ainda não divulgado")
+        ed, em, ea = map(int, p_["efeitos"].split("/"))
+        if hoje < date(ea, em, ed):
+            add("Efeitos do último reajuste", "FALTA", p_["efeitos"], "Reajuste ainda não devido")
     prints = dados.get("prints_indice") or []
-    add("Prints da consulta do índice", "OK" if len(prints) >= len(novos) else "ATENCAO", len(prints),
-        "" if len(prints) >= len(novos) else "Um print por reajuste novo (anexo do parecer)")
+    precisa = len(novos)
+    add("Prints da consulta do índice", "OK" if len(prints) >= precisa else "ATENCAO", f"{len(prints)} de {precisa}",
+        "" if len(prints) >= precisa else
+        "Um print por reajuste novo (anexo do parecer). Calculadora do Cidadão sempre com o valor de R$ 1,00: o print "
+        "mostra só o índice do período")
     # Empenho
     o = dados.get("orcamento") or {}
     falt = [k for k in ("gestao_unidade", "fonte", "programa_trabalho", "plano_interno", "natureza_despesa", "exercicio")
@@ -1801,22 +1852,38 @@ def checar(dados, hoje=None):
 
 
 def links_indice(dados, calc):
-    """Um link por reajuste novo, para abrir direto a consulta que vai como print no parecer:
-    Calculadora do Cidadão (já preenchida) ou a tabela anual da FGV (INCC)."""
+    """Uma entrada por CONSULTA (= um print no parecer), uma por reajuste novo, na ordem dos prints do parecer:
+    Calculadora do Cidadão (já preenchida) ou a tabela anual da FGV (INCC).
+
+    Regra do Controle Interno (04/12/2026): a Calculadora serve só para mostrar o ÍNDICE do período; toda consulta é
+    feita com R$ 1,00, com ou sem supressão no meio do reajuste. Os valores reajustados do contrato ficam só na
+    memória de cálculo. O que conferir no print: "Índice de correção no período" e "Valor percentual correspondente".
+    Campos: id, n, titulo, fonte, indice, periodo, data_inicial, data_final, valor_correcao (sempre 1,00),
+    indice_correcao (ex.: 1,05351170), percentual (ex.: 5,351170), valor_calculadora (ex.: 1,05), url_print."""
     fgv, ib = _modulo("indice_fgv"), _modulo("indice_bcb")
     nome = (dados.get("indice") or {}).get("nome", "")
-    k0 = len(calc["antigos"]); out = []
-    for i, r in enumerate(calc["novos"]):
+    cod = nome.upper().replace(" ", "")
+    out = []
+    for r in calc["novos"]:
+        tit = f"{r['n']}º reajuste: {nome} de {r['inicio']} a {r['fim']}"
         if fgv.eh_fgv(nome):
-            l = fgv.links(nome, r["inicio"], r["fim"])
-        else:
-            cod = nome.upper().replace(" ", "")
-            valor = float(calc["totais"][k0 + i])
-            l = {"fonte": "Calculadora do Cidadão", "indice": cod, "periodo": f"{r['inicio']} a {r['fim']}",
-                 "valor_correcao": valor,
-                 "url_print": ib.url_calculadora(cod, r["inicio"], r["fim"], valor) if cod in ib.CALCULADORA else None}
-        out.append({"n": r["n"], **l})
+            out.append({"id": str(r["n"]), "n": r["n"], "titulo": tit, **fgv.links(nome, r["inicio"], r["fim"])})
+            continue
+        fator = (D(1) + D(str(r["indice_pct"])) / D(100)).quantize(D("0.00000001"), rounding=ROUND_HALF_UP)
+        v1 = D(str(ib.VALOR_CONSULTA))
+        out.append({"id": str(r["n"]), "n": r["n"], "titulo": tit, "fonte": "Calculadora do Cidadão",
+                    "indice": cod, "periodo": f"{r['inicio']} a {r['fim']}",
+                    "data_inicial": r["inicio"], "data_final": r["fim"],
+                    "valor_correcao": float(v1), "indice_correcao": float(fator),
+                    "percentual": float(D(str(r["indice_pct"]))), "valor_calculadora": float(r2(v1 * fator)),
+                    "url_print": ib.url_calculadora(cod, r["inicio"], r["fim"]) if cod in ib.CALCULADORA else None})
     return out
+
+
+def consultas_indice(dados):
+    """Para o site montar as vagas de print ANTES de gerar: calcula numa cópia e devolve links_indice."""
+    d = copy.deepcopy(dados)
+    return links_indice(d, calcular(d))
 
 
 def visao_mensal(dados, calc):
@@ -1840,7 +1907,7 @@ def texto_valor_mensal(calc, t):
             f"vigência do contrato ({m['fim']:%d/%m/%Y}): {partes}, conforme memória de cálculo")
 
 
-def gerar(dados, saida, verificar_pdf=True):
+def gerar(dados, saida, verificar_pdf=True, pdf_memoria=False):
     """API para uso em sistemas (site): recebe o dict de dados, gera os arquivos em `saida`
     e devolve {"arquivos": {...}, "resumo": {...}, "avisos": [...]}. Não imprime nada."""
     os.makedirs(saida, exist_ok=True)
@@ -1852,6 +1919,9 @@ def gerar(dados, saida, verificar_pdf=True):
     if eh_fgv:
         dados.setdefault("indice", {}).setdefault("fonte_curta", "consulta abaixo")
     calc = calcular(dados); t = textos(dados, calc)
+    if calc.get("etapas") and not calc.get("mensal") and str(dados.get("base", "ANUAL")).upper() in ("ANUAL", "MENSAL"):
+        raise ValueError("Supressão/acréscimo assinado no meio do período de um reajuste: informe vigencia_inicio e "
+                         "vigencia_fim do contrato – a memória é feita mês a mês até o fim da vigência.")
     nome = dados["contrato"].replace("/", "-")
     aditivo = dados.get("instrumento", "").lower().startswith("termo aditivo")
     inst = f"{dados['numero_instrumento']}TA" if aditivo else f"{dados['numero_instrumento']}Apost"
@@ -1907,6 +1977,12 @@ def gerar(dados, saida, verificar_pdf=True):
         resumo["base_valores"] = "mensal"
         resumo["valor_atual"] = resumo["valor_mensal_atual"]
         resumo["valor_reajustado"] = resumo["valor_mensal_reajustado"]
+    if pdf_memoria:
+        pdf = para_pdf(arqs["memoria"])
+        if pdf:
+            arqs["memoria_pdf"] = pdf
+        else:
+            avisos.append("PDF da memória não gerado (LibreOffice/soffice não instalado).")
     return {"arquivos": arqs, "resumo": resumo, "avisos": avisos}
 
 
