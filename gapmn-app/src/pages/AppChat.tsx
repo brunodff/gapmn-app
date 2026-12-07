@@ -638,7 +638,7 @@ function FormSugestao({ vista, autoFocus }: { vista: string; autoFocus?: boolean
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
         <span style={{ flex: 1, fontSize: 10, lineHeight: 1.35, fontFamily: T.font,
           color: estado.ok === false ? T.rose : estado.ok ? T.green : T.muted }}>
-          {estado.msg ?? "A equipe do app lê todas."}
+          {estado.msg ?? ""}
         </span>
         <button onClick={() => void enviar()} disabled={!pronto}
           style={{ flexShrink: 0, border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 11, fontWeight: 600,
