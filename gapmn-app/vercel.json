@@ -1,25 +1,43 @@
 {
+  "git": {
+    "deploymentEnabled": false
+  },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(cnet-bot|arp-bot|siloms-despacho).js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" },
-        { "key": "Pragma", "value": "no-cache" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        },
+        {
+          "key": "Pragma",
+          "value": "no-cache"
+        }
       ]
     },
     {
       "source": "/extensoes/(.*).xpi",
       "headers": [
-        { "key": "Content-Type", "value": "application/x-xpinstall" }
+        {
+          "key": "Content-Type",
+          "value": "application/x-xpinstall"
+        }
       ]
     },
     {
       "source": "/extensoes/(.*)/updates.json",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
       ]
     }
   ]
