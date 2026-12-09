@@ -6,6 +6,7 @@
 export type Novidade = { data: string; texto: string };
 
 export const NOVIDADES: Novidade[] = [
+  { data: "2026-12-09", texto: "Segurança: cadastro só com e-mail @fab.mil.br e envios de e-mail e WhatsApp protegidos" },
   { data: "2026-12-07", texto: "Sugestões e melhorias: escreva no campo do menu lateral" },
   { data: "2026-12-07", texto: "Reajustes e Termos Aditivos: filtro por UG (a escolha fica guardada no navegador)" },
   { data: "2026-12-07", texto: "O chat do app agora se chama IA SKY" },

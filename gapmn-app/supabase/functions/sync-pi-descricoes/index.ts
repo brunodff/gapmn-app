@@ -19,6 +19,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { autorizar } from "../_shared/autorizacao.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -70,6 +71,9 @@ function findCol(headers: string[], ...candidates: string[]): number {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  // Só a chave de serviço (revisão de segurança, 09/12/2026)
+  const quem = await autorizar(req);
+  if (!quem.ok) return json({ ok: false, error: quem.erro }, quem.status);
 
   try {
     // ── Busca o CSV ──────────────────────────────────────────────────────────

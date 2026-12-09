@@ -12,6 +12,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { autorizar } from "../_shared/autorizacao.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -324,6 +325,9 @@ TELEFONE: (92) 3614-1569`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  // Só a chave de serviço ou usuário logado de SEO/ADMIN/DEV (revisão de segurança, 09/12/2026)
+  const quem = await autorizar(req, ["SEO", "ADMIN", "DEV"]);
+  if (!quem.ok) return json({ ok: false, error: quem.erro }, quem.status);
 
   try {
     const payload: Payload = await req.json();

@@ -7,8 +7,8 @@
  *   supabase functions deploy send-push --no-verify-jwt
  *
  * Segredos (Supabase → Settings → Edge Functions → Secrets):
- *   VAPID_PRIVATE_KEY = DMY7JW_3Sgcz1g6PDICbgAjo6b_JWW36tM2KLR0JD9g
- *   VAPID_PUBLIC_KEY  = BCvuRXyksc1BHTLw-T76nDzBi5cjjA0iHH7RLU5qU3W6vYyJGuHoMKgef8tUaunut8rVxrPcyIgzwfvvJ9tW0mE
+ *   VAPID_PRIVATE_KEY = (segredo no Supabase; nunca no código)
+ *   VAPID_PUBLIC_KEY  = (segredo no Supabase; par trocado em 09/12/2026)
  *   VAPID_SUBJECT     = mailto:gapmn@eb.mil.br
  *
  * Body esperado (POST):
@@ -23,6 +23,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { autorizar } from "../_shared/autorizacao.ts";
 import webpush from "npm:web-push@3.6.7";
 
 const CORS = {
@@ -73,6 +74,9 @@ function buildMessage(source: string, nome: string): { title: string; body: stri
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  // Só a chave de serviço (revisão de segurança, 09/12/2026)
+  const quem = await autorizar(req);
+  if (!quem.ok) return json({ ok: false, error: quem.erro }, quem.status);
 
   try {
     const body = await req.json();

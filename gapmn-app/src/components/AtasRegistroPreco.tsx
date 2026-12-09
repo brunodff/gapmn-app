@@ -1149,7 +1149,7 @@ export function ApostilamentoModal({
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Termo de Apostilamento — ATA ${numeroAta}</title>
+<title>Termo de Apostilamento — ATA ${String(numeroAta).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</title>
 <style>
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
   body { margin: 0; padding: 0; background: #fff; font-family: Arial, Helvetica, sans-serif; }

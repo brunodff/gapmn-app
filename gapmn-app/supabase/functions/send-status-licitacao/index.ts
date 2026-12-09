@@ -13,6 +13,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { autorizar } from "../_shared/autorizacao.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -215,6 +216,9 @@ function buildEmail(p: Payload): { subject: string; html: string; text: string }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  // Só a chave de serviço ou a das rotinas ou usuário logado de SLIC/ADMIN/DEV (revisão de segurança, 09/12/2026)
+  const quem = await autorizar(req, ["SLIC", "ADMIN", "DEV"]);
+  if (!quem.ok) return json({ ok: false, error: quem.erro }, quem.status);
 
   try {
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
