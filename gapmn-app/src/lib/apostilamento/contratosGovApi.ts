@@ -3,7 +3,7 @@ import { supabase } from "../supabase";
 import type { ContratoGov, EmpenhoGov, HistoricoGov, ItemGov } from "./contratosGov";
 import { dadosDoContratosGov, type ResultadoGov } from "./contratosGov";
 import { acharTrNoPacote, type ArquivoLido } from "./documentosGov";
-import { extrairDoTexto, type AchadosPdf } from "./lerPdfs";
+import { AVISO_MINUTA, extrairDoTexto, pareceMinuta, type AchadosPdf } from "./lerPdfs";
 import { textoDoPdf } from "./pdfTexto";
 
 async function rota<T>(r: string): Promise<T> {
@@ -89,13 +89,25 @@ async function binario(body: Record<string, unknown>): Promise<Uint8Array> {
 interface ArquivoGov { id: number; tipo: string; descricao: string | null; path_arquivo: string | null }
 interface CompraPncp { compra: { cnpj: string; ano: string; seq: string; controle: string | null; titulo: string | null } | null; arquivos: { n: number; titulo: string; tipo: string }[] }
 
-/** PDF do contrato assinado, da aba "Arquivos" do Contratos.gov.br */
-export async function pdfDoContrato(c: ContratoGov): Promise<ArquivoLido | null> {
+export type PdfContrato = ArquivoLido & { texto: string; minuta: boolean; puladas: number };
+
+/** PDF do contrato assinado, da aba "Arquivos" do Contratos.gov.br. Entre os arquivos do tipo "Contrato", primeiro o
+ *  que diz "assinad"; a MINUTA ([CONTRATADO], [CNPJ]…), que às vezes está lá com esse tipo, é pulada se houver outro
+ *  (atualização da SCON de 07/12/2026). Só minuta: devolve ela, marcada. */
+export async function pdfDoContrato(c: ContratoGov): Promise<PdfContrato | null> {
   const lista = await rota<ArquivoGov[]>(`${c.id}/arquivos`);
   const contratos = (lista ?? []).filter((a) => /^contrato$/i.test(a.tipo) && a.path_arquivo?.toLowerCase().endsWith(".pdf"));
-  const escolhido = contratos.find((a) => /assinad/i.test(a.descricao ?? "")) ?? contratos[0];
-  if (!escolhido?.path_arquivo) return null;
-  return { nome: escolhido.descricao ?? "Contrato", bytes: await binario({ rota: "arquivo", url: escolhido.path_arquivo }) };
+  const ordem = [...contratos].sort((a, b) => Number(/assinad/i.test(b.descricao ?? "")) - Number(/assinad/i.test(a.descricao ?? "")));
+  let primeira: PdfContrato | null = null, puladas = 0;
+  for (const a of ordem.slice(0, 4)) {
+    const bytes = await binario({ rota: "arquivo", url: a.path_arquivo! });
+    const texto = await textoDoPdf(bytes);
+    const lido: PdfContrato = { nome: a.descricao ?? "Contrato", bytes, texto, minuta: pareceMinuta(texto), puladas };
+    if (!lido.minuta) return lido;
+    primeira ??= lido;
+    puladas++;
+  }
+  return primeira;
 }
 
 /** Termo de Referência da compra no PNCP (sozinho ou dentro do pacote do edital) */
@@ -124,9 +136,11 @@ export async function lerDocumentosOficiais(c: ContratoGov, cnpjEmpresa?: string
     pdfDoContrato(c).catch((e: unknown) => { avisos.push(`PDF do contrato: ${e instanceof Error ? e.message : String(e)}`); return null; }),
     trDaCompra(c).catch((e: unknown) => { avisos.push(`TR no PNCP: ${e instanceof Error ? e.message : String(e)}`); return null; }),
   ]);
-  const ler = async (a: ArquivoLido | null) => (a ? extrairDoTexto(await textoDoPdf(a.bytes), { cnpjEmpresa }) : null);
+  const ler = async (a: (ArquivoLido & { texto?: string }) | null) => (a ? extrairDoTexto(a.texto ?? await textoDoPdf(a.bytes), { cnpjEmpresa }) : null);
   const [contrato, tr] = await Promise.all([ler(pdfC), ler(pdfT)]);
   if (!pdfC) avisos.push("O Contratos.gov.br não tem o PDF do contrato na aba Arquivos.");
+  else if (contrato?.minuta) avisos.push(AVISO_MINUTA);
+  else if (pdfC.puladas) avisos.push(`O Contratos.gov.br tinha ${pdfC.puladas} arquivo(s) “Contrato” que eram a minuta, sem os dados da empresa: usei “${pdfC.nome}”.`);
   if (!pdfT) avisos.push("Não achei o Termo de Referência da compra no PNCP.");
   return { contrato, tr, avisos, origemContrato: `PDF do contrato (Contratos.gov.br)`, origemTr: pdfT ? `TR no PNCP (${pdfT.compra})` : "TR no PNCP", pdfContrato: pdfC?.bytes ?? null };
 }

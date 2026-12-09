@@ -9,6 +9,7 @@ import copy
 import re
 
 from . import minuta as M
+from . import responsabilidade_danos as RD
 from .empenho import CAMPOS_DOT, dotacao_do_empenho, ler_empenho
 from .homologacao import itens_da_empresa, ler_homologacao
 from .minuta import ler_minuta
@@ -275,7 +276,13 @@ def montar(extraidos, form, unidade):
             elif it.get("literal"):  # cópia fiel do TR: sem correções automáticas
                 blocos.append({"tipo": "item", "texto": f"{it['num']}. {it['texto']}", "nivel": it["nivel"]})
             else:
-                blocos.append({"tipo": "item", "texto": f"{it['num']}. {_texto_final(it['texto'])}", "nivel": it["nivel"]})
+                linha = f"{it['num']}. {_texto_final(it['texto'])}"
+                # responsabilidade por danos (regra de 08/12/2026): texto padrão do art. 120, DEPOIS das correções fixas,
+                # para "O contratado" ficar como no modelo
+                linha, mudou = RD.ajustar_item(linha)
+                if mudou:
+                    log_aj.append(("Minuta", RD.MSG_AJUSTE.format(num=RD.numero(linha))))
+                blocos.append({"tipo": "item", "texto": linha, "nivel": it["nivel"]})
 
     # inconsistências entre documentos
     lic_min = mn.get("licitacao_minuta")

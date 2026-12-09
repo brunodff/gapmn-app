@@ -375,6 +375,9 @@ export function itensDaLista(d: DadosAditivo, hoje: string): ItemLista[] {
   add("bol_od", "Boletim de Designação do Ordenador de Despesas.");
   add("bol_fiscalizacao", "Boletim de Designação da Fiscalização atualizado.");
   add("sicaf", "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida).");
+  // CADIN – obrigatório em todo aditivo (revisão 12, 08/12/2026): consulta prévia (Lei 10.522/2002, art. 6º, III) e
+  // vedação de contratar com inscrito (art. 6º-A; RADA-e Manual I, 3.2.16)
+  add("cadin", "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema).");
   add("consulta_cnpj", "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada.");
   add("consulta_cpf_socio", "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CPF do sócio majoritário.", !!d.consulta_socio);
   add("procuracao", "Procuração do representante competente para assinatura do Termo Aditivo.", !!d.representante_mudou);
@@ -462,7 +465,7 @@ export const NOMES_ITEM: Record<string, string> = {
   disp_orcamentaria: "Declaração de Disponibilidade Orçamentária", vantajosidade: "Declaração de Vantajosidade Econômica",
   demonstrativo_saldo: "Demonstrativo de Execução e Saldo",
   parecer_tecnico: "Parecer Técnico de Alteração Contratual", mapa_riscos: "Mapa de Riscos", pesquisa_precos: "Pesquisa de Preços",
-  calculadora: "Calculadora do Cidadão", sicaf: "SICAF", consulta_cnpj: "Regularidade CEIS-CNEP-CNJ-TCU (CNPJ)",
+  calculadora: "Calculadora do Cidadão", sicaf: "SICAF", cadin: "CADIN", consulta_cnpj: "Regularidade CEIS-CNEP-CNJ-TCU (CNPJ)",
   consulta_cpf_socio: "Regularidade do CPF do sócio", procuracao: "Procuração", exclusividade: "Atestado de Exclusividade",
   ficha_autorizacao: "Ficha de Autorização da Prorrogação", atestado_adequacao: "Atestado de Adequação ao Parecer Referencial",
   memoria_calculo: "Memória de Cálculo – Reajuste",
@@ -529,7 +532,7 @@ export function proximoAditivo(documentos: { tipo?: string; numero?: string | nu
 
 // ── Alertas (seção 4) ────────────────────────────────────────────────────────
 const EMPENHO: [keyof DadosAditivo["empenho"], string][] = [["gestao_unidade", "Gestão/Unidade"], ["fonte", "Fonte de Recursos"], ["programa_trabalho", "Programa de Trabalho"], ["plano_interno", "Plano Interno"], ["natureza_despesa", "Natureza de Despesa"]];
-export function alertasDoAditivo(d: DadosAditivo, e: EstadoAditivo, hoje: string, anexos: { sicaf: boolean; regularidade: boolean; pesquisaExterna?: boolean },
+export function alertasDoAditivo(d: DadosAditivo, e: EstadoAditivo, hoje: string, anexos: { sicaf: boolean; regularidade: boolean; pesquisaExterna?: boolean; cadin?: boolean },
   extra: { unidadeCadastrada?: boolean | null } = {}): Alerta[] {
   const a: Alerta[] = [];
   const alts = alteracoes(d);
@@ -588,6 +591,11 @@ export function alertasDoAditivo(d: DadosAditivo, e: EstadoAditivo, hoje: string
   if (!e.sicaf && !("sicaf" in (d.nao_anexados ?? {}))) a.push({ nivel: "critico", texto: "Falta o PDF do SICAF (item 12): anexe, ou marque o item como NÃO anexado com justificativa. Sem ele o .zip sai sem o item 12.", secao: "sicaf" });
   if (e.sicaf && !e.sicaf.ok) a.push({ nivel: "critico", texto: `SICAF com pendências: ${e.sicaf.alertas.filter((x) => !x.startsWith("🟡")).join(" ")}`, secao: "sicaf" });
   if (e.sicaf && !anexos.sicaf) a.push({ nivel: "info", texto: "O SICAF foi conferido, mas o PDF não está guardado no aditivo: anexe de novo para ir junto no .zip.", secao: "sicaf" });
+  // CADIN (revisão 12): avisa, como o SICAF — não impede gerar (o .zip sai sem o item)
+  if (!("cadin" in (d.nao_anexados ?? {}))) {
+    if (!anexos.cadin || !e.cadin?.situacao) a.push({ nivel: "critico", texto: "CADIN: falta anexar a consulta e marcar o resultado (item obrigatório da Lista).", secao: "sicaf" });
+    if (e.cadin?.situacao === "com_registro") a.push({ nivel: "critico", texto: "Contratada inscrita no CADIN: o aditivo não pode ser assinado. Notificar a empresa para regularizar (prazo de 10 a 15 dias, prorrogável uma vez – RADA-e Manual I, 3.2.16).", secao: "sicaf" });
+  }
   if (!e.regularidade && !("consulta_cnpj" in (d.nao_anexados ?? {}))) a.push({ nivel: "critico", texto: "Falta a consulta de regularidade (item 13): faça a consulta, ou marque o item como NÃO anexado com justificativa. Sem ela o .zip sai sem o item 13.", secao: "regularidade" });
   if (e.regularidade) {
     for (const [k, c] of Object.entries(e.regularidade.cadastros)) {

@@ -160,6 +160,13 @@ def itens_da_lista(d):
                   ("(a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; "
                    "nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão "
                    "municipal válida).", False, True)])
+    # CADIN – obrigatório em todo aditivo (pedido de 08/12/2026): consulta prévia (Lei 10.522/2002, art. 6º, III –
+    # "e respectivos aditamentos") e vedação de contratar com inscrito (art. 6º-A; RADA-e Manual I, 3.2.16)
+    add("cadin", [("Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público "
+                   "Federal, para o CNPJ da contratada ", False, False),
+                  ("(consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar "
+                   "inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter "
+                   "acesso ao sistema).", False, True)])
     add("consulta_cnpj", [("Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) "
                            "para o CNPJ da contratada.", False, False)])
     add("consulta_cpf_socio", [("Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) "

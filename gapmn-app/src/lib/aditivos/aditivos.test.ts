@@ -156,7 +156,7 @@ CONTINUADA SEM MÃO DE OBRA EXCLUSIVA. ACRÉSCIMO OU SUPRESSÃO DE VALOR, COM FU
   assert.equal(itens.filter((i) => i.chave.startsWith("atestado")).length, 1);
   assert.equal(itens.find((i) => i.chave === "atestado_adequacao")!.texto, "Atestado de adequação do processo aos PARECERES REFERENCIAIS nº 00001/2023/CGSEM/SCGP/CGU/AGU e nº 00002/2023/CGSEM/SCGP/CGU/AGU.");
   const gerados = geradosPrevistos(claro, HOJE);
-  const falta = faltandoNoZip(claro, HOJE, (c) => gerados.includes(c) || c === "sicaf" || c === "consulta_cnpj");
+  const falta = faltandoNoZip(claro, HOJE, (c) => gerados.includes(c) || c === "sicaf" || c === "cadin" || c === "consulta_cnpj");
   // prorrogação sem o Demonstrativo de Saldo preenchido (revisão 7): o item 5 também falta
   assert.deepEqual(falta.map((x) => `${x.n} ${x.chave}`), ["1 anuencia_consulta", "2 anuencia_resposta", "5 demonstrativo_saldo", "8 pesquisa_precos"]);
   // CJU: sem atestado

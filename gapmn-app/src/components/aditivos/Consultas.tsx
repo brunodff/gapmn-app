@@ -11,6 +11,8 @@ import type { EstadoAditivo, ResultadoRegularidade } from "../../lib/aditivos/ti
 
 const SICAF_URL = "https://www3.comprasnet.gov.br/sicaf-web/private/geral/consultarSituacaoFornecedor.jsf";
 const TCU_URL = "https://certidoes-apf.apps.tcu.gov.br/";
+/** Sistema gestor do CADIN, da PGFN (o portal gov.br/cadin leva para ele) */
+const CADIN_URL = "https://cadin.pgfn.gov.br/#/home";
 const fmtCnpj = (c: string) => { const d = c.replace(/\D/g, ""); return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : c; };
 const botao = "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const baixar = (a: Arquivo) => { const u = URL.createObjectURL(new Blob([a.bytes], { type: "application/pdf" })); const l = document.createElement("a"); l.href = u; l.download = a.nome; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
@@ -56,6 +58,42 @@ export function Sicaf({ estado, anexos, onEstado, onAnexos, ro }: {
           <div className="mt-1 text-slate-600">{Object.entries(s.certidoes).map(([k, c]) => `${k.replace(/_/g, " ")}: ${c.situacao}${c.validade ? ` (${c.validade})` : ""}`).join(" · ")}</div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Consulta ao CADIN (revisão 12 da SCON, 08/12/2026): item obrigatório da Lista, logo depois do SICAF. O acesso é
+ *  pessoal (gov.br + perfil liberado pelo cadastrador do órgão): o site não faz a consulta; o fiscal anexa o PDF e
+ *  marca o resultado. */
+export function Cadin({ estado, arquivos, onAnexar, onRemover, onEstado, ro }: {
+  estado: EstadoAditivo; arquivos: Arquivo[]; onAnexar: (f: FileList | null) => void; onRemover: (i: number) => void;
+  onEstado: (e: Partial<EstadoAditivo>) => void; ro?: boolean;
+}) {
+  const c = estado.cadin ?? { situacao: null, data_consulta: null };
+  const marcar = (situacao: "sem_registro" | "com_registro") => onEstado({ cadin: { situacao, data_consulta: c.data_consulta || new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join("/") } }); // dia em que o fiscal marca (hora de Manaus)
+  return (
+    <div className="space-y-2 text-xs" data-teste="cadin">
+      <div className="flex flex-wrap items-center gap-2">
+        <span>CNPJ da contratada: <b>{fmtCnpj(estado.cnpj) || "—"}</b></span>
+        <button type="button" className={botao} onClick={() => void navigator.clipboard.writeText(estado.cnpj.replace(/\D/g, ""))}>Copiar CNPJ</button>
+        <a className={botao} href={CADIN_URL} target="_blank" rel="noreferrer">Abrir CADIN ↗</a>
+      </div>
+      <p className="italic text-slate-500">Para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema (login gov.br e perfil liberado pelo cadastrador de usuários do órgão).</p>
+      <p className="text-slate-600">Entre com gov.br → menu <b>Cadastro</b> → <b>Consulta Contratante</b> → cole o CNPJ → salve o resultado em PDF (Ctrl+P → Salvar como PDF) → anexe aqui. Quem não tiver acesso pede a consulta a um colega que tenha.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {arquivos.map((a, i) => <span key={i} className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800">📎 {a.nome}{!ro && <button className="ml-1 text-red-600" title="tirar do aditivo" onClick={() => onRemover(i)}>✕</button>}</span>)}
+        {!ro && <label className={`${botao} inline-block cursor-pointer`}>📎 Anexar consulta do CADIN (PDF)<input type="file" accept="application/pdf" className="hidden" onChange={(e) => { onAnexar(e.target.files); e.target.value = ""; }} /></label>}
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="font-medium text-slate-700">Resultado:</span>
+        <label className="flex items-center gap-1"><input type="radio" name="cadin" checked={c.situacao === "sem_registro"} disabled={ro} onChange={() => marcar("sem_registro")} /> Sem registro no CADIN</label>
+        <label className="flex items-center gap-1"><input type="radio" name="cadin" checked={c.situacao === "com_registro"} disabled={ro} onChange={() => marcar("com_registro")} /> Contratada inscrita no CADIN</label>
+        {c.situacao && <span className="text-slate-500">consulta de {c.data_consulta ?? "?"}</span>}
+      </div>
+      {c.situacao === "sem_registro" && (arquivos.length
+        ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 font-semibold text-emerald-800">✅ CADIN OK – atende ao item</div>
+        : <div className="text-amber-700">Anexe o PDF da consulta: ele vai no .zip como “NN - CADIN.pdf”.</div>)}
+      {c.situacao === "com_registro" && <div className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700">🔴 Contratada inscrita no CADIN: o aditivo não pode ser assinado. Notificar a empresa para regularizar (prazo de 10 a 15 dias, prorrogável uma vez – RADA-e Manual I, 3.2.16).</div>}
     </div>
   );
 }

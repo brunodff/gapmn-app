@@ -35,6 +35,8 @@ O tipo da cláusula vem do título da minuta (GARANTIA, SUBCONTRAT, REAJUSTE, DO
 
 **Em todas:** lacunas do modelo (`[...]`, `(inserir …)`, `xxxx`) viram amarelo; correções fixas ("de de", "Seção Judiciária do Amazonas, para", "Lei 14.133" → "Lei nº 14.133", "30 dias" → "30 (trinta) dias", "o contratado/contratante" → CONTRATADO/CONTRATANTE); renumeração sequencial.
 
+**Responsabilidade por danos (08/12/2026):** o item em que o CONTRATADO responde por danos à Administração/CONTRATANTE e a terceiros é trocado pelo texto padrão (art. 120 da Lei nº 14.133/2021), mantendo o número e a pontuação final (`motor/responsabilidade_danos.py`).
+
 **Fora das cláusulas:** título, ementa, preâmbulo, cabeçalho e assinaturas vêm do **cadastro de unidades** e do formulário (`gerar_contrato.py`), nunca dos documentos.
 
 ## 3. Relatório

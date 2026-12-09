@@ -369,6 +369,7 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
       if (!r) { setMsg({ ok: false, txt: "Não achei a tabela de itens no PDF do contrato (pode ser imagem): cole os itens da planilha do contrato inicial." }); return; }
       muda((x) => ({ ...x, itens: paraCadastro(r.itens), tem_mensal: r.info.tem_mensal, mostrar_unitario: r.info.tem_mensal,
         ...(r.info.fator_unitario ? { fator_anual: r.info.fator_unitario } : {}), itens_total_inicial: x.itens_total_inicial ?? numBR(c!.valor_inicial) }));
+      if (pdf.minuta) r.avisos.unshift("⚠ O arquivo “Contrato” do Contratos.gov.br é a MINUTA: confira os itens com o contrato assinado.");
       setMsg({ ok: !r.avisos.some((a) => a.startsWith("🔴")), txt: `Itens do contrato inicial lidos do PDF (${pdf.nome}): ${r.itens.length} itens, soma ${brl(r.info.soma_itens)}${r.info.tem_mensal ? " (com unitário mensal)" : " (valor único por item)"}.`
         + (r.avisos.length ? ` ${r.avisos.join(" ")}` : "") + " Confira e salve." });
     } catch (e) {
@@ -532,12 +533,13 @@ export default function ReajusteContrato({ contrato, config: configBase, nomeUsu
                     {r.novo && <>
                       <input type="file" accept="image/png,image/jpeg" className="text-[11px] w-48" onChange={(e) => void escolherPrint(i, r.n, e.target.files?.[0])} />
                       {prints[r.n] && <span className="block text-[10px] text-emerald-700">✓ {prints[r.n].name}{r.print ? " (guardado)" : ""}</span>}
-                      {link && <a href={link} target="_blank" rel="noreferrer" className="block text-sky-700 hover:underline">{lf ? "Abrir consulta do índice (FGV) ↗" : "abrir a Calculadora já preenchida (R$ 1,00) ↗"}</a>}
+                      {link && <a href={link} target="_blank" rel="noreferrer" className="block text-sky-700 hover:underline">{lf ? (lf.pagina_ano ? "Abrir consulta do índice (FGV) ↗" : "Buscar o índice no Google ↗") : "abrir a Calculadora já preenchida (R$ 1,00) ↗"}</a>}
                       {!lf && link && <span className="block text-[10px] text-slate-500">{conf
                         ? <>conferir no print: índice de correção <b>{conf.indice_correcao}</b> ({pct(r.indice_pct!, 6)}%), valor corrigido R$ {conf.valor_corrigido}</>
                         : "consulta com R$ 1,00: o print mostra só o índice do período"}</span>}
                       {lf && <span className="block text-[10px] text-slate-500">linha {lf.linha_tabela}, coluna Acumulado 12 meses ·{" "}
                         <a href={lf.url_google} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">não abriu? buscar no Google</a></span>}
+                      {lf?.aviso && <span className="block text-[10px] text-amber-700">⚠ {lf.aviso}</span>}
                     </>}
                   </td>
                   <td className="py-1.5 text-right"><button className="text-red-400 hover:text-red-600" onClick={() => muda((x) => ({ ...x, reajustes: x.reajustes.filter((_, j) => j !== i) }))}>✕</button></td>

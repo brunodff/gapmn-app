@@ -46,12 +46,34 @@ export function urlPaginaFgv(nome: string, ano: number, ancora = true): string {
 export const urlGoogleFgv = (nome: string, ano: number) =>
   "https://www.google.com/search?q=" + encodeURIComponent(`índice ${variante(nome).split("-")[0]} FGV ${ano}`);
 
-/** Links que a tela mostra no lugar do link da Calculadora do Cidadão (iguais aos do indice_fgv.links) */
+/** Páginas anuais da FGV que existem (conferido pela SCON em 07/12/2026): só as do INCC-M, de 2025 em diante; cada uma
+ *  traz também a linha de dezembro do ano anterior (a de 2025 tem dez/24). incc-m-2023, incc-m-2024 e as do INCC-DI caem
+ *  na lista de notícias. */
+const FGV_PRIMEIRO_ANO: Partial<Record<ReturnType<typeof variante>, number>> = { "INCC-M": 2025 };
+
+/** Ano da página da FGV que tem a linha do mês final do período (indice_fgv.ano_pagina), ou null se não há página */
+export function anoPaginaFgv(nome: string, mesFim: string): number | null {
+  const [m, a] = mesAno(mesFim);
+  const ini = FGV_PRIMEIRO_ANO[variante(nome)];
+  if (!ini) return null;                          // INCC-DI / INCC-10: sem página anual
+  if (a >= ini) return a;
+  if (m === 12 && a === ini - 1) return ini;      // dez/24 está na página de 2025
+  return null;
+}
+
+/** Links que a tela mostra no lugar do link da Calculadora do Cidadão (iguais aos do indice_fgv.links, 07/12/2026):
+ *  a página é a do ano em que termina o período; sem página na FGV, o link vai para a busca no Google, com aviso. */
 export function linksFgv(nome: string, ini: string, fim: string) {
   const [, af] = mesAno(fim);
+  const ano = anoPaginaFgv(nome, fim);
   return {
     fonte: "FGV", indice: variante(nome), periodo: `${ini} a ${fim}`, linha_tabela: rotulo(fim), coluna: "Acumulado 12 meses",
-    url_print: urlPaginaFgv(nome, af), url_pagina_ano_seguinte: urlPaginaFgv(nome, af + 1), url_google: urlGoogleFgv(nome, af),
+    pagina_ano: ano,
+    url_print: ano ? urlPaginaFgv(nome, ano) : urlGoogleFgv(nome, af),
+    url_pagina_ano_seguinte: urlPaginaFgv(nome, (ano ?? af) + 1),
+    url_google: urlGoogleFgv(nome, af),
+    aviso: ano && ano !== af ? `a linha ${rotulo(fim)} está na página de ${ano} da FGV`
+      : ano ? "" : "a FGV não tem página anual com essa linha: use a busca no Google",
   };
 }
 
@@ -86,7 +108,9 @@ export async function acumuladoFgv(nome: string, ini: string, fim: string, tabel
   if (n !== 12) throw new Error(`a tabela da FGV dá o acumulado de 12 meses e o período ${ini} a ${fim} tem ${n}: informe o percentual à mão`);
   const [, af] = mesAno(fim);
   const linha = rotulo(fim);
-  for (const ano of [af, af + 1]) {
+  // primeiro a página que tem a linha (dez/24 → 2025); depois as de sempre (ano do fim e o seguinte)
+  const primeira = anoPaginaFgv(nome, fim);
+  for (const ano of [...new Set([...(primeira ? [primeira] : []), af, af + 1])]) {
     const tab = await tabelaDe(paginaFgv(nome, ano));
     if (tab?.[linha]) return { percentual: tab[linha][1], url_print: urlPaginaFgv(nome, ano), linha_tabela: linha, indice: variante(nome) };
   }

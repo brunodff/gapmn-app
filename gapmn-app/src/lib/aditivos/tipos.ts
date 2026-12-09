@@ -181,6 +181,9 @@ export interface EstadoAditivo {
   /** a natureza do objeto foi escolhida na seção 2 (vale como confirmada para os filtros da tela inicial; revisão 10) */
   natureza_conferida?: boolean;
   sicaf?: ResultadoSicaf & { arquivo: string; em: string };
+  /** Consulta ao CADIN (revisão 12, 08/12/2026): o fiscal anexa o PDF e marca o resultado (a Consulta Contratante da
+   *  PGFN mostra o resultado na tela, sem relatório próprio) */
+  cadin?: { situacao: "sem_registro" | "com_registro" | null; data_consulta: string | null };
   regularidade?: ResultadoRegularidade & { fonte: "api" | "pdf"; em: string; complementos: Record<string, string> };
   ultimo_empenho?: { ne?: string; data?: string; origem: string } | null;
   gerado_em?: string;

@@ -27,7 +27,8 @@ import sys
 
 FGV_MESMO_MES = ("INCC", "INCC-M", "INCC-DI", "INCC M", "INCC DI", "INCC/FGV", "INCC-M/FGV", "INCC-DI/FGV")
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
-ROTULO_PERIODO = "Período (12 meses)"      # título da coluna na seção 3 do site (antes: "Período (12 índices)")
+ROTULO_PERIODO = "Período (12 meses)"
+PAGINA_FGV_DESDE = {"incc-m": 2025}        # 1º ano com página anual na FGV (conferido em 07/12/2026)      # título da coluna na seção 3 do site (antes: "Período (12 índices)")
 
 
 def _norm(indice):
@@ -70,7 +71,15 @@ def periodo(indice, data_orcamento, k):
     if r == "FGV_MESMO_MES":
         serie = "incc-di" if "DI" in _norm(indice) else "incc-m"
         out["linha_fgv"] = f"{MESES[fim[1] - 1]}/{str(fim[0])[2:]}"            # ex.: dez/24
-        out["pagina_fgv"] = f"https://portal.fgv.br/noticias/{serie}-{fim[0]}"
+        # páginas anuais que existem (07/12/2026): INCC-M de 2025 em diante; cada uma traz também dezembro do ano
+        # anterior (dez/24 está na de 2025). INCC-M até 2024 (exceto dez/24) e INCC-DI: sem página -> busca no Google.
+        desde = PAGINA_FGV_DESDE.get(serie)
+        ano_pg = (fim[0] if desde and fim[0] >= desde else
+                  desde if desde and fim[1] == 12 and fim[0] == desde - 1 else None)
+        out["pagina_fgv_ano"] = ano_pg
+        out["pagina_fgv"] = (f"https://portal.fgv.br/noticias/{serie}-{ano_pg}" if ano_pg else
+                             "https://www.google.com/search?q=" + f"índice {serie.split('-')[0].upper()} FGV {fim[0]}"
+                             .replace(" ", "+"))
         out["divulgacao"] = ("fim do próprio mês (INCC-M: coleta de 21 do mês anterior a 20 do mês de referência)"
                              if serie == "incc-m" else "início do mês seguinte (INCC-DI)")
     else:

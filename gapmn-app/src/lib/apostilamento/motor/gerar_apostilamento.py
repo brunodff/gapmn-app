@@ -527,6 +527,10 @@ def textos(dados, calc):
         ini = r["inicio"] + (" (data do orçamento)" if r["inicio"] == dados["data_base"] else "")
         per.append(f"{ini} a {r['fim']}")
     t["periodos"] = lista_pt(per)
+    # INCC (FGV): o período começa no mês SEGUINTE ao orçamento (12/2023 -> 01/2024 a 12/2024). Nenhum período começa
+    # na data do orçamento, então ela é informada à parte, sem parecer que 01/2024 seja a data do orçamento (07/12/2026).
+    if novos and not any(r["inicio"] == dados["data_base"] for r in novos) and novos[0]["n"] == 1:
+        t["periodos"] += f", contados a partir da data do orçamento ({dados['data_base']})"
     t["base_txt"] = base  # anual / mensal / total
     return t
 
@@ -1600,7 +1604,8 @@ def gerar_termo(dados, calc, t, caminho):
         run_md(p, dados["contratada_paragrafo"])
     else:
         run(p, f"II – CONTRATADA: {emp['nome']}", bold=True)
-        run(p, f", inscrita no CNPJ/MF sob o n° {emp['cnpj']}, com sede {emp['endereco']}, doravante denominado ")
+        run(p, f", inscrita no CNPJ/MF sob o n° {emp['cnpj']}, com sede {str(emp['endereco']).strip().rstrip('.')}, "
+               "doravante denominado ")
         run(p, "CONTRATADO", bold=True)
         reps = emp.get("representantes") or [{"nome": emp["representante"],
                                               "feminino": emp.get("representante_feminino", False)}]

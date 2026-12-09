@@ -27,7 +27,18 @@ export interface AchadosPdf {
   garantia?: Achado<{ exige: boolean; percentual: number | null }>;
   /** PDF sem texto (imagem escaneada): nada pôde ser lido */
   semTexto?: boolean;
+  /** é a MINUTA do contrato ([CONTRATADO], [CNPJ]…): contratante, contratada, representante, endereço e OM não são lidos */
+  minuta?: boolean;
 }
+
+// O Contratos.gov.br às vezes guarda a MINUTA (sem os dados da empresa) como arquivo "Contrato" (atualização da SCON de
+// 07/12/2026: CT 012/GAPMN-DACTA/2026, Parágrafo II – CONTRATADA em branco).
+const RE_MINUTA = /\[\s*(?:CONTRATAD[OA]|CNPJ|endere[çc]o|cidade|nome e fun[çc][ãa]o[^\]]*|indicar[^\]]*)\s*\]/i;
+export const pareceMinuta = (texto: string) => RE_MINUTA.test(texto.slice(0, 8000));
+export const AVISO_MINUTA = "O arquivo “Contrato” é a MINUTA, sem os dados da empresa ([CONTRATADO], [CNPJ]...). " +
+  "Contratante, contratada e representante não foram lidos dele. Substitua o arquivo no Contratos.gov.br pelo contrato " +
+  "assinado ou use “Ler PDFs” com o PDF assinado (SILOMS). Com o Parágrafo II vazio, o termo monta o texto a partir de " +
+  "Razão social, CNPJ, Endereço e Representante.";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -262,6 +273,7 @@ export function extrairDoTexto(textoBruto: string, op: { cnpjEmpresa?: string } 
   const tipo = tipoDoDocumento(t);
   const r: AchadosPdf = { tipo };
   if (t.trim().length < 80) r.semTexto = true;
+  if (tipo === "CONTRATO" && pareceMinuta(textoBruto)) r.minuta = true;
   if (tipo !== "OUTRO") {
     r.indice = acharIndice(t);
     r.clausula = acharClausula(t, tipo);
@@ -269,10 +281,12 @@ export function extrairDoTexto(textoBruto: string, op: { cnpjEmpresa?: string } 
     r.garantia = acharGarantia(t);
   }
   if (tipo === "CONTRATO" || tipo === "TERMO ADITIVO" || tipo === "APOSTILAMENTO") {
-    r.representante = acharRepresentante(t, op.cnpjEmpresa);
-    r.endereco = acharEndereco(t, op.cnpjEmpresa);
+    if (!r.minuta) {
+      r.representante = acharRepresentante(t, op.cnpjEmpresa);
+      r.endereco = acharEndereco(t, op.cnpjEmpresa);
+    }
     r.objeto = acharObjeto(t);
   }
-  if (tipo === "CONTRATO") { Object.assign(r, acharPartes(t)); r.vigencia = acharVigencia(t); }
+  if (tipo === "CONTRATO") { if (!r.minuta) Object.assign(r, acharPartes(t)); r.vigencia = acharVigencia(t); }
   return r;
 }

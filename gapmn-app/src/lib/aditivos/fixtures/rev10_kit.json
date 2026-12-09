@@ -282,7 +282,7 @@
      "endereco": "na [endereço da contratada, em Cidade/UF, CEP 00000-000]",
      "representante": "[NOME DO REPRESENTANTE DA EMPRESA]"
     },
-    "valor_atual": 120000.0,
+    "valor_atual": 120000,
     "aditivo": {
      "prorrogacao": {
       "modalidade": "com_valor",
@@ -298,7 +298,7 @@
       "registro": "AM000045/2026",
       "data_base": "01/01/2026",
       "efeitos": "01/01/2026",
-      "valor": 9600.0,
+      "valor": 9600,
       "percentual": 8,
       "pedido": "20/11/2026"
      }
@@ -339,27 +339,27 @@
     "historico": [
      {
       "documento": "Contrato inicial",
-      "valor": 100000.0
+      "valor": 100000
      },
      {
       "documento": "1º Termo Aditivo",
-      "valor": 100000.0
+      "valor": 100000
      },
      {
       "documento": "1º Termo de Apostilamento",
-      "valor": 120000.0
+      "valor": 120000
      }
     ],
     "itens": [
      {
       "item": "1",
       "descricao": "[Descrição do item 1, como no contrato]",
-      "valor_atual": 72000.0
+      "valor_atual": 72000
      },
      {
       "item": "2",
       "descricao": "[Descrição do item 2, como no contrato]",
-      "valor_atual": 48000.0
+      "valor_atual": 48000
      }
     ],
     "anexos": {},
@@ -401,25 +401,25 @@
        "codigo": "[CATSER/CATMAT]",
        "unidade": "mês",
        "quantidade": 12,
-       "preco_contratado": 6000.0,
+       "preco_contratado": 6000,
        "precos": [
         {
          "fonte": "[Fonte 1 – ex.: Compras.gov.br – UASG ___ – Pregão ___]",
          "data": "[dd/mm/aaaa]",
-         "valor": 6100.0,
-         "valor_atualizado": 6150.0
+         "valor": 6100,
+         "valor_atualizado": 6150
         },
         {
          "fonte": "[Fonte 2]",
          "data": "[dd/mm/aaaa]",
-         "valor": 6300.0,
-         "valor_atualizado": 6340.0
+         "valor": 6300,
+         "valor_atualizado": 6340
         },
         {
          "fonte": "[Fonte 3]",
          "data": "[dd/mm/aaaa]",
-         "valor": 5980.0,
-         "valor_atualizado": 6020.0
+         "valor": 5980,
+         "valor_atualizado": 6020
         }
        ]
       }
@@ -485,11 +485,12 @@
     "bol_od",
     "bol_fiscalizacao",
     "sicaf",
+    "cadin",
     "consulta_cnpj",
     "parecer_referencial",
     "atestado_adequacao"
    ],
-   "valor_novo": 129600.0,
+   "valor_novo": 129600,
    "objeto": "I - Prorrogar o Contrato nº 001/SIGLA/2026 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Repactuar os preços do Contrato nº 001/SIGLA/2026, em decorrência da Convenção Coletiva de Trabalho 2026/2026.",
    "documentos": [
     "lista",
@@ -544,7 +545,7 @@
      "endereco": "na [endereço da contratada, em Cidade/UF, CEP 00000-000]",
      "representante": "[NOME DO REPRESENTANTE DA EMPRESA]"
     },
-    "valor_atual": 120000.0,
+    "valor_atual": 120000,
     "aditivo": {
      "prorrogacao": {
       "modalidade": "com_valor",
@@ -560,7 +561,7 @@
       "registro": "AM000045/2026",
       "data_base": "01/01/2026",
       "efeitos": "01/01/2026",
-      "valor": 9600.0,
+      "valor": 9600,
       "percentual": 8,
       "pedido": "20/11/2026"
      }
@@ -601,27 +602,27 @@
     "historico": [
      {
       "documento": "Contrato inicial",
-      "valor": 100000.0
+      "valor": 100000
      },
      {
       "documento": "1º Termo Aditivo",
-      "valor": 100000.0
+      "valor": 100000
      },
      {
       "documento": "1º Termo de Apostilamento",
-      "valor": 120000.0
+      "valor": 120000
      }
     ],
     "itens": [
      {
       "item": "1",
       "descricao": "[Descrição do item 1, como no contrato]",
-      "valor_atual": 72000.0
+      "valor_atual": 72000
      },
      {
       "item": "2",
       "descricao": "[Descrição do item 2, como no contrato]",
-      "valor_atual": 48000.0
+      "valor_atual": 48000
      }
     ],
     "anexos": {},
@@ -663,25 +664,25 @@
        "codigo": "[CATSER/CATMAT]",
        "unidade": "mês",
        "quantidade": 12,
-       "preco_contratado": 6000.0,
+       "preco_contratado": 6000,
        "precos": [
         {
          "fonte": "[Fonte 1 – ex.: Compras.gov.br – UASG ___ – Pregão ___]",
          "data": "[dd/mm/aaaa]",
-         "valor": 6100.0,
-         "valor_atualizado": 6150.0
+         "valor": 6100,
+         "valor_atualizado": 6150
         },
         {
          "fonte": "[Fonte 2]",
          "data": "[dd/mm/aaaa]",
-         "valor": 6300.0,
-         "valor_atualizado": 6340.0
+         "valor": 6300,
+         "valor_atualizado": 6340
         },
         {
          "fonte": "[Fonte 3]",
          "data": "[dd/mm/aaaa]",
-         "valor": 5980.0,
-         "valor_atualizado": 6020.0
+         "valor": 5980,
+         "valor_atualizado": 6020
         }
        ]
       }
@@ -747,11 +748,12 @@
     "bol_od",
     "bol_fiscalizacao",
     "sicaf",
+    "cadin",
     "consulta_cnpj",
     "parecer_referencial",
     "atestado_adequacao"
    ],
-   "valor_novo": 129600.0,
+   "valor_novo": 129600,
    "objeto": "I - Prorrogar o Contrato nº 001/SIGLA/2026 por mais 12 (doze) meses, com renovação do valor contratual;\nII - Repactuar os preços do Contrato nº 001/SIGLA/2026, em decorrência da Convenção Coletiva de Trabalho 2026/2026.",
    "documentos": [
     "lista",
@@ -836,13 +838,13 @@
       "valor": 49612.56
      },
      "acrescimo": {
-      "valor": 105000.0,
+      "valor": 105000,
       "percentual": 10,
       "descricao": "inclusão de 1 posto de atendimento"
      },
      "supressao": null
     },
-    "valor_atual": 1050000.0,
+    "valor_atual": 1050000,
     "merito_administrativo": "Considerando que o serviço é de natureza contínua e essencial ao funcionamento da OM, que a contratada manifestou interesse na prorrogação, que a pesquisa de preços demonstrou a vantajosidade da manutenção do contrato e que a interrupção causaria prejuízo às atividades da unidade, propõe-se a prorrogação por mais 12 meses.",
     "pareceres_referenciais": [
      {
@@ -884,25 +886,25 @@
         {
          "fonte": "Compras.gov.br – UASG 000001 – Pregão 90001/2026",
          "data": "10/03/2026",
-         "valor": 1420.0,
+         "valor": 1420,
          "valor_atualizado": 1441.3
         },
         {
          "fonte": "Compras.gov.br – UASG 000002 – Pregão 90002/2026",
          "data": "22/04/2026",
-         "valor": 1380.0,
+         "valor": 1380,
          "valor_atualizado": 1396.56
         },
         {
          "fonte": "Compras.gov.br – UASG 000003 – Pregão 90003/2026",
          "data": "05/06/2026",
-         "valor": 1510.0,
+         "valor": 1510,
          "valor_atualizado": 1521.33
         },
         {
          "fonte": "Compras.gov.br – UASG 000004 – Pregão 90004/2026",
          "data": "18/07/2026",
-         "valor": 690.0,
+         "valor": 690,
          "valor_atualizado": 693.45,
          "excluido": true,
          "motivo_exclusao": "inexequível (menos de 50% da média)"
@@ -956,6 +958,7 @@
     "bol_od",
     "bol_fiscalizacao",
     "sicaf",
+    "cadin",
     "consulta_cnpj",
     "consulta_cpf_socio",
     "ficha_autorizacao",
@@ -1095,6 +1098,7 @@
     "bol_od",
     "bol_fiscalizacao",
     "sicaf",
+    "cadin",
     "consulta_cnpj",
     "parecer_referencial",
     "parecer_referencial_2",

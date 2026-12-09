@@ -2,7 +2,7 @@ import { useState } from "react";
 import { acharContratoGov, completarCadastro, type ContratoGov } from "../../lib/apostilamento/contratosGov";
 import { cadastroDoContrato, enderecoPeloCnpj, lerDocumentosOficiais, listaDaUg } from "../../lib/apostilamento/contratosGovApi";
 import { aplicarAchados } from "../../lib/apostilamento/documentosGov";
-import { extrairDoTexto, type AchadosPdf } from "../../lib/apostilamento/lerPdfs";
+import { AVISO_MINUTA, extrairDoTexto, type AchadosPdf } from "../../lib/apostilamento/lerPdfs";
 import { textoDoPdf } from "../../lib/apostilamento/pdfTexto";
 import { itensDoPdf } from "../../lib/apostilamento/tabelasPdf";
 import { paraCadastro } from "../../lib/apostilamento/itensIniciais";
@@ -127,6 +127,7 @@ export default function CompletarAutomatico({ numero, pag, inicio, ug, contratoG
       {pdfs.map(({ nome, achados: a }, i) => (
         <div key={`${nome}-${i}`} className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
           <div className="text-[11px] text-slate-500"><b className="text-slate-700">{nome}</b> · {a.tipo === "OUTRO" ? "não reconheci o documento" : a.tipo.toLowerCase()}</div>
+          {a.minuta && <div className="py-1 text-xs text-amber-700">⚠ {AVISO_MINUTA}</div>}
           {!a.indice && !a.clausula && !a.dataBase && !a.representante && !a.endereco && !a.contratante && <div className="py-1 text-xs text-slate-500">{a.semTexto
             ? "PDF sem texto (imagem escaneada): não dá para ler sozinho."
             : "Não traz índice, cláusula, data do orçamento nem as partes do contrato."}</div>}

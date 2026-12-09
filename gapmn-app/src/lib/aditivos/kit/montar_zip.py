@@ -8,7 +8,7 @@ numerados na MESMA ordem da Lista de Verificação.
 Uso:  python3 montar_zip.py dados.json pasta_dos_gerados/ saida.zip
 
 dados.json → "anexos": {"sicaf": ["sicaf.pdf"] ou "sicaf.pdf", "consulta_cnpj": "item13.pdf", ...}
-  (chaves iguais às da Lista: sicaf, consulta_cnpj, consulta_cpf_socio, pesquisa_precos, memoria_calculo,
+  (chaves iguais às da Lista: sicaf, cadin, consulta_cnpj, consulta_cpf_socio, pesquisa_precos, memoria_calculo,
    procuracao, exclusividade, vantajosidade, parecer_tecnico, anuencia_consulta, anuencia_resposta, ...)
 Vários PDFs na mesma chave são juntados num só (ex.: SICAF nível III + nível IV).
 
@@ -38,7 +38,7 @@ NOMES = {
     "disp_orcamentaria": "Declaracao de Disponibilidade Orcamentaria", "vantajosidade": "Declaracao de Vantajosidade Economica",
     "demonstrativo_saldo": "Demonstrativo de Execucao e Saldo",
     "parecer_tecnico": "Parecer Tecnico de Alteracao Contratual", "mapa_riscos": "Mapa de Riscos", "pesquisa_precos": "Pesquisa de Precos",
-    "calculadora": "Calculadora do Cidadao", "sicaf": "SICAF", "consulta_cnpj": "Regularidade CEIS-CNEP-CNJ-TCU - CNPJ",
+    "calculadora": "Calculadora do Cidadao", "sicaf": "SICAF", "cadin": "CADIN", "consulta_cnpj": "Regularidade CEIS-CNEP-CNJ-TCU - CNPJ",
     "consulta_cpf_socio": "Regularidade - CPF do socio", "procuracao": "Procuracao",
     "exclusividade": "Atestado de Exclusividade", "ficha_autorizacao": "Ficha de Autorizacao da Prorrogacao",
     "atestado_adequacao": "Atestado de Adequacao ao Parecer Referencial", "memoria_calculo": "Memoria de Calculo - Reajuste",

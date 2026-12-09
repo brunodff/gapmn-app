@@ -125,6 +125,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      },
@@ -434,6 +438,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -746,6 +754,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -1161,6 +1173,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      },
@@ -1388,6 +1404,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      }
@@ -1582,6 +1602,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -1951,6 +1975,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -2369,6 +2397,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -2797,6 +2829,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      },
@@ -3075,6 +3111,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -3416,6 +3456,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -3882,6 +3926,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      },
@@ -4147,6 +4195,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -4448,6 +4500,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",
@@ -4948,6 +5004,10 @@
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
      },
      {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
+     },
+     {
       "chave": "consulta_cnpj",
       "texto": "Comprovante de consulta de regularidade junto ao CEIS, CNJ e Lista de Licitantes Inidôneos (TCU) para o CNPJ da contratada."
      },
@@ -5235,6 +5295,10 @@
      {
       "chave": "sicaf",
       "texto": "Comprovante de consulta à situação da contratada junto ao SICAF (a contratada deverá, ao menos, não estar impedida de licitar; possuir os níveis cadastrados I e II; nível III com certidões da Receita Federal, FGTS e Trabalhista válidas; e nível IV ao menos com certidão municipal válida)."
+     },
+     {
+      "chave": "cadin",
+      "texto": "Comprovante de consulta ao CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal, para o CNPJ da contratada (consulta prévia obrigatória – art. 6º, III, da Lei nº 10.522/2002; a contratada não pode estar inscrita no CADIN – art. 6º-A da mesma Lei; para conseguir a consulta ao CADIN, o usuário deve ter acesso ao sistema)."
      },
      {
       "chave": "consulta_cnpj",

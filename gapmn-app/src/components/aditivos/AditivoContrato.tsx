@@ -11,7 +11,7 @@ import { ALTERACOES, NATUREZAS, type Alteracao, type AnexoGuardado, type DadosAd
 import { cadastroParaVinculo, dataReferencia, reajusteDoBloco, reajusteMudou, reajustePendente } from "../../lib/aditivos/vinculo";
 import QuadroReajuste from "./QuadroReajuste";
 import MapaRiscos from "./MapaRiscos";
-import { Regularidade, Sicaf } from "./Consultas";
+import { Cadin, Regularidade, Sicaf } from "./Consultas";
 import { anexosVazios, apagarAnexos, baixarAnexo, guardarAnexo, type AnexosConsultas, type Arquivo } from "../../lib/aditivos/anexos";
 import { MemoriaAditivo, PesquisaAditivo } from "./PesquisaMemoria";
 import { acharUnidade, type UnidadeApoiada } from "../../lib/apostilamento/unidades";
@@ -32,7 +32,7 @@ const PERFIS_SCON = ["SCON", "ADMIN", "DEV"];
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 /** Itens da Lista que o fiscal junta como PDF (anuência, parecer técnico, procuração…): os outros o site gera ou têm tela própria */
-const ITENS_COM_TELA = ["sicaf", "consulta_cnpj", "consulta_cpf_socio", "memoria_calculo", "bol_aci", "bol_od", "bol_fiscalizacao", "calculadora"];
+const ITENS_COM_TELA = ["sicaf", "cadin", "consulta_cnpj", "consulta_cpf_socio", "memoria_calculo", "bol_aci", "bol_od", "bol_fiscalizacao", "calculadora"];
 const anexavel = (chave: string) => !chave.startsWith("parecer_referencial") && !GERADOS_PELO_SITE.includes(chave) && !ITENS_COM_TELA.includes(chave);
 
 const INFO_EXCEPCIONAL = "Lei nº 8.666/1993, art. 57, § 4º: em caráter excepcional, devidamente justificado e mediante autorização da autoridade superior, o prazo dos serviços contínuos (art. 57, II – até 60 meses) pode ser prorrogado por até 12 meses. Usa-se quando o contrato já chegou ao limite de 60 meses. Sempre vai para análise jurídica (CJU): não há parecer referencial para esse caso. Na Lei 14.133 não existe essa figura: os contínuos podem ser prorrogados até 10 anos (art. 107).";
@@ -138,11 +138,11 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
   const unidadeOm = useMemo(() => (unidades && d ? acharUnidade(unidades, d.om_signataria.sigla) : null), [unidades, d]);
   const an = useMemo(() => (dx ? analisarPareceres(dx, hoje) : null), [dx, hoje]);
   const itens = useMemo(() => (dx ? itensDaLista(dx, hoje) : []), [dx, hoje]);
-  const alertas = useMemo(() => (dx && e ? alertasDoAditivo(dx, e, hoje, { sicaf: anexos.sicaf.length > 0, regularidade: !!(anexos.consolidada || anexos.item13), pesquisaExterna },
+  const alertas = useMemo(() => (dx && e ? alertasDoAditivo(dx, e, hoje, { sicaf: anexos.sicaf.length > 0, regularidade: !!(anexos.consolidada || anexos.item13), pesquisaExterna, cadin: !!listaArq.cadin?.length },
     { unidadeCadastrada: unidades ? !!unidadeOm : null }).concat(alertasParecer(dx, printsEfetivos.length), alertasSaldo(dx),
       ta && ta.numeros.length && dx.numero_aditivo !== ta.proximo ? [{ nivel: "atencao" as const, texto: `Nº do termo aditivo: pelos TAs já assinados (${ta.numeros.map((x) => `${x}º`).join(", ")}) o próximo é o ${ta.proximo}º, e este está como ${dx.numero_aditivo ?? "?"}º.`, secao: "contrato" }] : [],
       ta && ta.faltando.length ? [{ nivel: "info" as const, texto: `TA não localizado nos documentos nem no histórico: ${ta.faltando.map((x) => `${x}º`).join(", ")} (confira no SILOMS).`, secao: "contrato" }] : []) : []),
-    [dx, e, hoje, anexos, unidades, unidadeOm, printsEfetivos, ta, pesquisaExterna]);
+    [dx, e, hoje, anexos, unidades, unidadeOm, printsEfetivos, ta, pesquisaExterna, listaArq]);
   const bloqueios = alertas.filter((a) => a.bloqueia);
   // o .zip: o que o site gera + o que está anexado (memória da aba, restaurada do que ficou guardado no aditivo)
   const temArquivo = (c: string) => (dx ? geradosPrevistos(dx, hoje).includes(c) : false) || (c === "sicaf" && anexos.sicaf.length > 0)
@@ -166,7 +166,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
     const complementos: Record<string, Arquivo> = {};
     for (const [k, a] of Object.entries(i13.complementos ?? {})) { const x = await um(a); if (x) complementos[k] = x; }
     const outros: Record<string, Arquivo[]> = {};
-    for (const [k, l] of Object.entries(g)) if (anexavel(k) || k === "pesquisa_precos") outros[k] = await varios(l);
+    for (const [k, l] of Object.entries(g)) if (anexavel(k) || k === "pesquisa_precos" || k === "cadin") outros[k] = await varios(l);
     if (!vivo()) return;
     setAnexos((x) => ({ ...x, sicaf, item13, consolidada, complementos }));
     setMemoria(mem); setListaArq(outros); setRestaurando(false);
@@ -739,8 +739,12 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         <MapaRiscos riscos={d.riscos} tipo={e.tipo_risco} onChange={(r) => mudar((x) => ({ ...x, riscos: r }))} onTipo={(t) => mudarE({ tipo_risco: t })} />
       </Secao>
 
-      <Secao titulo="8. SICAF (obrigatório)">
+      <Secao titulo="8. SICAF e CADIN (obrigatórios)">
         <Sicaf estado={e} anexos={anexos} onEstado={mudarE} onAnexos={aoAnexar} />
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <h4 className="mb-1 text-xs font-semibold text-slate-700">CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal</h4>
+          <Cadin estado={e} arquivos={listaArq.cadin ?? []} onAnexar={(f) => void anexarItem("cadin", f)} onRemover={(i) => removerItem("cadin", i)} onEstado={mudarE} />
+        </div>
       </Secao>
 
       <Secao titulo="9. Regularidade CEIS / CNEP / CNJ / TCU (obrigatório)">

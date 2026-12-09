@@ -65,6 +65,26 @@ def url_pagina(nome_indice, ano, ancora=True):
     return url
 
 
+# Páginas anuais da FGV que EXISTEM (conferido em 07/12/2026): INCC-M 2025 e 2026. Cada página traz os meses do ano
+# e também a linha de DEZEMBRO DO ANO ANTERIOR (a de 2025 tem dez/24; a de 2026 tem dez/25). Não há página do INCC-M
+# de 2024 para trás nem do INCC-DI: esses endereços caem na lista de notícias da FGV (/noticias).
+PRIMEIRO_ANO_PAGINA = {"INCC-M": 2025}
+
+
+def ano_pagina(nome_indice, mes_fim):
+    """Ano da página anual da FGV que mostra a linha do último mês do período, ou None se não houver página.
+    ex.: INCC-M até 12/2024 -> 2025 (a linha dez/24 está na página de 2025); até 12/2025 -> 2025; até 11/2024 -> None."""
+    mf, af = _mmaaaa(mes_fim)
+    ini = PRIMEIRO_ANO_PAGINA.get(variante(nome_indice))
+    if not ini:
+        return None
+    if af >= ini:
+        return af
+    if mf == 12 and af == ini - 1:
+        return ini
+    return None
+
+
 def url_google(nome_indice, ano):
     return "https://www.google.com/search?q=" + quote(f"índice {variante(nome_indice).split('-')[0]} FGV {ano}")
 
@@ -72,10 +92,18 @@ def url_google(nome_indice, ano):
 def links(nome_indice, mes_ini, mes_fim):
     """Links para o site mostrar no lugar do link da Calculadora do Cidadão."""
     _, af = _mmaaaa(mes_fim)
-    return {"fonte": "FGV", "indice": variante(nome_indice), "periodo": f"{mes_ini} a {mes_fim}",
-            "linha_tabela": rotulo(mes_fim), "coluna": "Acumulado 12 meses",
-            "url_print": url_pagina(nome_indice, af), "url_pagina_ano_seguinte": url_pagina(nome_indice, af + 1),
-            "url_google": url_google(nome_indice, af)}
+    ano = ano_pagina(nome_indice, mes_fim)
+    out = {"fonte": "FGV", "indice": variante(nome_indice), "periodo": f"{mes_ini} a {mes_fim}",
+           "linha_tabela": rotulo(mes_fim), "coluna": "Acumulado 12 meses", "pagina_ano": ano,
+           "url_print": url_pagina(nome_indice, ano) if ano else url_google(nome_indice, af),
+           "url_pagina_ano_seguinte": url_pagina(nome_indice, (ano or af) + 1),
+           "url_google": url_google(nome_indice, af)}
+    if ano and ano != af:
+        out["aviso"] = f"a linha {rotulo(mes_fim)} está na página de {ano} da FGV (não há página de {af})"
+    elif not ano:
+        out["aviso"] = (f"a FGV não tem página anual do {variante(nome_indice)} com a linha {rotulo(mes_fim)}: "
+                        "buscar no Google ou no release mensal da FGV")
+    return out
 
 
 def _texto(html):
@@ -106,7 +134,8 @@ def acumulado_12m(nome_indice, mes_ini, mes_fim, html_por_ano=None, timeout=30):
                          f"tem {meses_entre(mes_ini, mes_fim)} meses. Informe o percentual manualmente.")
     _, af = _mmaaaa(mes_fim)
     chave = rotulo(mes_fim)
-    for ano in (af, af + 1):
+    ap = ano_pagina(nome_indice, mes_fim)
+    for ano in ([ap] if ap else []) + [a for a in (af, af + 1) if a != ap]:
         if html_por_ano is not None:
             html = html_por_ano.get(ano)
         else:
