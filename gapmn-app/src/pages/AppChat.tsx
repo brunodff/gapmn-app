@@ -1246,9 +1246,8 @@ function AdminUsersPanel() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("profiles")
-        .select("id, nome_guerra, email, setor")
-        .order("nome_guerra");
+      // o e-mail dos usuários só sai pela função de ADMIN/DEV (revisão de segurança, 09/12/2026)
+      const { data } = await supabase.rpc("perfis_com_email");
       setUsers((data ?? []) as AdminProfile[]);
       setLoading(false);
     })();

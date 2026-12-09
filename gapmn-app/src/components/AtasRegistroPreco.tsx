@@ -907,8 +907,9 @@ const DEFAULT_APT: AptConfig = {
   representanteNome: "SUSAN KELLY PRADO ANDRADE Cel Int",
   representantePortaria: "PORTARIA GABAER n°1208/GC1, de 06 de setembro de 2024",
   representanteBoletim: "BOLETIM DO COMANDO DA AERONÁUTICA n°56, de 24 março de 2024",
-  representanteCpf: "708.595.071-49",
-  representanteIdentidade: "510352 COMAER",
+  // CPF e identidade não ficam no código (o repositório e o site são públicos): preencher na configuração
+  representanteCpf: "",
+  representanteIdentidade: "",
   gapmn_sede: "AV. PRESIDENTE KENNEDY, 1700 MANAUS-AM",
   gapmn_cnpj: "00.394.429/0188-24",
   periodoReajusteInicio: "",
