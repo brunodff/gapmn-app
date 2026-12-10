@@ -31,6 +31,20 @@
     .header-sub   { font-size: 10px; color: #475569; margin-top: 1px; }
     #dev-trigger  { font-size: 9px; color: #1e3a5f; cursor: pointer; user-select: none; padding: 2px 4px; }
 
+    /* ── Aviso de versão nova (atualizacao.js) ────────────────────────────── */
+    .aviso-versao { margin: 8px 10px 0; padding: 8px 10px; border: 1px solid #b45309; border-radius: 8px; background: rgba(120,53,15,.35); font-size: 11px; color: #fde68a; }
+    .aviso-versao[hidden], .aviso-versao [hidden] { display: none; }
+    .av-linha { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; color: #fcd34d; }
+    .av-linha span { flex: 1; }
+    .av-fechar { background: none; border: none; color: #fbbf24; cursor: pointer; font-size: 12px; padding: 0 2px; }
+    .av-mudancas { margin-top: 4px; color: #fef3c7; white-space: pre-line; }
+    .av-acoes { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .av-baixar { background: #d97706; color: #1c1917; font-weight: 700; border-radius: 6px; padding: 3px 9px; text-decoration: none; }
+    .av-baixar:hover { background: #f59e0b; }
+    .av-como { background: none; border: 1px solid #b45309; color: #fde68a; border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+    .av-passos { margin: 6px 0 0; padding-left: 16px; color: #fef3c7; }
+    .av-passos li { margin-top: 2px; }
+
     /* ── Status badge ─────────────────────────────────────────────────────── */
     .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; }
     .badge-idle       { background: #1e293b; color: #64748b; }
@@ -187,6 +201,14 @@
     .sp-forn { color: #64748b; font-size: 10.5px; margin-left: 4px; }
     .sp-aviso { font-size: 10.5px; color: #fbbf24; margin-top: 3px; }
     .sp-nao-emp { color: #f87171; font-weight: 600; }
+    .sp-avulsa { color: #93c5fd; font-weight: 600; }
+    .sp-rm { margin-left: auto; background: none; border: 1px solid #475569; color: #94a3b8; border-radius: 5px; font-size: 10px; padding: 1px 6px; cursor: pointer; }
+    .sp-rm:hover { color: #f87171; border-color: #7f1d1d; }
+    .sp-drop { border: 1.5px dashed #3b82f6; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: rgba(30,58,138,.12); }
+    .sp-drop:hover, .sp-drop:focus-visible, .sp-drop.drag-over { background: rgba(30,58,138,.3); border-color: #60a5fa; outline: none; }
+    .sp-drop-tit { font-size: 12px; font-weight: 700; color: #bfdbfe; }
+    .sp-drop .sp-dica { margin-top: 3px; }
+    #sp-drop-msg .sp-ok, #sp-drop-msg .sp-falta { display: block; }
     .sp-campos { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; margin-top: 6px; }
     .sp-campos label { font-size: 9.5px; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
     .sp-campos .form-input { padding: 5px 7px; font-size: 11px; margin-top: 2px; text-transform: none; }
@@ -588,6 +610,24 @@
   </div>
 </div>
 
+<!-- Aviso de versão nova: só aparece se a versão publicada no gapmn.app for mais nova (atualizacao.js) -->
+<div id="aviso-versao" class="aviso-versao" role="status" hidden>
+  <div class="av-linha">
+    <span id="aviso-versao-texto"></span>
+    <button id="aviso-versao-fechar" class="av-fechar" title="Fechar o aviso">✕</button>
+  </div>
+  <div id="aviso-versao-mudancas" class="av-mudancas" hidden></div>
+  <div class="av-acoes">
+    <a id="aviso-versao-baixar" class="av-baixar" href="https://gapmn.app/gapmn-empenho-bot.zip" target="_blank" rel="noopener">⬇ Baixar a versão nova</a>
+    <button id="aviso-versao-como" class="av-como">Como atualizar</button>
+  </div>
+  <ol id="aviso-versao-passos" class="av-passos" hidden>
+    <li>Descompacte o .zip <b>por cima da pasta</b> onde o robô está instalado. Na mesma pasta, o ID e as configurações continuam.</li>
+    <li>Abra <b>chrome://extensions</b> (no Edge, edge://extensions; no Firefox, about:debugging) e clique em ↻ (Recarregar) no Robô de Empenhos.</li>
+    <li>Feche o painel e abra de novo.</li>
+  </ol>
+</div>
+
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- SCREEN: Perfil / Identificação                                        -->
 <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -660,7 +700,7 @@
     <span class="action-icon">📁</span>
     <div>
       <div class="action-title">CRIAR SUBPROCESSOS NO SILOMS</div>
-      <div class="action-sub">Depois do empenho emitido: um por solicitação, com a solicitação e o SICAF anexados</div>
+      <div class="action-sub">Das solicitações empenhadas ou só do PDF da solicitação, sem empenhar: um por solicitação, com a solicitação e o SICAF anexados</div>
     </div>
   </button>
 
@@ -819,6 +859,14 @@
         <button id="sp-cfg-alterar" class="eg-btn" type="button" style="margin:0">✏ Alterar</button>
       </div>
     </section>
+
+    <!-- Subprocesso sem empenho: a solicitação entra direto pelo PDF -->
+    <div id="sp-drop" class="sp-drop" role="button" tabindex="0" title="Escolher o PDF da solicitação">
+      <div class="sp-drop-tit">📄 Arraste aqui o PDF da solicitação</div>
+      <div class="sp-dica">ou clique para escolher. Entra na lista sem precisar empenhar. A declaração do SICAF pode vir junto.</div>
+      <input type="file" id="sp-file" accept="application/pdf,.pdf" multiple hidden>
+    </div>
+    <div id="sp-drop-msg" class="sp-dica" style="display:none"></div>
 
     <div id="sp-lista"></div>
 

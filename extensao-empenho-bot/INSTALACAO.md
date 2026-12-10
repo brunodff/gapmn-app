@@ -79,6 +79,33 @@ a ele o PDF da solicitação e o da declaração do SICAF (substitui a extensão
 - Se o botão de inserir documento não for achado, o log lista os botões da tela —
   mande o print para ajustar.
 
+## Aviso de versão nova (versão 2.10.1)
+
+- Ao abrir o painel, o robô compara a sua versão com a publicada no gapmn.app. Se houver uma mais nova,
+  aparece uma faixa amarela no topo com o link do pacote e o botão **Como atualizar**.
+- Para atualizar: descompacte o .zip **por cima da mesma pasta** (assim o ID e as configurações
+  continuam), clique em ↻ no Robô de Empenhos em `chrome://extensions` (Edge: `edge://extensions`;
+  Firefox: `about:debugging`) e abra o painel de novo.
+- A faixa só avisa: o robô continua funcionando na versão instalada. O ✕ fecha até a próxima abertura.
+- Instalado pela Chrome Web Store, a própria loja atualiza e a faixa não aparece.
+- Quem publicar uma versão nova atualiza a linha `robo-empenhos` da tabela `extensao_versoes`
+  (versão, mudanças e link).
+
+## Subprocesso só pelo PDF, sem empenhar (versão 2.10.0)
+
+- Na tela **Criar subprocessos no SILOMS** há a área "Arraste aqui o PDF da solicitação" (ou clique
+  para escolher). O robô lê o número, o fornecedor, o CNPJ, o PAG e a UG Credora e põe a solicitação na
+  lista **já marcada**, com "sem empenho". Não precisa passar pela fila do Contratos.gov.br.
+- O PDF da solicitação fica guardado e é anexado ao subprocesso.
+- **SICAF:** com o SICAF aberto e logado numa aba (Consulta › Situação do Fornecedor), o robô baixa a
+  declaração sozinho logo depois de ler a solicitação e, de novo, ao clicar em Criar (para as que ainda
+  faltarem). Sem o SICAF aberto, ou se não der, a tela diz o motivo (aba fechada, login, declaração de
+  outro CNPJ…) e o subprocesso pode ir sem ela. A declaração também pode ser arrastada junto.
+- Se a solicitação já passou pela fila de empenho, vale aquele registro (com a NE); o PDF só completa
+  o PAG que faltar.
+- Depois de criado, o nº do subprocesso fica anotado e a solicitação deixa de vir marcada. O ✕ tira
+  da lista uma solicitação que entrou pelo PDF.
+
 ## Anulação/reforço espera todos os itens da NE (versão 2.9.3)
 
 - A tela do Subelemento da alteração traz os itens da NE pelo servidor, 10 por página. O

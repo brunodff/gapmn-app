@@ -14,6 +14,7 @@ import {
 import { guardarPdf, chaveSolicitacao, chaveSicaf } from '../runner/arquivos.js';
 import { setupSubprocessos, abrirSubprocessos } from './subprocessos.js';
 import './uso.js';
+import { verificarVersaoNova } from './atualizacao.js';
 
 // ── Lista de unidades da FAB ──────────────────────────────────────────────────
 const FAB_UNITS = [
@@ -162,6 +163,7 @@ async function init() {
   }
 
   globalThis.registrarUsoExtensao('robo-empenhos', unidadeCompraDoPerfil() || null);
+  verificarVersaoNova();   // só avisa, sem esperar: a tela abre do mesmo jeito
 
   if (!userProfile) {
     showScreen('profile');

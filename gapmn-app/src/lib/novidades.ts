@@ -6,6 +6,10 @@
 export type Novidade = { data: string; texto: string };
 
 export const NOVIDADES: Novidade[] = [
+  { data: "2026-12-10", texto: "Robô de Empenhos 2.10.1: avisa no painel quando sai versão nova e cria subprocesso só com o PDF da solicitação" },
+  { data: "2026-12-09", texto: "Termos Aditivos: consulta ao CADIN na Lista de Verificação, logo depois do SICAF" },
+  { data: "2026-12-09", texto: "Reajustes e Termos Aditivos: vídeos educativos na barra de ajuda" },
+  { data: "2026-12-09", texto: "Reajustes: link da FGV na página certa do ano e aviso quando o PDF lido é a minuta" },
   { data: "2026-12-09", texto: "Segurança: cadastro só com e-mail @fab.mil.br e envios de e-mail e WhatsApp protegidos" },
   { data: "2026-12-07", texto: "Sugestões e melhorias: escreva no campo do menu lateral" },
   { data: "2026-12-07", texto: "Reajustes e Termos Aditivos: filtro por UG (a escolha fica guardada no navegador)" },
