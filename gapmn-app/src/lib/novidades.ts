@@ -6,6 +6,7 @@
 export type Novidade = { data: string; texto: string };
 
 export const NOVIDADES: Novidade[] = [
+  { data: "2026-12-11", texto: "Encerramento e Rescisão: o fiscal gera tudo e envia à SCON, que confere, faz os sistemas e conclui" },
   { data: "2026-12-11", texto: "Contratos: abas Encerramento, Rescisão e Conta Vinculada, com a Lista e os documentos da SCON" },
   { data: "2026-12-11", texto: "Conta Vinculada: vídeo e Guia do Fiscal na própria tela" },
   { data: "2026-12-10", texto: "Termos Aditivos: radar dos contratos que vencem em 150 dias e calendário da prorrogação" },

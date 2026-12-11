@@ -201,18 +201,51 @@ def montar_itens(d, c):
         add("transicao", "Continuidade do serviço: novo contrato vigente ou justificativa de não continuidade",
             "TCU – Licitações e Contratos, item 6.4.1")
     if c["tot"]["anular"] > 0:
-        add("anulacao", "Anulação dos saldos de empenho não utilizados (SIAFI) e ajuste do saldo no SILOMS", "Manual I, item 4.2.34")
+        add("anulacao", "Anulação dos saldos de empenho não utilizados no SIAFI", "Manual I, item 4.2.34")
     if c["saldo_nao_executado"]:
         add("baixa_812", "Baixa do saldo contratual não executado na conta 8.1.2.3.1.02.01 (RC, situação LDV015)",
             "Orientação DIREF – saneamento de saldos")
-    add("termo", "Termo de Encerramento do Contrato assinado", "Manual I, item 4.2.38",
+    add("termo", "Termo de Encerramento do Contrato (gerado pelo fiscal) assinado", "Manual I, item 4.2.38",
         lambda p, n: termo_encerramento(d, c, p, n), "Termo de Encerramento do Contrato")
-    add("relatorio_final", "Relatório Final no Contratos.gov.br" + (" – só depois do último pagamento" if cond["exec_np"] else "")
+    add("relatorio_final", "Encerramento no Contratos.gov.br: Relatório Final" + (" – só depois do último pagamento" if cond["exec_np"] else "")
         + " e anexação do Termo de Encerramento",
         ("Lei 14.133, art. 174, § 3º, VI, “d”; " if l14 else "") + "Decreto 11.246/2022, art. 21, VI; Manual I, 4.2.38–4.2.39",
         lambda p, n: relatorio_final(d, c, p, n), "Relatorio Final - Dados para o Contratos.gov.br")
-    add("siloms", "Atualização do contrato no SILOMS (encerrado) e arquivamento do PAG", "Manual I, item 4.2.35")
-    return it
+    add("siloms", "Encerramento do contrato no SILOMS e arquivamento do PAG", "Manual I, item 4.2.35")
+    return fluxo_scon(it, c)
+
+
+# ---------------------------------------------------------------------------- fluxo fiscal → SCON (rev4)
+# O fiscal (Gestor do Contrato) gera TODOS os documentos – inclusive o Termo de Encerramento –, monta o subprocesso e
+# envia à Seção de Contratos. A SCON confere e, estando tudo certo e assinado, retira os saldos (SILOMS e SIAFI) e
+# encerra o contrato nos sistemas (Contratos.gov.br e SILOMS).
+RESP = {
+    "recebimento": "Fiscal", "relatorio_execucao": "Fiscal", "demonstrativo": "Fiscal", "exec_np": "Fiscal",
+    "pagamento": "Setor Financeiro", "sem_pendencia": "Fiscal", "checklist_trab": "Fiscal", "oficio_verbas": "Fiscal / OD",
+    "verbas": "Empresa / Fiscal", "conta_banco": "Fiscal / Setor Financeiro", "conta_retida": "Fiscal",
+    "garantia_doc": "Fiscal", "garantia_aut": "OD", "garantia_of": "Fiscal / OD", "garantia_emit": "Fiscal / OD",
+    "garantia_ret": "Fiscal", "multas": "Fiscal", "pedidos": "Fiscal", "bens": "Fiscal", "transicao": "Fiscal",
+    "termo": "Fiscal / OD", "subprocesso": "Fiscal", "conferencia_scon": "SCON", "saldo_siloms": "SCON",
+    "anulacao": "SCON", "baixa_812": "SCON", "relatorio_final": "SCON", "siloms": "SCON",
+}
+ORDEM_SCON = ["saldo_siloms", "anulacao", "baixa_812", "relatorio_final", "siloms"]
+
+
+def fluxo_scon(it, c):
+    """Reordena: documentos do fiscal → termo → subprocesso → conferência da SCON → sistemas (SCON); põe o responsável."""
+    por_chave = {x[0]: x for x in it}
+    fiscal = [x for x in it if x[0] not in ORDEM_SCON]
+    novos = {
+        "subprocesso": ("subprocesso", "Subprocesso montado pelo fiscal com toda a documentação desta Lista (inclusive o Termo "
+                        "de Encerramento assinado) e enviado à Seção de Contratos", "Rotina SCON/GAP-MN", None, None),
+        "conferencia_scon": ("conferencia_scon", "Conferência pela Seção de Contratos: documentos, valores, saldos e "
+                             "assinaturas (havendo pendência, devolve ao fiscal)", "Manual I, item 4.2.34", None, None),
+        "saldo_siloms": ("saldo_siloms", "Retirada do saldo remanescente do contrato no SILOMS", "Manual I, itens 4.2.34 e 4.2.35",
+                         None, None),
+    }
+    seq = fiscal + [novos["subprocesso"], novos["conferencia_scon"], novos["saldo_siloms"]] + \
+        [por_chave[k] for k in ORDEM_SCON if k in por_chave and k != "saldo_siloms"]
+    return [(ch, texto, RESP.get(ch, "Fiscal"), base, ger, arq) for ch, texto, base, ger, arq in seq]
 
 
 def lista_verificacao(d, c, itens, pasta, nome):
@@ -236,14 +269,17 @@ def lista_verificacao(d, c, itens, pasta, nome):
     ])
     sit = d.get("lista", {}) or {}
     linhas, nao = [], []
-    for n, (ch, texto, base, ger, arq) in enumerate(itens, 1):
+    for n, (ch, texto, resp, base, ger, arq) in enumerate(itens, 1):
         val = sit.get(ch, True if ger else None)
         if val is False:
             nao.append(f"item {n} – {(d.get('nao_anexados') or {}).get(ch, marcador('justificativa'))}")
-        linhas.append([str(n), texto + (f" (gerado – arquivo {n:02d})" if ger else ""), base,
+        linhas.append([str(n), texto + (f" (gerado – arquivo {n:02d})" if ger else ""), resp, base,
                        "X" if val is True else "", "X" if val is False else ""])
-    tabela(doc, ["Nº", "Documento / providência", "Fundamento", "SIM", "NÃO"], linhas, [1.0, 8.8, 5.0, 1.1, 1.1],
-           size=9, alinhar=["c", "e", "e", "c", "c"])
+    tabela(doc, ["Nº", "Documento / providência", "Responsável", "Fundamento", "SIM", "NÃO"], linhas,
+           [0.9, 7.6, 2.4, 3.9, 1.1, 1.1], size=8.5, alinhar=["c", "e", "c", "e", "c", "c"])
+    par(doc, "Fluxo: o fiscal gera os documentos (inclusive o Termo), monta o subprocesso e envia à Seção de Contratos; a SCON "
+             "confere e, estando tudo certo e assinado, retira os saldos no SILOMS e no SIAFI e encerra o contrato no "
+             "Contratos.gov.br e no SILOMS.", size=8, italic=True, depois=4)
     obs = nao + [t for cor, t in c["alertas"] if cor == "🔴"]
     if d.get("observacao"):
         obs.append(d["observacao"])
@@ -301,15 +337,18 @@ def demonstrativo(d, c, pasta, nome):
     prov = []
     for e in c["empenhos"]:
         if e["anular"] > 0:
-            prov.append(f"anular no SIAFI o saldo de R$ {fmt_brl(e['anular'])} da {e.get('numero')} e ajustar o SILOMS;")
+            prov.append(f"anular no SIAFI o saldo de R$ {fmt_brl(e['anular'])} da {e.get('numero')};")
         if float(e.get("executado_nao_pago", 0)) > 0:
             prov.append(f"manter R$ {fmt_brl(e.get('executado_nao_pago'))} na {e.get('numero')} para pagamento do executado;")
     if c["saldo_nao_executado"]:
         prov.append(f"baixar R$ {fmt_brl(c['saldo_nao_executado'])} na conta 8.1.2.3.1.02.01 (RC, situação LDV015), depois de "
                     "conferir o saldo da empresa no Tesouro Gerencial;")
-    if c["cond"]["exec_np"]:
-        prov.append("lançar o Relatório Final no Contratos.gov.br somente após o último pagamento;")
-    prov.append("registrar o encerramento no SILOMS e arquivar o PAG.")
+    prov.insert(0, "conferir o subprocesso enviado pelo fiscal (documentos, valores e assinaturas);")
+    prov.append("retirar do SILOMS o saldo remanescente do contrato"
+                + (f" (R$ {fmt_brl(c['tot']['anular'])} a anular nas notas de empenho)" if c["tot"]["anular"] > 0 else "") + ";")
+    prov.append("encerrar no Contratos.gov.br: anexar o Termo de Encerramento e lançar o Relatório Final"
+                + (" somente após o último pagamento" if c["cond"]["exec_np"] else "") + ";")
+    prov.append("encerrar o contrato no SILOMS e arquivar o PAG.")
     for i, p in enumerate(prov):
         par(doc, f"{chr(97 + i)}) {p}", recuo_esq=0.6, depois=2)
     data_assinatura(doc, texto="Data conforme assinatura eletrônica.")
@@ -518,7 +557,7 @@ def gerar(dados_json, pasta):
     itens = montar_itens(d, c)
     os.makedirs(pasta, exist_ok=True)
     arquivos = [lista_verificacao(d, c, itens, pasta, "00 - Lista de Verificacao do Encerramento.docx")]
-    for n, (_ch, _t, _b, ger, arq) in enumerate(itens, 1):
+    for n, (_ch, _t, _r, _b, ger, arq) in enumerate(itens, 1):
         if ger:
             arquivos.append(ger(pasta, f"{n:02d} - {arq}.docx"))
     resumo = [f"ENCERRAMENTO – {nome_contrato(d)} – PAG {d.get('pag')}", ""]

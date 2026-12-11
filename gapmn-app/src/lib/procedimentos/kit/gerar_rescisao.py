@@ -335,7 +335,7 @@ def montar_itens(d, c):
     if uni:
         add("defesa", "Defesa prévia da contratada ou certidão de decurso do prazo sem manifestação", "Manual I, itens 4.4.27 e 4.4.30")
         add("analise_defesa", "Análise da defesa pelo gestor do contrato (complemento do Parecer Técnico)", "Manual I, item 4.4.28")
-    add("minuta", "Minuta do Termo de Rescisão e manifestação jurídica específica da CJU",
+    add("minuta", "Minuta do Termo de Rescisão (gerada pelo fiscal) e manifestação jurídica específica da CJU",
         "Manual I, item 4.2.30; Parecer nº 00029/2023/CGGP/DECOR/CGU/AGU",
         lambda p, n: termo_rescisao(d, c, p, n),
         {"unilateral": "Termo de Rescisao Unilateral (MINUTA)", "amigavel": "Termo de Rescisao Amigavel (MINUTA)",
@@ -348,12 +348,13 @@ def montar_itens(d, c):
             lambda p, n: oficio_decisao(d, c, p, n), "Oficio - Notificacao da Decisao")
         add("recurso", "Recurso e decisão (reconsideração ou autoridade superior), se houver",
             "Lei 14.133, art. 165, § 2º" if l14 else "Lei 8.666, art. 109, § 4º")
-    add("termo", "Termo de Rescisão assinado (data = assinatura, dentro da vigência)", "Manual I, item 4.2.31")
+    add("termo", "Termo de Rescisão assinado pelo Ordenador de Despesas e pela contratada (data = assinatura, dentro da "
+                 "vigência)", "Manual I, item 4.2.31")
     add("publicacao", "Termo de Extinção no Contratos.gov.br (Data Vig. Fim = data da rescisão), extrato no DOU"
         + (" e envio ao PNCP" if l14 else ""), "Manual I, item 4.2.33",
         lambda p, n: roteiro(d, c, p, n), "Extrato e roteiro do Contratos.gov.br")
-    add("siafi", "Apropriação no SIAFI, anulação dos saldos de empenho e baixa na conta 8.1.2.3.1.02.01", "Manual I, item 4.2.34")
-    add("siloms_portal", "Registro no SILOMS e no Portal da FAB", "Manual I, item 4.2.35")
+    add("siafi", "Anulação dos saldos de empenho no SIAFI, apropriação e baixa na conta 8.1.2.3.1.02.01", "Manual I, item 4.2.34")
+    add("siloms_portal", f"Registro da {evento} do contrato no SILOMS e no Portal da FAB", "Manual I, item 4.2.35")
     # ---- condição: executado e não pago (depois da rescisão)
     if cond["exec_np"]:
         add("pagamento", "Liquidação e pagamento das parcelas executadas" + (" – ou retenção até o limite dos prejuízos e multas"
@@ -414,7 +415,54 @@ def montar_itens(d, c):
         "Lei 14.133, art. 90, § 7º" if l14 else "Lei 8.666, art. 24, XI; ON AGU 79/2023")
     add("relatorio_final", "Relatório Final no Contratos.gov.br (depois do Termo de Extinção"
         + (" e do último pagamento)" if cond["exec_np"] else ")"), "Decreto 11.246/2022, art. 21, VI")
-    return it
+    return fluxo_scon(it, evento)
+
+
+# ---------------------------------------------------------------------------- fluxo fiscal → SCON (rev4)
+# O fiscal (Gestor do Contrato) gera TODOS os documentos – inclusive a minuta do Termo de Rescisão –, monta o subprocesso e
+# envia à Seção de Contratos. A SCON confere, encaminha a minuta à CJU e, estando tudo certo e assinado, retira os saldos
+# (SILOMS e SIAFI) e registra a extinção nos sistemas (Contratos.gov.br e SILOMS).
+RESP = {
+    "ocorrencias": "Fiscal", "proposta": "Fiscal / OD", "anuencia": "Empresa", "pedido": "Empresa", "elementos": "Fiscal",
+    "parecer": "Fiscal / OD", "balanco": "Fiscal", "exec_np": "Fiscal", "sem_pendencia": "Fiscal", "despacho_aut": "OD",
+    "notif_previa": "Fiscal / OD", "emitente": "Fiscal / OD", "comunic_106": "Fiscal / OD", "defesa": "Empresa",
+    "analise_defesa": "Fiscal", "subprocesso": "Fiscal", "conferencia_scon": "SCON", "minuta": "Fiscal / SCON",
+    "decisao": "OD", "notif_decisao": "Fiscal / OD", "recurso": "Empresa / OD", "termo": "OD / Empresa",
+    "pagamento": "Setor Financeiro", "retencao": "Setor Financeiro", "checklist_trab": "Fiscal", "oficio_verbas": "Fiscal / OD",
+    "verbas": "Empresa / Fiscal", "conta_banco": "Fiscal / Setor Financeiro", "conta_retida": "Fiscal",
+    "garantia_exec": "Fiscal / OD", "garantia_aut": "OD", "garantia_of": "Fiscal / OD", "garantia_emit": "Fiscal / OD",
+    "garantia_ret": "Fiscal", "continuidade": "Fiscal", "publicacao": "SCON", "saldo_siloms": "SCON", "siafi": "SCON",
+    "siloms_portal": "SCON", "relatorio_final": "SCON", "paai": "SCON", "emaer": "SCON",
+}
+ORDEM_SCON = ["publicacao", "saldo_siloms", "siafi", "siloms_portal", "relatorio_final", "paai", "emaer"]
+
+
+def fluxo_scon(it, evento="rescisão"):
+    """Reordena: rito (fiscal/OD) → subprocesso → conferência da SCON → minuta/CJU → decisão/termo → providências do
+    fiscal → sistemas (SCON); põe o responsável."""
+    por_chave = {x[0]: x for x in it}
+    seq = []
+    for x in it:
+        if x[0] in ORDEM_SCON:
+            continue
+        if x[0] == "minuta":
+            seq.append(("subprocesso", "Subprocesso montado pelo fiscal com a documentação acima e a minuta do Termo, enviado "
+                        "à Seção de Contratos", "Rotina SCON/GAP-MN", None, None))
+            seq.append(("conferencia_scon", "Conferência pela Seção de Contratos (havendo pendência, devolve ao fiscal) e envio "
+                        "da minuta à CJU", "Manual I, item 4.2.30", None, None))
+        seq.append(x)
+    saldo = ("saldo_siloms", "Retirada do saldo remanescente do contrato no SILOMS", "Manual I, itens 4.2.34 e 4.2.35",
+             None, None)
+    cauda = []
+    for k in ORDEM_SCON:
+        if k in por_chave:
+            cauda.append(por_chave[k])
+            if k == "publicacao":
+                cauda.append(saldo)
+    if saldo not in cauda:
+        cauda.insert(0, saldo)
+    seq += cauda
+    return [(ch, texto, RESP.get(ch, "Fiscal"), base, ger, arq) for ch, texto, base, ger, arq in seq]
 
 
 def lista_verificacao(d, c, itens, pasta, nome):
@@ -439,14 +487,17 @@ def lista_verificacao(d, c, itens, pasta, nome):
     ])
     sit = d.get("lista", {}) or {}
     linhas, nao = [], []
-    for n, (ch, texto, base, ger, _arq) in enumerate(itens, 1):
+    for n, (ch, texto, resp, base, ger, _arq) in enumerate(itens, 1):
         val = sit.get(ch, None)
         if val is False:
             nao.append(f"item {n} – {(d.get('nao_anexados') or {}).get(ch, marcador('justificativa'))}")
-        linhas.append([str(n), texto + (f" (modelo gerado – arquivo {n:02d})" if ger else ""), base,
+        linhas.append([str(n), texto + (f" (modelo gerado – arquivo {n:02d})" if ger else ""), resp, base,
                        "X" if val is True else "", "X" if val is False else ""])
-    tabela(doc, ["Nº", "Documento / providência", "Fundamento", "SIM", "NÃO"], linhas, [1.0, 8.8, 5.0, 1.1, 1.1],
-           size=9, alinhar=["c", "e", "e", "c", "c"])
+    tabela(doc, ["Nº", "Documento / providência", "Responsável", "Fundamento", "SIM", "NÃO"], linhas,
+           [0.9, 7.6, 2.4, 3.9, 1.1, 1.1], size=8.5, alinhar=["c", "e", "c", "e", "c", "c"])
+    par(doc, "Fluxo: o fiscal gera os documentos (inclusive a minuta do Termo), monta o subprocesso e envia à Seção de "
+             "Contratos; a SCON confere, encaminha a minuta à CJU e, estando tudo certo e assinado, retira os saldos no SILOMS e "
+             "no SIAFI e registra a extinção no Contratos.gov.br e no SILOMS.", size=8, italic=True, depois=4)
     if c["mod"] == "unilateral":
         par(doc, "Controle de prazos", bold=True, depois=2, manter=True)
         tabela(doc, ["Etapa", "Prazo", "Data"], [
@@ -1087,7 +1138,7 @@ def gerar(dados_json, pasta):
     itens = montar_itens(d, c)
     os.makedirs(pasta, exist_ok=True)
     arq = [lista_verificacao(d, c, itens, pasta, "00 - Lista de Verificacao da Rescisao.docx")]
-    for n, (_ch, _t, _b, ger, nome) in enumerate(itens, 1):
+    for n, (_ch, _t, _r, _b, ger, nome) in enumerate(itens, 1):
         if ger:
             arq.append(ger(pasta, f"{n:02d} - {nome}.docx"))
     cond = c["cond"]

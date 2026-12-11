@@ -14,8 +14,12 @@ function Rotulo({ c }: { c: Campo }) {
 }
 
 /** Um campo; `ctx` é o objeto onde ficam o valor e a condição "se" (o dados.json ou o item da lista); `raiz` dá as opções */
-function CampoForm({ c, ctx, raiz, onChange }: { c: Campo; ctx: Dados; raiz: Dados; onChange: (novo: Dados) => void }) {
+function CampoForm({ c, ctx, raiz, onChange, scon }: { c: Campo; ctx: Dados; raiz: Dados; onChange: (novo: Dados) => void; scon: boolean }) {
   const v = ler(ctx, c.p);
+  if (c.soScon && !scon) {
+    const txt = c.t === "simnao" ? (v === true ? "Sim" : v === false ? "Não" : "—") : v == null || v === "" ? "—" : String(v);
+    return <div><Rotulo c={c} /><div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-600" data-teste={`campo-${c.p}`} title="Só a Seção de Contratos altera">{txt} 🔒</div></div>;
+  }
   const set = (x: unknown) => onChange(gravar(ctx, c.p, x));
   const teste = `campo-${c.p}`;
   switch (c.t) {
@@ -81,7 +85,7 @@ function CampoForm({ c, ctx, raiz, onChange }: { c: Campo; ctx: Dados; raiz: Dad
               <div key={i} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2" data-teste="item-lista">
                 <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500"><span>#{i + 1}</span>
                   <button className="text-red-600 hover:underline" onClick={() => set(itens.filter((_, j) => j !== i))}>remover</button></div>
-                <Grade campos={c.campos ?? []} ctx={it} raiz={raiz} onChange={(n) => setItem(i, n)} />
+                <Grade campos={c.campos ?? []} ctx={it} raiz={raiz} scon={scon} onChange={(n) => setItem(i, n)} />
               </div>
             ))}
           </div>
@@ -92,24 +96,24 @@ function CampoForm({ c, ctx, raiz, onChange }: { c: Campo; ctx: Dados; raiz: Dad
   }
 }
 
-function Grade({ campos, ctx, raiz, onChange }: { campos: Campo[]; ctx: Dados; raiz: Dados; onChange: (novo: Dados) => void }) {
+function Grade({ campos, ctx, raiz, onChange, scon }: { campos: Campo[]; ctx: Dados; raiz: Dados; onChange: (novo: Dados) => void; scon: boolean }) {
   return (
     <div className="grid gap-2 sm:grid-cols-4">
       {campos.filter((c) => !c.se || c.se(ctx)).map((c) => (
-        <div key={c.p} className={COL[c.larg ?? 1]}><CampoForm c={c} ctx={ctx} raiz={raiz} onChange={onChange} /></div>
+        <div key={c.p} className={COL[c.larg ?? 1]}><CampoForm c={c} ctx={ctx} raiz={raiz} scon={scon} onChange={onChange} /></div>
       ))}
     </div>
   );
 }
 
-export default function FormEsquema({ secoes, dados, onChange }: { secoes: SecaoForm[]; dados: Dados; onChange: (d: Dados) => void }) {
+export default function FormEsquema({ secoes, dados, onChange, scon = false }: { secoes: SecaoForm[]; dados: Dados; onChange: (d: Dados) => void; scon?: boolean }) {
   return (
     <div className="space-y-3">
       {secoes.filter((s) => !s.se || s.se(dados)).map((s) => (
         <section key={s.id} id={`sec-${s.id}`} className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm" data-teste={`secao-${s.id}`}>
           <h3 className="text-sm font-semibold text-slate-800">{s.titulo}</h3>
           {s.dica && <p className="mb-2 text-[11px] text-slate-500">{s.dica}</p>}
-          <div className={s.dica ? "" : "mt-2"}><Grade campos={s.campos} ctx={dados} raiz={dados} onChange={onChange} /></div>
+          <div className={s.dica ? "" : "mt-2"}><Grade campos={s.campos} ctx={dados} raiz={dados} scon={scon} onChange={onChange} /></div>
         </section>
       ))}
     </div>

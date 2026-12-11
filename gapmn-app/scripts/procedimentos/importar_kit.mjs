@@ -57,5 +57,5 @@ for (const e of EXEMPLOS) {
   fs.writeFileSync(path.join(DESTINO, "fixtures", e), t + "\n");
 }
 fs.writeFileSync(path.join(DESTINO, "kit", "VERSAO.txt"),
-  `Kit de Encerramento, Rescisão e Conta Vinculada da SCON (rev3, 10/12/2026)\n${versao.join("\n")}\nimportado em ${new Date().toISOString().slice(0, 10)}\n`);
+  `Kit de Encerramento, Rescisão e Conta Vinculada da SCON (rev4, 11/12/2026)\n${versao.join("\n")}\nimportado em ${new Date().toISOString().slice(0, 10)}\n`);
 console.log(`✓ ${KIT.length} arquivos do kit + ponte + ${EXEMPLOS.length} exemplos em src/lib/procedimentos (${retirados} dados pessoais retirados)`);

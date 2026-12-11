@@ -74,3 +74,22 @@ test("dados iniciais pelo cadastro: contrato, vigência, contratada, OM e valore
   assert.equal(ler(cv, "condicoes.conta_vinculada"), true);
   assert.deepEqual(ler(cv, "empregados"), []);
 });
+
+test("rev4: fluxo fiscal → SCON (quem faz o quê) e checklist de sistemas", async () => {
+  const { acoes, sistemasCompletos, SISTEMAS } = await import("./fluxo.ts");
+  const fiscal = acoes("gerado", false);
+  assert.equal(fiscal.enviar, true);
+  assert.equal(fiscal.devolver || fiscal.conferir || fiscal.concluir, false);
+  assert.equal(acoes("enviado_scon", false).enviar, false);
+  assert.equal(acoes("devolvido", false).enviar, true, "devolvido: o fiscal corrige e envia de novo");
+  const scon = acoes("enviado_scon", true);
+  assert.equal(scon.conferir && scon.devolver, true);
+  assert.equal(acoes("conferido", true).sistemas, true);
+  assert.equal(SISTEMAS.encerramento.length, 4);
+  assert.equal(SISTEMAS.rescisao.length, 5);
+  assert.equal(SISTEMAS.conta_vinculada.length, 0);
+  const tudo = Object.fromEntries(SISTEMAS.encerramento.map(([k]) => [k, { em: "x", por: null }]));
+  assert.equal(sistemasCompletos("encerramento", { sistemas: tudo }), true);
+  assert.equal(sistemasCompletos("encerramento", { sistemas: { saldo_siloms: { em: "x", por: null } } }), false);
+  assert.equal(sistemasCompletos("conta_vinculada", {}), true);
+});

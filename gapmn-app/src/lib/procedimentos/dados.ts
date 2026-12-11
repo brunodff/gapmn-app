@@ -8,11 +8,12 @@ import { acharUnidade, unidadePadrao } from "../apostilamento/unidades";
 import type { Aba } from "./procedimentos.worker";
 import type { Dados } from "./esquemas";
 import { dadosIniciais, type ContratoCadastro } from "./prefill";
+import type { EstadoProcedimento, Situacao } from "./fluxo";
 
-export type Situacao = "rascunho" | "gerado" | "concluido";
+export type { Situacao } from "./fluxo";
 export interface RegistroProcedimento {
   id: string; aba: Aba; numero_contrato: string; ugr: string | null; situacao: Situacao; versao: number;
-  dados: Dados; estado: { gerado_em?: string; arquivos?: string[]; zip_de?: { versao: number; salvo_em: string; salvo_por: string | null } };
+  dados: Dados; estado: EstadoProcedimento;
   criado_em: string; criado_nome: string | null; atualizado_em: string; atualizado_nome: string | null;
 }
 export type LinhaProcedimento = Pick<RegistroProcedimento, "id" | "aba" | "numero_contrato" | "ugr" | "situacao" | "atualizado_em" | "atualizado_nome">;
@@ -89,7 +90,7 @@ export async function salvarProcedimento(reg: RegistroProcedimento, dados: Dados
   const { data, error } = await supabase.from(TABELA).update({
     dados, estado, situacao: situacao ?? reg.situacao, versao: reg.versao + 1, atualizado_em: new Date().toISOString(), atualizado_nome: quem,
   }).eq("id", reg.id).eq("versao", reg.versao).select("*").maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(/42501|Somente a Seção/i.test(`${error.code} ${error.message}`) ? error.message.replace(/^.*?(Somente)/, "$1") : error.message);
   if (!data) throw new Error("Outra pessoa salvou depois que você abriu. Recarregue (os dados dela ficam) e refaça a alteração.");
   return data as RegistroProcedimento;
 }

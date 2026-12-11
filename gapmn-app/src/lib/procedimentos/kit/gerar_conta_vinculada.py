@@ -325,25 +325,25 @@ def montar_itens(d, c):
                 "Empresa", "CLT, art. 477, § 6º; IN 5/2017, Anexo VII-B, item 1.5, “c”")
     if cond["rota_b"]:
         add("evidencia", "Evidências do atraso: folha do mês, contracheques/extratos, relatos dos empregados, consulta ao FGTS "
-                         "Digital/eSocial (registrar no relatório de fiscalização)", "Gestor",
+                         "Digital/eSocial (registrar no relatório de fiscalização)", "Fiscal",
             "Lei 14.133, art. 117, § 1º" if l14 else "Lei 8.666, art. 67, § 1º")
     if cond["rota_b"] or (cond["rota_a"] and not cond["docs_ok"]):
         add("notificacao", "Notificação da Fiscalização à contratada ("
             + _lista_txt((["documentos pendentes"] if cond["rota_a"] and not cond["docs_ok"] else [])
                          + (["atraso no pagamento dos empregados"] if cond["rota_b"] else [])) + ")",
-            "Gestor", "Lei 14.133, art. 117, § 1º" if l14 else "Lei 8.666, art. 67, § 1º",
+            "Fiscal", "Lei 14.133, art. 117, § 1º" if l14 else "Lei 8.666, art. 67, § 1º",
             lambda p, n: notificacao(d, c, p, n), "Notificacao da Fiscalizacao")
     if cond["rota_a"]:
         add("conferencia", "Conferência no Contratos.gov.br: empregados cadastrados como terceirizados do contrato e saldo "
-                           "provisionado de cada um (Conta-Depósito Vinculada → Empregados/Liberação)", "Gestor",
+                           "provisionado de cada um (Conta-Depósito Vinculada → Empregados/Liberação)", "Fiscal",
             "Manual I, item 4.1.19, “t”")
         add("analise", "Análise e Memória de Cálculo do Gestor do Contrato (tempo no contrato, limite do saldo, destino dos "
-                       "valores) com a autorização do Ordenador de Despesas", "Gestor / OD",
+                       "valores) com a autorização do Ordenador de Despesas", "Fiscal / OD",
             "Anexo XII, itens 11.2 e 11.3; Caderno de Logística", lambda p, n: analise(d, c, p, n),
             "Analise e Memoria de Calculo - Conta Vinculada")
     if cond["rota_b"]:
         add("relacao_pd", "Relação para Pagamento Direto (empregado, competência, verba, valor líquido, conta; guias do INSS/FGTS)"
-                          " com a autorização do Ordenador de Despesas", "Gestor / OD",
+                          " com a autorização do Ordenador de Despesas", "Fiscal / OD",
             ("Lei 14.133, art. 121, § 3º, IV; " if l14 else "") + "IN 5/2017, Anexo VII-B, item 1.2, “d”",
             lambda p, n: relacao_pagamento_direto(d, c, p, n), "Relacao para Pagamento Direto")
     add("despacho", "Despacho da SCON ao Setor Financeiro (documentação conferida e prazos)", "SCON",
@@ -364,15 +364,15 @@ def montar_itens(d, c):
             "Setor Financeiro", "Guia AGU – Pagamento Direto")
     if cond["rota_a"] and direta:
         add("comprovacao", "Recibos de férias/13º e TRCT assinados pelos empregados, entregues pela contratada em até 3 dias "
-                           "úteis da movimentação", "Empresa → Gestor", "Anexo XII, item 12")
+                           "úteis da movimentação", "Empresa → Fiscal", "Anexo XII, item 12")
         add("reembolso_depois", "Para liberar depois o que ficou retido (descontos, encargos e multa do FGTS): guias e "
-                                "comprovantes do INSS, IRRF e FGTS sobre as verbas pagas", "Empresa → Gestor",
+                                "comprovantes do INSS, IRRF e FGTS sobre as verbas pagas", "Empresa → Fiscal",
             "Anexo XII, itens 2 e 11")
     if cond["rota_a"]:
         add("registro", "Registro da liberação no Contratos.gov.br (Empregados/Liberação: mês/ano, situação e valores)",
-            "Gestor", "Manual I, item 4.1.19, “t”")
+            "Fiscal", "Manual I, item 4.1.19, “t”")
     if cond["rota_b"]:
-        add("paai", "Comunicação à SCON para abertura de PAAI e avaliação da extinção do contrato", "Gestor → SCON",
+        add("paai", "Comunicação à SCON para abertura de PAAI e avaliação da extinção do contrato", "Fiscal → SCON",
             ("Lei 14.133, arts. 137, I, e 155" if l14 else "Lei 8.666, arts. 78, I, e 87") + "; Manual I, item 4.4")
     return it
 

@@ -23,6 +23,8 @@ export interface Campo {
   campos?: Campo[];
   novo?: string;
   placeholder?: string;
+  /** só a SCON (ADMIN e DEV) altera; os outros veem o valor */
+  soScon?: boolean;
 }
 export interface SecaoForm { id: string; titulo: string; dica?: string; campos: Campo[]; se?: (d: Dados) => boolean }
 
@@ -222,7 +224,7 @@ const GARANTIA = (rescisao: boolean): SecaoForm => ({
     { p: "garantia.endereco_emitente", r: "Endereço do emitente", t: "texto", larg: 4 },
     { p: "garantia.situacao", r: "Situação", t: "opcoes", larg: 2, op: rescisao
       ? [["auto", "Automático (pelas regras)"], ["executar", "Executar"], ["reter", "Reter"], ["liberar", "Liberar"]]
-      : [["auto", "Automático (pelas regras)"], ["liberar", "Liberar (SCON)"], ["reter", "Reter (SCON)"]] },
+      : [["auto", "Automático (pelas regras)"], ["liberar", "Liberar"], ["reter", "Reter"]] },
   ],
 });
 const LISTA_OBS: SecaoForm = {
@@ -324,7 +326,7 @@ const RESCISAO: SecaoForm[] = [
     { p: "rescisao.despacho_numero", r: "Nº do despacho", t: "texto" },
     { p: "rescisao.decisorio_numero", r: "Nº do despacho decisório", t: "texto" },
     { p: "rescisao.manifestacao_cju", r: "Manifestação da CJU (nº e data)", t: "texto" },
-    { p: "rescisao.minuta", r: "Termo sai como MINUTA (até aprovar na CJU)", t: "simnao" },
+    { p: "rescisao.minuta", r: "Termo sai como MINUTA (até aprovar na CJU)", t: "simnao", soScon: true, dica: "Só a SCON muda (botão \"Aprovado pela CJU\")" },
     { p: "rescisao.endereco_protocolo", r: "Endereço do protocolo (defesa)", t: "texto", larg: 2 },
     { p: "rescisao.email_protocolo", r: "E-mail do protocolo", t: "texto", larg: 2 },
   ] },
