@@ -31,7 +31,7 @@ except ImportError:                      # script solto no kit da skill
 
 CHECKLIST_ITENS = [
     "Memória de Cálculo para o Reajuste",
-    "Comprovante do cálculo da Calculadora do Cidadão (Banco Central) ou fonte equivalente (ex.: FGV, para o INCC)",
+    "Comprovante da consulta do índice: Calculadora do Cidadão (Banco Central), com R$ 1,00, ou tabela da FGV, para o INCC (um por reajuste)",
     "Parecer Técnico de Reajustamento",
     "Declaração de Disponibilidade Orçamentária",
     "Procuração do representante competente para assinatura do Termo de Apostilamento (se diferente de quem assinou o contrato)",

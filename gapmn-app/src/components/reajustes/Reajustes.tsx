@@ -115,7 +115,8 @@ export default function Reajustes() {
   if (!perfilOk) return <div className="p-6 text-sm text-slate-500">Carregando…</div>;
   if (!pode) return <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">Entre no gapmn.app para usar o reajuste dos contratos.</div>;
 
-  const configIncompleta = !config.ordenador.nome || !config.aci.nome;
+  // o documento leva só o cargo do Agente de Controle Interno (10/12/2026): o nome dele não é pendência
+  const configIncompleta = !config.ordenador.nome;
 
   return (
     <div className="space-y-4">
@@ -140,7 +141,7 @@ export default function Reajustes() {
       {erro && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{erro}</div>}
       {configIncompleta && !carregando && !erro && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          Faltam os dados do Ordenador de Despesas ou do Agente de Controle Interno da unidade padrão em Configurações: sem eles o termo e o parecer saem com o campo em branco.
+          Faltam os dados do Ordenador de Despesas da unidade padrão em Configurações: sem eles o termo e o parecer saem com o campo em branco.
         </div>
       )}
 

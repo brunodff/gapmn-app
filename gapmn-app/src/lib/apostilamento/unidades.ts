@@ -113,7 +113,6 @@ export function normalizarUnidade(r: Partial<UnidadeApoiada> & { sigla: string }
 export function pendenciasUnidade(u: UnidadeApoiada): string[] {
   const p: string[] = [];
   if (!u.ordenador.nome?.trim()) p.push("nome do Ordenador de Despesas");
-  if (!u.aci.nome?.trim()) p.push("nome do Agente de Controle Interno");
   if (!(u.nome ?? "").trim()) p.push("nome por extenso");
   if (!(u.ug ?? "").trim()) p.push("código da UG");
   if (!u.cefa && !(u.autoridade_superior ?? "").trim()) p.push("autoridade do campo 19 da Ficha (OM fora do CEFA)");

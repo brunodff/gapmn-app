@@ -53,6 +53,6 @@ test("migração da configuração única, unidade nova copiando outra e pendên
   assert.equal(u.sigla, "GAP-MN"); assert.equal(u.padrao, true); assert.equal(u.texto_fixo, "texto"); assert.equal(u.cefa, true);
   const nova = unidadeVazia("ala 8", gap);
   assert.equal(nova.sigla, "ALA 8"); assert.equal(nova.padrao, false); assert.equal(nova.ordenador.om_sigla, "ALA 8"); assert.equal(nova.ordenador.nome, "FULANO DE TESTE");
-  assert.deepEqual(pendenciasUnidade(bamn), ["nome do Agente de Controle Interno", "código da UG", "autoridade do campo 19 da Ficha (OM fora do CEFA)"]);
+  assert.deepEqual(pendenciasUnidade(bamn), ["código da UG", "autoridade do campo 19 da Ficha (OM fora do CEFA)"]);
   assert.deepEqual(pendenciasUnidade(gap), []);
 });

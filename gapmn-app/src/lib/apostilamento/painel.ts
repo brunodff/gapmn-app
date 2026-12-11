@@ -2,7 +2,9 @@
 // Porte direto do painel_reajustes.py do pacote da SCON (mesmas regras e cores), em TypeScript para o
 // painel abrir sem carregar o Python:
 // - o reajuste fica devido a cada 12 meses da data do orçamento (data-base);
-// - os efeitos começam no 1º dia do mês de aniversário;
+// - os efeitos começam no dia 1º do mês seguinte ao fim do período de 12 meses (regra de 02/12/2026);
+// - retroativo (10/12/2026): meses em que o preço já devia estar reajustado, do mês dos efeitos do reajuste devido
+//   mais antigo até o mês atual, inclusive; dentro do mesmo status, os mais atrasados vêm primeiro;
 // - com dedicação exclusiva de mão de obra não entra (é repactuação), nem o contrato que a carga do SILOMS
 //   marca sem reajuste por índice (adesão com tarifa regulada, credenciamento com tabela);
 // - com reajustes já aplicados, o próximo é o de número (aplicados + 1);
@@ -34,9 +36,25 @@ export interface LinhaPainel {
   motivo?: string;
   reajustes_devidos: ReajusteDevido[];
   qtd_devidos: number;
+  /** início dos efeitos do próximo reajuste (DD/MM/AAAA); o nome antigo continua com o mesmo valor */
+  proximo_efeitos: string | null;
   proximo_aniversario: string | null; // DD/MM/AAAA
   dias_para_proximo: number | null;
+  /** efeitos do reajuste devido mais antigo (DD/MM/AAAA) e meses de retroativo até o mês atual (10/12/2026) */
+  efeitos_desde: string | null;
+  meses_atraso: number;
+  nivel_atraso: NivelAtraso;
   cor: string;
+}
+
+export type NivelAtraso = "ALTO" | "MEDIO" | "BAIXO" | "";
+/** ALTO: 6 meses ou mais; MEDIO: 3 a 5; BAIXO: 1 a 2 */
+export const nivelAtraso = (n: number): NivelAtraso => (n >= 6 ? "ALTO" : n >= 3 ? "MEDIO" : n >= 1 ? "BAIXO" : "");
+/** Meses de retroativo: do mês dos efeitos ("01/01/2025") até o mês de hoje, inclusive */
+export function mesesAtraso(efeitosDesde: string | null | undefined, hoje: Data = hojeLocal()): number {
+  const m = /^\d{2}\/(\d{2})\/(\d{4})$/.exec(efeitosDesde ?? "");
+  if (!m) return 0;
+  return Math.max(0, (hoje.a - Number(m[2])) * 12 + (hoje.m - Number(m[1])) + 1);
 }
 
 export const CORES: Record<StatusReajuste, string> = {
@@ -83,7 +101,8 @@ export function dataBaseDe(dataOrcamento: string | null | undefined): string | n
 }
 
 export function statusContrato(c: ContratoPainel, hoje: Data = hojeLocal(), diasAlerta = DIAS_ALERTA): LinhaPainel {
-  const base = { contrato: c.contrato, reajustes_devidos: [] as ReajusteDevido[], qtd_devidos: 0, proximo_aniversario: null, dias_para_proximo: null };
+  const base = { contrato: c.contrato, reajustes_devidos: [] as ReajusteDevido[], qtd_devidos: 0, proximo_efeitos: null, proximo_aniversario: null,
+    dias_para_proximo: null, efeitos_desde: null, meses_atraso: 0, nivel_atraso: "" as NivelAtraso };
   if (c.dedicacao_exclusiva) {
     return { ...base, status: "NAO_SE_APLICA", motivo: "Dedicação exclusiva de mão de obra (repactuação)", cor: CORES.NAO_SE_APLICA };
   }
@@ -132,12 +151,17 @@ export function statusContrato(c: ContratoPainel, hoje: Data = hojeLocal(), dias
 
   if (encerrado) status = "VIGENCIA_ENCERRADA";
 
+  const efeitosDesde = devidos[0]?.efeitos ?? null;
+  const atraso = mesesAtraso(efeitosDesde, hoje);
   return { contrato: c.contrato, status, reajustes_devidos: devidos, qtd_devidos: devidos.length,
-    proximo_aniversario: fmt(proximo), dias_para_proximo: dias, cor: CORES[status] };
+    proximo_efeitos: fmt(proximo), proximo_aniversario: fmt(proximo), dias_para_proximo: dias,
+    efeitos_desde: efeitosDesde, meses_atraso: atraso, nivel_atraso: nivelAtraso(atraso), cor: CORES[status] };
 }
 
-/** Primeiro os devidos, depois aguardando índice, próximos e distantes (e, entre iguais, o mais perto). */
+/** Primeiro os devidos, depois aguardando índice, próximos e distantes; entre iguais, o de mais meses de retroativo
+ *  e depois o mais perto do próximo reajuste. */
 export function painel(contratos: ContratoPainel[], hoje: Data = hojeLocal(), diasAlerta = DIAS_ALERTA): LinhaPainel[] {
   return contratos.map((c) => statusContrato(c, hoje, diasAlerta))
-    .sort((x, y) => ORDEM[x.status] - ORDEM[y.status] || (x.dias_para_proximo ?? 99999) - (y.dias_para_proximo ?? 99999));
+    .sort((x, y) => ORDEM[x.status] - ORDEM[y.status] || y.meses_atraso - x.meses_atraso
+      || (x.dias_para_proximo ?? 99999) - (y.dias_para_proximo ?? 99999));
 }

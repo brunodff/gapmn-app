@@ -6,6 +6,8 @@
 export type Novidade = { data: string; texto: string };
 
 export const NOVIDADES: Novidade[] = [
+  { data: "2026-12-10", texto: "Reajustes e Termos Aditivos: pasta “Vídeos educativos”, com 2 vídeos de reajuste e 3 microaulas novas" },
+  { data: "2026-12-10", texto: "Painel de reajustes: coluna Retroativo (meses em que o preço já devia estar reajustado) e Próximos efeitos" },
   { data: "2026-12-10", texto: "Robô de Empenhos 2.10.1: avisa no painel quando sai versão nova e cria subprocesso só com o PDF da solicitação" },
   { data: "2026-12-09", texto: "Termos Aditivos: consulta ao CADIN na Lista de Verificação, logo depois do SICAF" },
   { data: "2026-12-09", texto: "Reajustes e Termos Aditivos: vídeos educativos na barra de ajuda" },

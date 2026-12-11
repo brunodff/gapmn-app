@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { painel, dataBaseDe, isoDaVigencia, ROTULOS, CORES, type StatusReajuste } from "../../lib/apostilamento/painel";
+import { painel, dataBaseDe, isoDaVigencia, ROTULOS, CORES, type NivelAtraso, type StatusReajuste } from "../../lib/apostilamento/painel";
 import type { ContratoScon } from "../../lib/apostilamento/cadastro";
 import { contarTipos, tipoDoContrato, TIPOS_CONTRATO, type TipoContrato } from "../../lib/contratos/tipoContrato";
 import { daUg, opcoesUg } from "../../lib/contratos/filtroUg";
@@ -28,6 +28,10 @@ type Props = {
 };
 
 const ORDEM_FILTRO: StatusReajuste[] = ["VERMELHO", "AGUARDANDO_INDICE", "AMARELO", "VERDE", "SEM_DATA_BASE", "VIGENCIA_ENCERRADA", "NAO_SE_APLICA"];
+/** Retroativo (10/12/2026): vermelho com 6 meses ou mais, âmbar com 3 a 5, azul com 1 a 2 */
+const ESTILO_ATRASO: Record<Exclude<NivelAtraso, "">, string> = {
+  ALTO: "bg-red-100 text-red-800", MEDIO: "bg-amber-100 text-amber-800", BAIXO: "bg-blue-100 text-blue-900",
+};
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 /** Painel da SCON: cada contrato com a cor do reajuste (regra do painel_reajustes.py da SCON). */
@@ -112,7 +116,8 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
               <th className="px-3 py-2 text-left">Empresa</th>
               <th className="px-3 py-2 text-left">Data do orçamento</th>
               <th className="px-3 py-2 text-left">Reajustes devidos</th>
-              <th className="px-3 py-2 text-left">Próximo aniversário</th>
+              <th className="px-3 py-2 text-left" title="Meses em que o preço já devia estar reajustado">Retroativo</th>
+              <th className="px-3 py-2 text-left">Próximos efeitos</th>
               <th className="px-3 py-2 text-left">Cadastro</th>
               <th className="px-3 py-2" />
             </tr>
@@ -130,7 +135,13 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
                     ? l.reajustes_devidos.map((d) => `${d.n}º (${d.periodo}${d.indice_divulgado ? "" : " — índice não saiu"})`).join("; ")
                     : l.motivo ?? "–"}
                 </td>
-                <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{l.proximo_aniversario ? `${l.proximo_aniversario} (${l.dias_para_proximo} d)` : "–"}</td>
+                <td className="px-3 py-2 whitespace-nowrap" data-teste="retroativo">
+                  {l.meses_atraso > 0 && l.nivel_atraso
+                    ? <span className={`rounded-md px-2 py-0.5 font-semibold ${ESTILO_ATRASO[l.nivel_atraso]}`}>{l.meses_atraso} {l.meses_atraso === 1 ? "mês" : "meses"}</span>
+                    : <span className="text-slate-400">—</span>}
+                  {l.efeitos_desde && <div className="text-[10.5px] text-slate-500">desde {l.efeitos_desde}</div>}
+                </td>
+                <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{l.proximo_efeitos ? `${l.proximo_efeitos} (${l.dias_para_proximo} d)` : "–"}</td>
                 <td className="px-3 py-2 whitespace-nowrap"><Situacao cad={l.cad} />
                   {l.cad?.atualizado_em && <div className="text-[10.5px] text-slate-400">salvo por {l.cad.atualizado_nome ?? "—"} em {new Date(l.cad.atualizado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</div>}</td>
                 <td className="px-3 py-2 text-right">
@@ -138,13 +149,14 @@ export default function PainelReajustes({ contratos, cadastros, diasAlerta, aoAb
                 </td>
               </tr>
             ))}
-            {!visiveis.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-400">{ug ? `Nenhum contrato da UG ${ug} neste filtro.` : "Nenhum contrato neste filtro."}</td></tr>}
+            {!visiveis.length && <tr><td colSpan={10} className="px-3 py-6 text-center text-slate-400">{ug ? `Nenhum contrato da UG ${ug} neste filtro.` : "Nenhum contrato neste filtro."}</td></tr>}
           </tbody>
         </table>
       </div>
       <p className="text-[11px] text-slate-400">
-        Reajuste a cada 12 meses da data do orçamento; efeitos no 1º dia do mês de aniversário; o índice do mês final sai até o dia 12 do mês seguinte.
-        Ficam fora desta automação os contratos com dedicação exclusiva de mão de obra (repactuação) e os que a carga do SILOMS
+        Reajuste devido a cada 12 meses contados da data do orçamento. Os efeitos financeiros começam no dia 1º do mês seguinte ao fim do
+        período de 12 meses (IPCA, orçamento 07/2024: efeitos em 01/07/2025; INCC, orçamento 12/2023: efeitos em 01/01/2025). Retroativo =
+        meses em que o preço já devia estar reajustado. O índice do mês final sai até o dia 12 do mês seguinte. Ficam fora desta automação os contratos com dedicação exclusiva de mão de obra (repactuação) e os que a carga do SILOMS
         marca sem reajuste por índice (adesão com tarifa regulada, credenciamento com tabela). INCC: o índice vem da tabela anual da FGV.
       </p>
     </div>
