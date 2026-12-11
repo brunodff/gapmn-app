@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 
 // Campos simples das telas de reajuste (texto, número no formato brasileiro, caixa de marcar, seção).
 
-export function Secao({ titulo, children, direita }: { titulo: string; children: ReactNode; direita?: ReactNode }) {
+export function Secao({ titulo, children, direita, id }: { titulo: string; children: ReactNode; direita?: ReactNode; id?: string }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section id={id} className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-slate-800">{titulo}</h3>
         {direita}

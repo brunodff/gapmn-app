@@ -1,0 +1,244 @@
+{
+ "anuencia_consulta": {
+  "titulo": "Consulta à contratada (anuência)",
+  "o_que": "Ofício ou e-mail perguntando se a empresa concorda com a prorrogação (ou com a supressão acima de 25%).",
+  "por_que": "Prorrogação é por acordo: sem a concordância da contratada não há aditivo.",
+  "onde": "Modelo gerado pelo site; enviar pelo e-mail oficial do contrato.",
+  "base": "Lei 14.133, art. 107",
+  "video": [
+   "/tutoriais/micro-calendario-prorrogacao.mp4",
+   25
+  ]
+ },
+ "anuencia_resposta": {
+  "titulo": "Resposta da contratada",
+  "o_que": "A resposta assinada pelo representante da empresa, aceitando as condições.",
+  "por_que": "Comprova o acordo e fixa a data, que precisa ser anterior à assinatura.",
+  "onde": "E-mail/ofício da empresa, assinado.",
+  "base": "Lei 14.133, art. 107",
+  "video": [
+   "/tutoriais/micro-calendario-prorrogacao.mp4",
+   25
+  ]
+ },
+ "disp_orcamentaria": {
+  "titulo": "Declaração de Disponibilidade Orçamentária",
+  "o_que": "Declara que há crédito para pagar o novo período.",
+  "por_que": "Nenhum contrato pode ser prorrogado sem dotação.",
+  "onde": "Gerada pelo site a partir do último empenho.",
+  "base": "Lei 14.133, art. 105",
+  "video": [
+   "/tutoriais/educativo-termos-aditivos.mp4",
+   242
+  ]
+ },
+ "vantajosidade": {
+  "titulo": "Declaração de vantajosidade",
+  "o_que": "O fiscal explica por que continuar com a mesma empresa é melhor que contratar de novo.",
+  "por_que": "A autoridade precisa atestar que preços e condições continuam vantajosos.",
+  "onde": "Escrita na tela do site (motivos).",
+  "base": "Lei 14.133, art. 107",
+  "video": [
+   "/tutoriais/micro-calendario-prorrogacao.mp4",
+   61
+  ]
+ },
+ "demonstrativo_saldo": {
+  "titulo": "Demonstrativo de Execução e Saldo",
+  "o_que": "Quanto foi empenhado, executado e pago no período e o saldo a anular ou manter.",
+  "por_que": "Evita empenho de vigência anterior pendurado e mostra a execução real.",
+  "onde": "SILOMS / SIAFI e notas fiscais do período.",
+  "base": "Rotina da SCON (saneamento de saldos)",
+  "video": [
+   "/tutoriais/micro-calendario-prorrogacao.mp4",
+   61
+  ]
+ },
+ "parecer_tecnico": {
+  "titulo": "Parecer Técnico de Alteração Contratual",
+  "o_que": "Resume o contrato, o que muda, os valores e o fundamento legal.",
+  "por_que": "Justifica tecnicamente a alteração para o Ordenador de Despesas.",
+  "onde": "Gerado pelo site; o Gestor do Contrato assina.",
+  "base": "Lista de verificação da AGU",
+  "video": [
+   "/tutoriais/educativo-termos-aditivos.mp4",
+   242
+  ]
+ },
+ "mapa_riscos": {
+  "titulo": "Mapa de Riscos",
+  "o_que": "Riscos da prorrogação/alteração, probabilidade, impacto e o que fazer.",
+  "por_que": "Gerenciamento de riscos é exigido na gestão do contrato.",
+  "onde": "Preenchido pelo fiscal na tela do site.",
+  "base": "IN SEGES/MPDG 5/2017, arts. 20 e 26",
+  "video": null
+ },
+ "pesquisa_precos": {
+  "titulo": "Pesquisa de preços",
+  "o_que": "Comparação do preço do contrato com o mercado.",
+  "por_que": "Mostra que o preço continua vantajoso para prorrogar.",
+  "onde": "Aba Licitações > Pesquisa de Preços (Compras.gov.br – Dados Abertos).",
+  "base": "IN SEGES/ME 65/2021; Lei 14.133, art. 107",
+  "video": [
+   "/tutoriais/micro-calendario-prorrogacao.mp4",
+   61
+  ]
+ },
+ "bol_aci": {
+  "titulo": "Boletim do Agente de Controle Interno",
+  "o_que": "Publicação que designa o ACI da UG.",
+  "por_que": "Mostra quem tem competência para conferir o processo.",
+  "onde": "Boletim Interno da OM.",
+  "base": "Lista de verificação da SCON",
+  "video": null
+ },
+ "bol_od": {
+  "titulo": "Boletim do Ordenador de Despesas",
+  "o_que": "Publicação que designa o OD da UG signatária.",
+  "por_que": "Comprova a competência de quem assina.",
+  "onde": "Boletim Interno da OM.",
+  "base": "Lista de verificação da SCON",
+  "video": null
+ },
+ "bol_fiscalizacao": {
+  "titulo": "Boletim de designação da fiscalização",
+  "o_que": "Publicação com gestor e fiscais atuais do contrato.",
+  "por_que": "A fiscalização precisa estar formalmente designada.",
+  "onde": "Boletim Interno da OM.",
+  "base": "Lei 14.133, art. 117",
+  "video": null
+ },
+ "sicaf": {
+  "titulo": "Consulta ao SICAF",
+  "o_que": "Situação cadastral e certidões da empresa (Receita, FGTS, Trabalhista, municipal).",
+  "por_que": "A contratada deve manter as condições de habilitação durante todo o contrato.",
+  "onde": "SICAF (Compras.gov.br) – copiar o CNPJ e consultar.",
+  "base": "Lei 14.133, art. 92, XVI",
+  "video": [
+   "/tutoriais/micro-consultas-obrigatorias.mp4",
+   25
+  ]
+ },
+ "cadin": {
+  "titulo": "Consulta ao CADIN",
+  "o_que": "Consulta se a empresa está inscrita no cadastro de dívidas com o setor público federal.",
+  "por_que": "A consulta é obrigatória antes do aditivo e é vedado contratar com inscrito.",
+  "onde": "cadin.pgfn.gov.br (login gov.br; o usuário precisa ter acesso ao sistema).",
+  "base": "Lei 10.522/2002, arts. 6º, III, e 6º-A",
+  "video": [
+   "/tutoriais/micro-consultas-obrigatorias.mp4",
+   25
+  ]
+ },
+ "consulta_cnpj": {
+  "titulo": "CEIS, CNEP, CNJ e TCU",
+  "o_que": "Consulta de sanções e impedimentos da empresa.",
+  "por_que": "Empresa impedida ou inidônea não pode ter o contrato prorrogado.",
+  "onde": "Consulta consolidada do TCU / Portal da Transparência.",
+  "base": "Lei 14.133, art. 156; Lista de verificação da AGU",
+  "video": [
+   "/tutoriais/micro-consultas-obrigatorias.mp4",
+   25
+  ]
+ },
+ "consulta_cpf_socio": {
+  "titulo": "Consulta do CPF do sócio (opcional)",
+  "o_que": "As mesmas consultas para o sócio administrador.",
+  "por_que": "Ajuda a detectar impedimento por pessoa interposta.",
+  "onde": "Consulta consolidada do TCU.",
+  "base": "Boas práticas",
+  "video": [
+   "/tutoriais/micro-consultas-obrigatorias.mp4",
+   25
+  ]
+ },
+ "parecer_referencial": {
+  "titulo": "Parecer referencial da AGU",
+  "o_que": "Parecer que já analisou casos iguais; dispensa a análise individual da CJU.",
+  "por_que": "Só vale se estiver vigente, for da mesma lei e cobrir exatamente o caso.",
+  "onde": "gov.br/agu → Referenciais (biblioteca do site).",
+  "base": "ON AGU 55/2014; Manual I, 3.3.14 a 3.3.19",
+  "video": [
+   "/tutoriais/educativo-termos-aditivos.mp4",
+   95
+  ]
+ },
+ "atestado_adequacao": {
+  "titulo": "Atestado de adequação",
+  "o_que": "A autoridade atesta que o caso se encaixa no parecer referencial.",
+  "por_que": "É o que substitui a ida à CJU.",
+  "onde": "Gerado pelo site; assinado pela autoridade competente.",
+  "base": "Manual I, 3.3.16 e 3.3.17",
+  "video": [
+   "/tutoriais/educativo-termos-aditivos.mp4",
+   95
+  ]
+ },
+ "ficha_autorizacao": {
+  "titulo": "Ficha de Autorização",
+  "o_que": "Pedido de autorização para prorrogar contrato de custeio.",
+  "por_que": "Acima de R$ 1 milhão quem autoriza é autoridade acima da UG; a partir de R$ 10 milhões, o Comandante da Aeronáutica.",
+  "onde": "Gerada pelo site quando o valor do TA passa de R$ 1 milhão.",
+  "base": "Manual I, 3.9.8 e 3.9.12",
+  "video": [
+   "/tutoriais/educativo-termos-aditivos.mp4",
+   215
+  ]
+ },
+ "calculadora": {
+  "titulo": "Calculadora do Cidadão",
+  "o_que": "Print do índice acumulado usado no reajuste.",
+  "por_que": "Prova o percentual aplicado.",
+  "onde": "Aba Reajustes (busca automática no Banco Central).",
+  "base": "Cláusula de reajuste do contrato",
+  "video": null
+ },
+ "memoria_calculo": {
+  "titulo": "Memória de Cálculo do reajuste",
+  "o_que": "Conta item a item do reajuste.",
+  "por_que": "Mostra de onde vem o novo valor.",
+  "onde": "Gerada pela aba Reajustes.",
+  "base": "Lei 14.133, arts. 25, § 7º, e 92, § 3º",
+  "video": null
+ },
+ "repac_pedido": {
+  "titulo": "Pedido de repactuação",
+  "o_que": "Pedido da contratada com a planilha de custos.",
+  "por_que": "Repactuação depende de pedido e de demonstração analítica da variação dos custos.",
+  "onde": "Protocolo da empresa.",
+  "base": "Lei 14.133, art. 135, § 6º",
+  "video": null
+ },
+ "repac_instrumento": {
+  "titulo": "Acordo/convenção coletiva",
+  "o_que": "Instrumento coletivo com registro no MTE (Mediador).",
+  "por_que": "É a base da variação dos custos de mão de obra.",
+  "onde": "Sistema Mediador do MTE.",
+  "base": "Lei 14.133, art. 135",
+  "video": null
+ },
+ "repac_analise": {
+  "titulo": "Análise da planilha",
+  "o_que": "Conferência da planilha pela fiscalização.",
+  "por_que": "Evita pagar variação que não decorre do instrumento coletivo.",
+  "onde": "Planilha da contratada x CCT.",
+  "base": "Lei 14.133, art. 135",
+  "video": null
+ },
+ "procuracao": {
+  "titulo": "Procuração",
+  "o_que": "Documento que dá poderes a quem assina pela empresa.",
+  "por_que": "Quem assina precisa ter poderes.",
+  "onde": "Contrato social / procuração da empresa.",
+  "base": "Boas práticas",
+  "video": null
+ },
+ "exclusividade": {
+  "titulo": "Exclusividade",
+  "o_que": "Comprovação de exclusividade do fornecedor (quando for o caso).",
+  "por_que": "Mantém o fundamento da contratação.",
+  "onde": "Atestado de exclusividade.",
+  "base": "Lei 14.133, art. 74, I",
+  "video": null
+ }
+}

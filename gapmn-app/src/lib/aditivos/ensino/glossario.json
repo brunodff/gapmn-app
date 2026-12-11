@@ -1,0 +1,106 @@
+[
+ {
+  "termo": "Termo aditivo",
+  "definicao": "Instrumento que altera o contrato (prazo, quantidades, especificação, pagamento, equilíbrio). Lei 14.133, arts. 124 a 135."
+ },
+ {
+  "termo": "Apostila",
+  "definicao": "Registro do que o contrato já prevê, sem alterá-lo: reajuste, repactuação, compensações financeiras, razão social, empenho. Lei 14.133, art. 136."
+ },
+ {
+  "termo": "Vigência",
+  "definicao": "Período em que o contrato produz efeitos. Termo aditivo assinado depois do fim da vigência é nulo (Manual I, 4.2.14)."
+ },
+ {
+  "termo": "Serviço contínuo",
+  "definicao": "Serviço necessário de forma permanente; contrato de até 5 anos, prorrogável até 10 (arts. 106 e 107)."
+ },
+ {
+  "termo": "Contrato por escopo",
+  "definicao": "Termina com a entrega do objeto; o prazo se prorroga quando o objeto não for concluído no período (art. 111)."
+ },
+ {
+  "termo": "DEMO",
+  "definicao": "Dedicação exclusiva de mão de obra: os empregados da contratada ficam à disposição do órgão (ex.: limpeza, vigilância)."
+ },
+ {
+  "termo": "Reajuste",
+  "definicao": "Atualização do preço por índice (IPCA, INCC etc.) a cada 12 meses da data do orçamento. Feito por apostila."
+ },
+ {
+  "termo": "Repactuação",
+  "definicao": "Atualização dos custos de mão de obra pela convenção coletiva, nos contratos com DEMO. Feita por apostila."
+ },
+ {
+  "termo": "Reequilíbrio",
+  "definicao": "Restabelece o equilíbrio econômico-financeiro diante de fato imprevisível, força maior ou fato do príncipe (art. 124, II, d)."
+ },
+ {
+  "termo": "Acréscimo / supressão",
+  "definicao": "Aumento ou redução de quantidades: até 25% do valor inicial atualizado; acréscimo até 50% em reforma (art. 125)."
+ },
+ {
+  "termo": "Valor inicial atualizado",
+  "definicao": "Valor inicial do contrato corrigido pelos reajustes. É a base dos 25%."
+ },
+ {
+  "termo": "Anuência",
+  "definicao": "Concordância formal da contratada com a alteração (obrigatória na prorrogação)."
+ },
+ {
+  "termo": "Vantajosidade",
+  "definicao": "Demonstração de que manter o contrato é melhor que contratar de novo (art. 107)."
+ },
+ {
+  "termo": "Parecer referencial",
+  "definicao": "Parecer da AGU para casos repetidos; dispensa a análise individual da CJU (ON AGU 55/2014)."
+ },
+ {
+  "termo": "Atestado de adequação",
+  "definicao": "Documento em que a autoridade declara que o caso se encaixa no parecer referencial."
+ },
+ {
+  "termo": "CJU",
+  "definicao": "Consultoria Jurídica da União: faz a análise jurídica individual do aditivo (art. 53, § 4º)."
+ },
+ {
+  "termo": "Atividade de custeio",
+  "definicao": "Atividades comuns de apoio ao funcionamento (energia, limpeza, manutenção...). Prorrogação precisa de autorização (Manual I, 3.9)."
+ },
+ {
+  "termo": "Ficha de Autorização",
+  "definicao": "Pedido de autorização da prorrogação de custeio acima de R$ 1 milhão."
+ },
+ {
+  "termo": "OD",
+  "definicao": "Ordenador de Despesas: autoridade que autoriza a despesa e assina pela Administração."
+ },
+ {
+  "termo": "ACI",
+  "definicao": "Agente de Controle Interno da UG."
+ },
+ {
+  "termo": "SICAF",
+  "definicao": "Cadastro de fornecedores do governo federal; mostra a habilitação e as certidões."
+ },
+ {
+  "termo": "CADIN",
+  "definicao": "Cadastro de créditos não quitados com o setor público federal; consulta obrigatória (Lei 10.522/2002)."
+ },
+ {
+  "termo": "CEIS / CNEP",
+  "definicao": "Cadastros de empresas inidôneas/suspensas e punidas (Portal da Transparência)."
+ },
+ {
+  "termo": "PNCP",
+  "definicao": "Portal Nacional de Contratações Públicas: a publicação do aditivo é condição de eficácia (art. 94)."
+ },
+ {
+  "termo": "PAG",
+  "definicao": "Processo Administrativo de Gestão: o número do processo do contrato."
+ },
+ {
+  "termo": "Lista de verificação",
+  "definicao": "Roteiro da AGU com todos os documentos que o processo do aditivo precisa ter."
+ }
+]

@@ -26,6 +26,8 @@ import { contratadaDoCadastro, omParaTermo } from "../../lib/aditivos/termo";
 import { contratoNoGov, empenhosParaDemonstrativo, garantiaNosDocumentos } from "../../lib/aditivos/dados";
 import type { TermoGerado } from "../../lib/aditivos/kitAditivo";
 import { supabase } from "../../lib/supabase";
+import { AjudaItem, ConferirAntesDeGerar, FaixaCalendario, LimitesArt125 } from "./Rev13";
+import { assinaturaPrevista, calendarioProrrogacao, conferirAntesDeGerar, diaDe, fmtDia, limitesAlteracao, type EntradaLimites, type Pendencia } from "../../lib/aditivos/rev13";
 
 /** Perfis que geram e editam os termos da SCON (o banco confere de novo: registrar_termo_scon) */
 const PERFIS_SCON = ["SCON", "ADMIN", "DEV"];
@@ -54,6 +56,41 @@ function demoDoAditivo(est: EstadoAditivo, cadDemo: boolean): Pick<DadosAditivo,
   };
 }
 const baixarBlob = (b: Blob, nome: string) => { const u = URL.createObjectURL(b); const l = document.createElement("a"); l.href = u; l.download = nome; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+
+// ── revisão 13 (10/12/2026) ──
+/** Calculadora do art. 125: o que o fiscal salvou ou, na primeira vez, o valor inicial do histórico (item 5) e os
+ *  reajustes do quadro do reajuste */
+function entradaLimites(d: DadosAditivo, e: EstadoAditivo, cad: CadastroDoContrato | null): EntradaLimites {
+  if (e.limites125) return { ...e.limites125 };
+  const hv = (cad?.dados?.historico_valores ?? []) as { documento?: string; valor?: number | null }[];
+  const inicial = d.historico?.find((h) => /inicial/i.test(h.documento))?.valor ?? hv.find((h) => /inicial/i.test(h.documento ?? ""))?.valor ?? hv[0]?.valor ?? null;
+  const reajustes = (d.aditivo.reajuste?.periodos ?? []).filter((x) => x.efeitos && x.percentual != null && x.percentual !== "")
+    .map((x) => ({ efeitos: x.efeitos, percentual: x.percentual ?? null }));
+  return { valor_inicial: inicial ?? null, reforma: false, reajustes, alteracoes: [] };
+}
+/** Percentual do acréscimo/supressão: o digitado pela SCON (com justificativa) ou o calculado sobre a base atualizada;
+ *  sem o valor inicial, fica o que o fiscal digitou (como antes) */
+function comPercentuais(d: DadosAditivo, e: EstadoAditivo, cad: CadastroDoContrato | null): DadosAditivo {
+  const ad = { ...d.aditivo };
+  const ent = entradaLimites(d, e, cad);
+  for (const k of ["acrescimo", "supressao"] as const) {
+    const alt = ad[k];
+    if (!alt) continue;
+    const scon = e.percentual_scon?.[k];
+    if (scon) { ad[k] = { ...alt, percentual: scon.percentual }; continue; }
+    const r = limitesAlteracao({ ...ent, proposta: { tipo: k, valor: numero(alt.valor), data: assinaturaPrevista(e.assinatura_prevista) } });
+    if (r?.proposta) ad[k] = { ...alt, percentual: r.proposta.percentual };
+  }
+  return { ...d, aditivo: ad };
+}
+/** Fim da vigência atual: o da carga do SILOMS ou a véspera do início do novo período */
+function fimVigenteDe(d: DadosAditivo, cad: CadastroDoContrato | null): string | null {
+  const daCarga = ((cad?.carga as { siloms?: { vigencia_fim?: string } } | null)?.siloms?.vigencia_fim) ?? null;
+  if (diaDe(daCarga) != null) return daCarga;
+  const ini = diaDe(d.aditivo.prorrogacao?.inicio);
+  return ini != null ? fmtDia(ini - 1) : null;
+}
+const fmt4 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
 
 export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id: string; usuario: string | null; onVoltar: () => void; onAbrir: (link: string) => void }) {
   const [reg, setReg] = useState<RegistroAditivo | null>(null);
@@ -127,7 +164,8 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
   const manuais = !!e?.pareceres_manuais;
   // o que vai ao kit: pareceres (sugeridos ou da SCON) e o objeto do contrato (Atestado e Declaração de Vantajosidade)
   const cadDemo = !!cad?.dedicacao_exclusiva;
-  const dx = useMemo(() => (d && e ? { ...d, objeto_contrato: e.objeto_contrato, lei: e.lei, ...demoDoAditivo(e, cadDemo), ...(manuais ? {} : { pareceres_referenciais: sugeridos }) } : null), [d, e, manuais, sugeridos, cadDemo]);
+  // revisão 13: o percentual do acréscimo/supressão sai da calculadora dos limites do art. 125 (ou o da SCON, com justificativa)
+  const dx = useMemo(() => (d && e ? comPercentuais({ ...d, objeto_contrato: e.objeto_contrato, lei: e.lei, ...demoDoAditivo(e, cadDemo), ...(manuais ? {} : { pareceres_referenciais: sugeridos }) }, e, cad) : null), [d, e, manuais, sugeridos, cadDemo, cad]);
   // Pesquisa de Preços feita fora do site (PDF): vale a anexada quando o fiscal escolheu ou quando não há a do site
   const pesquisaExterna = !!listaArq.pesquisa_precos?.length && (e?.pesquisa_vale === "anexo" || !d?.pesquisa_precos);
   // prints da Calculadora: os trocados neste aditivo ou os do módulo Reajustes
@@ -149,6 +187,18 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
     || (c === "consulta_cnpj" && !!(anexos.item13 || anexos.consolidada)) || (c === "consulta_cpf_socio" && anexos.socio.length > 0)
     || (c === "memoria_calculo" && !!memoria) || (c === "pesquisa_precos" ? pesquisaExterna : !!listaArq[c]?.length);
   const faltando = dx ? faltandoNoZip(dx, hoje, temArquivo) : [];
+  // ── revisão 13: calendário da prorrogação, limites do art. 125 e "Conferir antes de gerar" ──
+  const fimVigente = useMemo(() => (d ? fimVigenteDe(d, cad) : null), [d, cad]);
+  const cju = !!an && (an.descobertas.length > 0 || !!dx?.aditivo.prorrogacao?.excepcional);
+  const cal = useMemo(() => (dx?.aditivo.prorrogacao && fimVigente ? calendarioProrrogacao(fimVigente, { cju, ficha: passa1Milhao(dx) }) : null), [dx, fimVigente, cju]);
+  const entrada = useMemo(() => (d && e ? entradaLimites(d, e, cad) : null), [d, e, cad]);
+  const resultados = useMemo(() => {
+    if (!d || !e || !entrada) return [];
+    return (["acrescimo", "supressao"] as const).filter((k) => d.aditivo[k])
+      .map((k) => limitesAlteracao({ ...entrada, proposta: { tipo: k, valor: numero(d.aditivo[k]!.valor), data: assinaturaPrevista(e.assinatura_prevista) } }))
+      .filter((r): r is NonNullable<typeof r> => !!r);
+  }, [d, e, entrada]);
+  const [conferencia, setConferencia] = useState<{ assinatura: string; pendencias: Pendencia[] } | null>(null);
 
   // ── anexos guardados no aditivo (depósito aditivos-docs): cada anexo novo é enviado e o aditivo é salvo junto ──
   const refs = useRef<{ reg: RegistroAditivo | null; dx: DadosAditivo | null; e: EstadoAditivo | null; anexos: AnexosConsultas; fila: Promise<void> }>({ reg: null, dx: null, e: null, anexos: anexosVazios(), fila: Promise.resolve() });
@@ -230,6 +280,22 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
   const novo = valorNovo(dx);
   const acimaMilhao = passa1Milhao(dx);
   const ad = d.aditivo;
+
+  /** 13.5 – antes de gerar o .zip: pendências em vermelho/amarelo numa janela; só avisa (dá para gerar assim mesmo) */
+  function conferirEGerar() {
+    if (!e || !d || !an) return;
+    const r = conferirAntesDeGerar({
+      assinatura: e.assinatura_prevista, fim_vigencia: fimVigente, prorrogacao: !!ad.prorrogacao, sicaf: e.sicaf ?? null,
+      cadin: "cadin" in d.nao_anexados ? null : { anexo: !!listaArq.cadin?.length, situacao: e.cadin?.situacao ?? null },
+      pareceres: an.pareceres.map((p) => ({ numero: p.numero, validade: p.validade ?? null })),
+      limites: resultados.filter((x) => x.proposta).map((x) => ({ tipo: x.proposta!.tipo, dentro: x.proposta!.dentro_do_limite, motivo: x.proposta!.motivo })),
+      passa_milhao: acimaMilhao, ficha_ok: !!d.merito_administrativo?.trim(),
+    });
+    for (const [k, v] of Object.entries(e.percentual_scon ?? {})) {
+      if (v && !v.justificativa.trim()) r.pendencias.push({ cor: "amarelo", secao: "alteracoes", texto: `Percentual do ${k === "acrescimo" ? "acréscimo" : "da supressão"} editado pela SCON sem a justificativa.` });
+    }
+    if (r.pendencias.length) setConferencia(r); else void gerar();
+  }
 
   async function salvar(situacao?: RegistroAditivo["situacao"]) {
     if (!reg || !dx || !e) return null;
@@ -487,6 +553,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       </div>
       {msg && <div className={`rounded-lg border px-3 py-2 text-xs ${msg.ok ? "border-sky-200 bg-sky-50 text-sky-700" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.txt}</div>}
       {restaurando && <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Abrindo os anexos guardados neste aditivo…</div>}
+      {cal && <FaixaCalendario cal={cal} cju={cju} ficha={acimaMilhao} />}
 
       <Secao titulo="Contrato e OMs" direita={<button className={botao} onClick={() => void recarregarCadastro()}>↻ Trazer do cadastro dos Reajustes</button>}>
         <div className="grid gap-2 sm:grid-cols-4">
@@ -522,9 +589,11 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         </div>
       </Secao>
 
-      <Secao titulo="1. O que o aditivo vai fazer">
+      <Secao id="sec-alteracoes" titulo="1. O que o aditivo vai fazer">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
+            <Campo rotulo="Data prevista de assinatura (dd/mm/aaaa)" valor={e.assinatura_prevista ?? ""} placeholder={`vazio = hoje + 15 dias (${assinaturaPrevista(null)})`}
+              onChange={(v) => mudarE({ assinatura_prevista: v || null })} dica="Usada no calendário e na conferência antes de gerar: vigência, certidões do SICAF e validade dos pareceres nessa data." />
             <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Valor atual do contrato (período vigente: inicial + acréscimos + reajustes − supressões)</span>
               <CampoNumero valor={numero(d.valor_atual)} onChange={(v) => mudar((x) => ({ ...x, valor_atual: v }))} /></label>
             <div className="text-xs text-slate-600">Valor que o contrato passará a ter: <b>{novo == null ? "—" : brl(novo)}</b>{acimaMilhao && <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">acima de R$ 1 milhão: entra a Ficha de Autorização</span>}</div>
@@ -580,18 +649,44 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
                 {ad[k] && (
                   <div className="ml-5 grid gap-2 sm:grid-cols-3">
                     <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Valor (R$)</span><CampoNumero valor={ad[k]!.valor} onChange={(v) => valorAlteracao(k, "valor", v)} /></label>
-                    <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Percentual (%)</span><CampoNumero valor={ad[k]!.percentual} onChange={(v) => valorAlteracao(k, "percentual", v)} /></label>
+                    {(() => {
+                      // revisão 13: o percentual sai da calculadora (base atualizada); só a SCON digita outro, com justificativa
+                      const calc = resultados.find((r) => r.proposta?.tipo === k)?.proposta;
+                      const scon = e.percentual_scon?.[k];
+                      if (!calc && !scon) return <label className="block"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Percentual (%)</span><CampoNumero valor={ad[k]!.percentual} onChange={(v) => valorAlteracao(k, "percentual", v)} /></label>;
+                      const semScon = () => { const resto = { ...(e.percentual_scon ?? {}) }; delete resto[k]; mudarE({ percentual_scon: resto }); };
+                      return (
+                        <div className="block" data-teste={`percentual-${k}`}>
+                          <span className="block text-[11px] font-medium text-slate-600 mb-0.5">Percentual (%)</span>
+                          {scon ? <>
+                            <CampoNumero valor={scon.percentual} onChange={(v) => mudarE({ percentual_scon: { ...e.percentual_scon, [k]: { ...scon, percentual: v } } })} />
+                            <input className="mt-1 w-full rounded border border-amber-300 px-2 py-1 text-[11px]" placeholder="Justificativa da SCON (obrigatória)" value={scon.justificativa}
+                              onChange={(ev) => mudarE({ percentual_scon: { ...e.percentual_scon, [k]: { ...scon, justificativa: ev.target.value } } })} />
+                            <button className="text-[11px] text-sky-700 underline" onClick={semScon}>voltar ao calculado</button>
+                          </> : <>
+                            <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-sm" title="calculado sobre a base atualizada (Limites do art. 125)">{fmt4(calc!.percentual)}%</div>
+                            <span className="text-[10.5px] text-slate-500">calculado (Limites do art. 125)</span>
+                            {podeScon && <button className="ml-1 text-[11px] text-sky-700 underline" onClick={() => mudarE({ percentual_scon: { ...e.percentual_scon, [k]: { percentual: calc!.percentual, justificativa: "" } } })}>editar (SCON)</button>}
+                          </>}
+                        </div>
+                      );
+                    })()}
                     <Campo rotulo="Descrição (referente a…)" valor={ad[k]!.descricao ?? ""} onChange={(v) => valorAlteracao(k, "descricao", v || null)} />
-                    {(numero(ad[k]!.percentual) ?? 0) > 25 && <p className="sm:col-span-3 text-[11px] font-semibold text-red-600">Acima de 25% (art. 125 da Lei 14.133/2021; 50% só para reforma de edifício/equipamento).</p>}
+                    {(numero(dx.aditivo[k]?.percentual) ?? 0) > 25 && <p className="sm:col-span-3 text-[11px] font-semibold text-red-600">Acima de 25% (art. 125 da Lei 14.133/2021; 50% só para reforma de edifício/equipamento).</p>}
                   </div>
                 )}
               </div>
             ))}
           </div>
         </div>
+        {(ad.acrescimo || ad.supressao) && entrada && (
+          <LimitesArt125 entrada={entrada} resultados={resultados} temAcrescimo={!!ad.acrescimo} temSupressao={!!ad.supressao}
+            obra={/obra|engenharia/i.test(`${e.objeto_contrato} ${d.tipo_contrato ?? ""}`)}
+            onChange={(x) => mudarE({ limites125: { valor_inicial: x.valor_inicial, reforma: x.reforma, reajustes: x.reajustes, alteracoes: x.alteracoes } })} />
+        )}
       </Secao>
 
-      <Secao titulo="2. Pareceres referenciais (um para cada alteração)">
+      <Secao id="sec-pareceres" titulo="2. Pareceres referenciais (um para cada alteração)" direita={<AjudaItem chave="parecer_referencial" direita />}>
         <div className="grid gap-2 sm:grid-cols-3">
           <label className="block sm:col-span-2"><span className="block text-[11px] font-medium text-slate-600 mb-0.5">Natureza do objeto</span>
             <select className={sel} value={e.natureza} onChange={(ev) => mudarE({ natureza: ev.target.value as EstadoAditivo["natureza"], natureza_conferida: true })}>{NATUREZAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
@@ -649,7 +744,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         </div>
       </Secao>
 
-      <Secao titulo="3. Lista de Verificação">
+      <Secao id="sec-lista" titulo="3. Lista de Verificação">
         <div className="flex flex-wrap gap-4">
           <Caixa rotulo="Incluir a consulta do CPF do sócio majoritário" marcado={d.consulta_socio} onChange={(v) => mudar((x) => ({ ...x, consulta_socio: v }))} />
           <Caixa rotulo="O representante da empresa mudou (procuração)" marcado={d.representante_mudou} onChange={(v) => mudar((x) => ({ ...x, representante_mudou: v }))} />
@@ -662,7 +757,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
               <li key={it.chave} className={`rounded-md border px-2 py-1 ${nao ? "border-amber-200 bg-amber-50" : "border-slate-100"}`}>
                 <div className="flex gap-2">
                   <span className="w-5 shrink-0 text-right font-semibold text-slate-500">{i + 1}.</span>
-                  <span className="flex-1 whitespace-pre-line text-slate-700">{it.texto}</span>
+                  <span className="flex-1 whitespace-pre-line text-slate-700">{it.texto}<AjudaItem chave={it.chave} /></span>
                   <label className="flex shrink-0 items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" checked={nao} onChange={(ev) => naoAnexado(it.chave, ev.target.checked)} /> não será anexado</label>
                 </div>
                 {nao && <input className="mt-1 w-full rounded border border-amber-300 px-2 py-1" placeholder="Justificativa (obrigatória; vai para a Observação)" value={d.nao_anexados[it.chave]} onChange={(ev) => mudar((x) => ({ ...x, nao_anexados: { ...x.nao_anexados, [it.chave]: ev.target.value } }))} />}
@@ -680,7 +775,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         {fraseObservacaoParecer(an) && <p className="mt-1 text-[11px] text-slate-500">Vai também para a Observação: "{fraseObservacaoParecer(an)}".</p>}
       </Secao>
 
-      <Secao titulo="4. Declaração de Disponibilidade Orçamentária (último empenho)">
+      <Secao titulo="4. Declaração de Disponibilidade Orçamentária (último empenho)" direita={<AjudaItem chave="disp_orcamentaria" direita />}>
         <p className="mb-2 text-[11px] text-slate-500">Último empenho: {e.ultimo_empenho?.ne ?? d.empenho.numero ?? "—"} ({e.ultimo_empenho?.origem ?? "cadastro"}). Para buscar no Contratos.gov.br, use "Buscar no Contratos.gov.br" no contrato dos Reajustes e depois "Trazer do cadastro dos Reajustes" acima.</p>
         <div className="grid gap-2 sm:grid-cols-4">
           {([["gestao_unidade", "Gestão/Unidade"], ["fonte", "Fonte de Recursos"], ["programa_trabalho", "Programa de Trabalho (PTRES)"], ["acao", "Ação"], ["plano_interno", "Plano Interno"], ["natureza_despesa", "Natureza de Despesa"]] as const).map(([k, n]) => (
@@ -691,7 +786,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       </Secao>
 
       {ad.prorrogacao && (
-        <Secao titulo="5. Declaração de Vantajosidade Econômica (prorrogação de vigência)">
+        <Secao titulo="5. Declaração de Vantajosidade Econômica (prorrogação de vigência)" direita={<AjudaItem chave="vantajosidade" direita />}>
           <div className="grid gap-2 sm:grid-cols-2">
             <Campo rotulo="OM do cabeçalho (a que assina o contrato)" valor={vant.om_cabecalho ?? cabecalhoAuto}
               onChange={(v) => setVant({ om_cabecalho: v.trim() && v.trim().toUpperCase() !== cabecalhoAuto.trim() ? v : null })} dica="vazio = o nome da OM signatária" />
@@ -723,23 +818,23 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       )}
 
       {ad.prorrogacao && (
-        <Secao titulo="5.1 Demonstrativo de Execução e Saldo do Período de Vigência (prorrogação)">
+        <Secao titulo="5.1 Demonstrativo de Execução e Saldo do Período de Vigência (prorrogação)" direita={<AjudaItem chave="demonstrativo_saldo" direita />}>
           <DemonstrativoSaldo d={dx} onChange={mudar} onBuscarEmpenhos={buscarEmpenhos} />
         </Secao>
       )}
 
-      <Secao titulo="6. Parecer Técnico de Alteração Contratual (item 5 da Lista)">
+      <Secao titulo="6. Parecer Técnico de Alteração Contratual (item 5 da Lista)" direita={<AjudaItem chave="parecer_tecnico" direita />}>
         <ParecerTecnico d={dx} onChange={mudar} prints={printsEfetivos} printsDoAditivo={!!listaArq.calculadora_prints?.length}
           onTrocarPrints={(f) => void anexarItem("calculadora_prints", f)} onTirarPrint={(i) => removerItem("calculadora_prints", i)}
           onAbrirReajustes={() => onAbrir(`/app?vista=reajustes&contrato=${encodeURIComponent(reg.numero_contrato)}&instrumento=aditivo&ta=${d.numero_aditivo ?? ""}`)}
           onTrazerCadastro={() => void recarregarCadastro()} />
       </Secao>
 
-      <Secao titulo="7. Mapa de Riscos">
+      <Secao titulo="7. Mapa de Riscos" direita={<AjudaItem chave="mapa_riscos" direita />}>
         <MapaRiscos riscos={d.riscos} tipo={e.tipo_risco} onChange={(r) => mudar((x) => ({ ...x, riscos: r }))} onTipo={(t) => mudarE({ tipo_risco: t })} />
       </Secao>
 
-      <Secao titulo="8. SICAF e CADIN (obrigatórios)">
+      <Secao id="sec-sicaf" titulo="8. SICAF e CADIN (obrigatórios)" direita={<span><AjudaItem chave="sicaf" direita /><AjudaItem chave="cadin" direita /></span>}>
         <Sicaf estado={e} anexos={anexos} onEstado={mudarE} onAnexos={aoAnexar} />
         <div className="mt-3 border-t border-slate-100 pt-3">
           <h4 className="mb-1 text-xs font-semibold text-slate-700">CADIN – Cadastro Informativo de Créditos não Quitados do Setor Público Federal</h4>
@@ -751,7 +846,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         <Regularidade estado={e} anexos={anexos} contrato={d.contrato} consultaSocio={d.consulta_socio} onEstado={mudarE} onAnexos={aoAnexar} />
       </Secao>
 
-      <Secao titulo="10. Pesquisa de Preços (obrigatória)">
+      <Secao titulo="10. Pesquisa de Preços (obrigatória)" direita={<AjudaItem chave="pesquisa_precos" direita />}>
         <PesquisaAditivo d={d} numeroContrato={reg.numero_contrato} onPesquisa={(p) => mudar((x) => ({ ...x, pesquisa_precos: p }))} onFazer={() => void irParaPesquisa()} />
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">
           {(listaArq.pesquisa_precos ?? []).map((a, j) => <span key={j} className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800">📎 Pesquisa de Preços anexada ({a.nome}) <button className="text-red-600" title="remover" onClick={() => removerItem("pesquisa_precos", j)}>✕</button></span>)}
@@ -773,7 +868,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       </Secao>
 
       {ad.reajuste && (
-        <Secao titulo="11. Memória de Cálculo + Calculadora do Cidadão (reajuste)">
+        <Secao titulo="11. Memória de Cálculo + Calculadora do Cidadão (reajuste)" direita={<AjudaItem chave="memoria_calculo" direita />}>
           <MemoriaAditivo d={d} numeroContrato={reg.numero_contrato} memoria={memoria} onMemoria={aoMemoria}
             onReajuste={(rj) => mudar((x) => ({ ...x, aditivo: { ...x.aditivo, reajuste: x.aditivo.reajuste?.origem === "reajustes" ? x.aditivo.reajuste : rj } }))}
             onAbrirReajustes={() => onAbrir(`/app?vista=reajustes&contrato=${encodeURIComponent(reg.numero_contrato)}&instrumento=aditivo&ta=${d.numero_aditivo ?? ""}`)} />
@@ -781,7 +876,7 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
       )}
 
       {acimaMilhao && (
-        <Secao titulo="12. Ficha para a Autorização da Prorrogação (acima de R$ 1 milhão)">
+        <Secao id="sec-ficha" titulo="12. Ficha para a Autorização da Prorrogação (acima de R$ 1 milhão)" direita={<AjudaItem chave="ficha_autorizacao" direita />}>
           <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-[11px] text-slate-700">{objetoDaFicha(dx)}</pre>
           <div className="mt-2"><Campo rotulo="9. Mérito administrativo (justificativa do fiscal) – obrigatório" valor={d.merito_administrativo} longo onChange={(v) => mudar((x) => ({ ...x, merito_administrativo: v }))} /></div>
           {!cefa && <div className="mt-2"><Campo rotulo="19. Cargo da autoridade que autoriza (OM fora do CEFA)" valor={d.autoridade_superior ?? ""} onChange={(v) => mudar((x) => ({ ...x, autoridade_superior: v || null }))} dica="GAP-MN e Prefeitura: Diretor de Administração da Aeronáutica (automático)." /></div>}
@@ -824,8 +919,11 @@ export default function AditivoContrato({ id, usuario, onVoltar, onAbrir }: { id
         {sujo && <span className={`${bloqueios.length ? "" : "mr-auto "}text-xs font-medium text-amber-600`}>Salve antes de baixar – os documentos saem exatamente com o que está salvo.</span>}
         {!sujo && e.zip_de && <span className="text-[11px] text-slate-500">último .zip: do salvamento de {quando(e.zip_de.salvo_em)}{e.zip_de.salvo_por ? ` (${e.zip_de.salvo_por})` : ""}</span>}
         <button className={sujo ? "rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50" : botao} disabled={ocupado || !sujo} onClick={() => void salvar()}>{sujo ? "💾 Salvar" : "Salvo"}</button>
-        <button className={primario} disabled={ocupado || bloqueios.length > 0 || sujo} title={sujo ? "Salve antes de baixar" : undefined} onClick={() => void gerar()}>{ocupado ? "Aguarde…" : "Gerar os documentos do fiscal (.zip)"}</button>
+        <button className={primario} disabled={ocupado || bloqueios.length > 0 || sujo} title={sujo ? "Salve antes de baixar" : undefined} onClick={conferirEGerar}>{ocupado ? "Aguarde…" : "Gerar os documentos do fiscal (.zip)"}</button>
       </div>
+      {conferencia && <ConferirAntesDeGerar assinatura={conferencia.assinatura} pendencias={conferencia.pendencias}
+        onIr={(s) => { setConferencia(null); document.getElementById(`sec-${s}`)?.scrollIntoView({ behavior: "smooth" }); }}
+        onGerar={() => { setConferencia(null); void gerar(); }} onFechar={() => setConferencia(null)} />}
     </div>
   );
 }

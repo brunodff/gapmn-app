@@ -1,0 +1,112 @@
+[
+ {
+  "pergunta": "Qual instrumento registra um reajuste previsto no contrato?",
+  "opcoes": [
+   "Termo aditivo",
+   "Apostila",
+   "Novo contrato",
+   "Ofício"
+  ],
+  "correta": 1,
+  "explicacao": "Reajuste e repactuação previstos no contrato são registrados por apostila (Lei 14.133, art. 136, I)."
+ },
+ {
+  "pergunta": "O que acontece com um termo aditivo assinado depois do fim da vigência?",
+  "opcoes": [
+   "Vale normalmente",
+   "Vale se a empresa concordar",
+   "É nulo",
+   "Vira apostila"
+  ],
+  "correta": 2,
+  "explicacao": "Contrato extinto não se prorroga: o termo é nulo (RADA-e Manual I, item 4.2.14)."
+ },
+ {
+  "pergunta": "Até quanto tempo um serviço contínuo pode durar, somando as prorrogações (Lei 14.133)?",
+  "opcoes": [
+   "5 anos",
+   "6 anos",
+   "10 anos",
+   "Sem limite"
+  ],
+  "correta": 2,
+  "explicacao": "Contrato de até 5 anos (art. 106), prorrogável sucessivamente até 10 anos (art. 107)."
+ },
+ {
+  "pergunta": "Contrato de R$ 100 mil já teve acréscimo de R$ 10 mil e supressão de R$ 8 mil. Quanto ainda cabe de acréscimo?",
+  "opcoes": [
+   "R$ 23 mil",
+   "R$ 15 mil",
+   "R$ 25 mil",
+   "R$ 17 mil"
+  ],
+  "correta": 1,
+  "explicacao": "Acréscimos e supressões contam separadamente, sem compensar: 25% − 10% = 15% (TCU, Acórdão 749/2010-Plenário)."
+ },
+ {
+  "pergunta": "Quando o aditivo pode seguir sem a análise individual da CJU?",
+  "opcoes": [
+   "Sempre que for prorrogação",
+   "Quando há parecer referencial vigente, da mesma lei, que cobre exatamente o caso, com atestado",
+   "Quando o valor é baixo",
+   "Quando a empresa concorda"
+  ],
+  "correta": 1,
+  "explicacao": "ON AGU 55/2014 e Manual I, 3.3.14 a 3.3.18."
+ },
+ {
+  "pergunta": "Qual é o limite de acréscimo em reforma de edifício ou de equipamento?",
+  "opcoes": [
+   "25%",
+   "30%",
+   "50%",
+   "100%"
+  ],
+  "correta": 2,
+  "explicacao": "Art. 125 da Lei 14.133: 50% para acréscimos em reforma de edifício ou equipamento."
+ },
+ {
+  "pergunta": "Quem autoriza a prorrogação de um contrato de custeio de R$ 800 mil?",
+  "opcoes": [
+   "Comandante da Aeronáutica",
+   "Dirigente Máximo da UG",
+   "COMAR/ODGSA com Ficha",
+   "A CJU"
+  ],
+  "correta": 1,
+  "explicacao": "Até R$ 1 milhão (inclusive), o Dirigente Máximo da UG (Manual I, 3.9.8)."
+ },
+ {
+  "pergunta": "E um de R$ 12 milhões?",
+  "opcoes": [
+   "Dirigente Máximo da UG",
+   "Diretor da DIREF",
+   "Comandante da Aeronáutica",
+   "Fiscal"
+  ],
+  "correta": 2,
+  "explicacao": "A partir de R$ 10 milhões, o Comandante da Aeronáutica, pela cadeia de comando (Manual I, 3.9.8)."
+ },
+ {
+  "pergunta": "A consulta ao CADIN é necessária em qual aditivo?",
+  "opcoes": [
+   "Só na prorrogação",
+   "Só acima de R$ 1 milhão",
+   "Em todos",
+   "Nunca"
+  ],
+  "correta": 2,
+  "explicacao": "Consulta prévia obrigatória para contratos e respectivos aditamentos (Lei 10.522/2002, art. 6º, III)."
+ },
+ {
+  "pergunta": "O acréscimo pode ser executado antes de o aditivo ser assinado?",
+  "opcoes": [
+   "Sim, sempre",
+   "Não, nunca",
+   "Só com necessidade justificada e formalização em até 1 mês",
+   "Só se a CJU autorizar por telefone"
+  ],
+  "correta": 2,
+  "explicacao": "Art. 132 da Lei 14.133."
+ }
+]

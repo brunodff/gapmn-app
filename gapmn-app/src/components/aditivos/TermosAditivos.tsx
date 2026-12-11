@@ -13,6 +13,9 @@ import { carregarUnidades } from "../../lib/apostilamento/unidadesBanco";
 import CompletarContratosGov from "../reajustes/CompletarContratosGov";
 import AditivoContrato from "./AditivoContrato";
 import TutorialAjuda from "../TutorialAjuda";
+import { Radar, type LinhaRadar } from "./Rev13";
+import Aprender from "./Aprender";
+import { calendarioProrrogacao, DIAS_RADAR } from "../../lib/aditivos/rev13";
 
 /** UG do GAP-MN no Contratos.gov.br (a mesma dos Reajustes) e quem usa as ferramentas em lote (as mesmas dos Reajustes) */
 const UG_GAPMN = "120630";
@@ -29,8 +32,10 @@ const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCas
 export default function TermosAditivos({ aditivoId, usuario, onAbrirAditivo, onAbrir }: {
   aditivoId: string | null; usuario: string | null; onAbrirAditivo: (id: string | null) => void; onAbrir: (link: string) => void;
 }) {
+  const [aprender, setAprender] = useState(false);
   if (aditivoId) return <AditivoContrato key={aditivoId} id={aditivoId} usuario={usuario} onVoltar={() => onAbrirAditivo(null)} onAbrir={onAbrir} />;
-  return <Lista usuario={usuario} onAbrirAditivo={onAbrirAditivo} />;
+  if (aprender) return <Aprender onVoltar={() => setAprender(false)} />;
+  return <Lista usuario={usuario} onAbrirAditivo={onAbrirAditivo} onAprender={() => setAprender(true)} />;
 }
 
 /** "Completar todos pelo Contratos.gov.br" (revisão 4 da SCON, seção 6.1): o mesmo componente e a mesma rotina dos
@@ -58,7 +63,7 @@ function CompletarTodos({ usuario, aoTerminar }: { usuario: string | null; aoTer
   return <CompletarContratosGov contratos={ctx.contratos} config={ctx.config} nomeUsuario={usuario ?? ""} ug={UG_GAPMN} aoTerminar={aoTerminar} />;
 }
 
-function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAditivo: (id: string) => void }) {
+function Lista({ usuario, onAbrirAditivo, onAprender }: { usuario: string | null; onAbrirAditivo: (id: string) => void; onAprender: () => void }) {
   const [aditivos, setAditivos] = useState<Linha[] | null>(null);
   const [contratos, setContratos] = useState<ContratoParaAditivo[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -101,6 +106,14 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
     return filtro || ug ? r : r.slice(0, 30);
   }, [busca, daUgSel, filtro, ug, vigentes, classes]);
 
+  // Radar (revisão 13, 13.1): contratos da UG que vencem nos próximos 150 dias, com a cor do calendário da prorrogação
+  const radar = useMemo<LinhaRadar[]>(() => daUgSel.flatMap((c) => {
+    const n = diasParaVencer(c.vigencia_fim);
+    if (n == null || n < 0 || n > DIAS_RADAR || !c.vigencia_fim) return [];
+    const cal = calendarioProrrogacao(c.vigencia_fim);
+    return cal ? [{ numero_contrato: c.numero_contrato, contrato: c.contrato, empresa: c.empresa, om: c.om, vigencia_fim: c.vigencia_fim, cal, aditivo: c.aditivo_aberto ?? null }] : [];
+  }).sort((x, y) => x.cal.dias_restantes - y.cal.dias_restantes), [daUgSel]);
+
   async function iniciar(c: ContratoParaAditivo) {
     setOcupado(c.numero_contrato);
     try { onAbrirAditivo((await iniciarAditivo(c.numero_contrato, usuario)).id); }
@@ -120,7 +133,11 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
           <FiltroUg className="ml-auto" valor={ug} opcoes={opUg} total={contratos.length} onChange={setUg} />
         </div>
         <p className="text-xs text-slate-500">Prorrogação, reajuste, repactuação, acréscimo e supressão: o site preenche com o cadastro do contrato nos Reajustes e a carga do SILOMS, confere os pareceres referenciais da AGU e gera os documentos da Lista de Verificação com o kit da SCON. Os dados da OM que assina vêm de Reajustes › Configurações (unidades apoiadas).</p>
-        <TutorialAjuda modulo="aditivos" />
+        <div className="flex flex-wrap items-end gap-2">
+          <TutorialAjuda modulo="aditivos" />
+          <button type="button" onClick={onAprender} data-teste="btn-aprender" title="Glossário e teste rápido (revisão 13)"
+            className="mt-2 inline-flex items-center gap-2 rounded-lg border border-violet-300 bg-violet-50 px-3.5 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100">📚 Aprender</button>
+        </div>
       </div>
       {erro && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{erro}</div>}
 
@@ -159,6 +176,9 @@ function Lista({ usuario, onAbrirAditivo }: { usuario: string | null; onAbrirAdi
           </ul>
         )}
       </section>
+
+      <Radar linhas={radar} ocupado={ocupado} onAbrir={onAbrirAditivo}
+        onIniciar={(numero) => { const c = contratos.find((x) => x.numero_contrato === numero); if (c) void iniciar(c); }} />
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="mb-2 text-sm font-semibold text-slate-800">Aditivos em andamento{ug ? <span className="font-normal text-slate-500"> · UG {ug} ({aditivosUg.length} de {aditivos?.length ?? 0})</span> : null}</h3>

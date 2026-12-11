@@ -1,0 +1,13 @@
+{
+ "_obs": "EXEMPLO FICTÍCIO: contrato de R$ 100.000,00; reajuste de 5% em 01/03/2026; dois acréscimos e uma supressão; nova proposta de acréscimo de R$ 12.000,00",
+ "hoje": "10/12/2026",
+ "valor_inicial": 100000.00,
+ "reforma": false,
+ "reajustes": [{"efeitos": "01/03/2026", "percentual": "5,00%"}],
+ "alteracoes": [
+  {"tipo": "acrescimo", "valor": 10000.00, "data": "15/08/2025", "documento": "1º Termo Aditivo"},
+  {"tipo": "supressao", "valor": 8000.00, "data": "10/01/2026", "documento": "2º Termo Aditivo"},
+  {"tipo": "acrescimo", "valor": 5250.00, "data": "20/06/2026", "documento": "3º Termo Aditivo"}
+ ],
+ "proposta": {"tipo": "acrescimo", "valor": 12000.00, "data": "15/12/2026"}
+}

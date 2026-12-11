@@ -198,6 +198,17 @@ export interface EstadoAditivo {
   zip_de?: { versao: number; salvo_em: string; salvo_por: string | null } | null;
   /** PDFs que compõem o item 13 (consolidada e certidões complementares), para montar de novo em outra sessão */
   anexos_item13?: { consolidada?: AnexoGuardado | null; complementos?: Record<string, AnexoGuardado> };
+  // ── revisão 13 (10/12/2026) ──
+  /** data prevista de assinatura (dd/mm/aaaa; vazio = hoje + 15 dias): "Conferir antes de gerar" */
+  assinatura_prevista?: string | null;
+  /** calculadora dos limites do art. 125: valor inicial, reforma, reajustes aplicados e acréscimos/supressões anteriores */
+  limites125?: {
+    valor_inicial: number | null; reforma?: boolean;
+    reajustes?: { efeitos: string; percentual: string | number | null }[];
+    alteracoes?: { tipo: "acrescimo" | "supressao"; valor: number | null; data: string; documento?: string; replicado?: boolean }[];
+  } | null;
+  /** percentual do acréscimo/supressão digitado pela SCON no lugar do calculado, com a justificativa */
+  percentual_scon?: Partial<Record<"acrescimo" | "supressao", { percentual: number | null; justificativa: string }>>;
 }
 
 export interface RegistroAditivo {
