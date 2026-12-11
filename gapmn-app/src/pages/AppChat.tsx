@@ -35,6 +35,7 @@ import { consultarCota, ErroAssistente, lerLinkApp, perguntar as perguntarAssist
 import PesquisaPrecos from "../components/PesquisaPrecos";
 import TermosAditivos from "../components/aditivos/TermosAditivos";
 import GerarContrato from "../components/gerar-contrato/GerarContrato";
+import Procedimentos from "../components/procedimentos/Procedimentos";
 
 // ── Design tokens ──────────────────────────────────────────────────────────────
 // Neutros do shell em variáveis CSS: trocam entre noite e dia pelo data-tema do <html>
@@ -71,10 +72,10 @@ type View =
   | "dashboard" | "processos" | "contratos" | "indicadores" | "atas" | "solicitacoes"
   | "calendario" | "pca" | "pesquisa-precos"
   | "painel-orcamento" | "painel-rp" | "painel-processos" | "painel-execucao"
-  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "gerar-contrato" | "tcu" | "agu" | "mapa-compras" | "dou" | "sugestoes";
+  | "painel-contratos" | "painel-governanca" | "ferramentas" | "admin" | "analytics" | "reajustes" | "reajuste-om" | "aditivos" | "encerramento" | "rescisao" | "conta-vinculada" | "gerar-contrato" | "tcu" | "agu" | "mapa-compras" | "dou" | "sugestoes";
 
 // Telas que abrem pelo endereço (?vista=…): o Painel de Governança usa ?painel=governanca; administração fica fora
-const VISTAS_URL: View[] = ["processos", "contratos", "reajustes", "reajuste-om", "aditivos", "gerar-contrato", "tcu", "agu", "mapa-compras", "dou", "indicadores", "atas",
+const VISTAS_URL: View[] = ["processos", "contratos", "reajustes", "reajuste-om", "aditivos", "encerramento", "rescisao", "conta-vinculada", "gerar-contrato", "tcu", "agu", "mapa-compras", "dou", "indicadores", "atas",
   "solicitacoes", "calendario", "pca", "pesquisa-precos", "painel-orcamento", "painel-rp", "painel-execucao", "painel-contratos", "ferramentas", "sugestoes"];
 const vistaDaUrl = (v: string | null): View | null => (v && (VISTAS_URL as string[]).includes(v) ? (v as View) : null);
 
@@ -89,6 +90,9 @@ const VIEW_LABELS: Record<View, string> = {
   reajustes:          "Reajustes (apostilamento)",
   "reajuste-om":      "Reajuste de contratos de outra UG",
   aditivos:           "Termos Aditivos",
+  encerramento:       "Encerramento de contratos",
+  rescisao:           "Rescisão de contratos",
+  "conta-vinculada":  "Conta Vinculada",
   "gerar-contrato":   "Gerar Contrato",
   tcu:                "TCU — jurisprudência e sanções",
   agu:                "AGU — pareceres referenciais",
@@ -365,6 +369,9 @@ const NAV: NavNode[] = [
     { label: "Reajustes",             path: "view:reajustes",   icon: "📈" },
     { label: "Reajuste de outra UG",  path: "view:reajuste-om", icon: "🗂️" },
     { label: "Termos Aditivos",       path: "view:aditivos",    icon: "📝" },
+    { label: "Encerramento",          path: "view:encerramento", icon: "🏁" },
+    { label: "Rescisão",              path: "view:rescisao",    icon: "✂️" },
+    { label: "Conta Vinculada",       path: "view:conta-vinculada", icon: "🏦" },
     { label: "Gerar Contrato",        path: "view:gerar-contrato", icon: "🖋️", sconOnly: true },
   ]},
   { id: "eo",      label: "Exec. Orçamentária",   icon: "💰", children: [
@@ -1488,12 +1495,14 @@ export default function AppChat() {
     setAlvo(a => ({ busca: "", n: a.n }));
     logActivity("page_view", v);
     const p = new URLSearchParams(params);
-    p.delete("vista"); p.delete("contrato"); p.delete("aba"); p.delete("busca"); p.delete("aditivo");
+    p.delete("vista"); p.delete("contrato"); p.delete("aba"); p.delete("busca"); p.delete("aditivo"); p.delete("proc");
     for (const k of ["nova", "instrumento", "ta"]) p.delete(k);
     if (v === "reajustes") { p.set("vista", "reajustes"); if (contrato) p.set("contrato", contrato); for (const [k, x] of Object.entries(extras ?? {})) p.set(k, x); }
     if (v === "aditivos") { p.set("vista", "aditivos"); if (aditivo) p.set("aditivo", aditivo); }
     if (v === "pesquisa-precos" && aditivo) { p.set("vista", "pesquisa-precos"); p.set("aditivo", aditivo); }
     if (v === "reajuste-om") p.set("vista", "reajuste-om");
+    // Encerramento, Rescisão e Conta Vinculada (pacote da SCON de 10/12/2026): ?vista=…&proc=<id do procedimento>
+    if (v === "encerramento" || v === "rescisao" || v === "conta-vinculada") { p.set("vista", v); if (aditivo) p.set("proc", aditivo); }
     if (v === "gerar-contrato") p.set("vista", "gerar-contrato");
     if (v === "painel-governanca") p.set("painel", "governanca");
     else if (p.get("painel") === "governanca") for (const k of ["painel", "div", "cat", "st", "q", "comp"]) p.delete(k);
@@ -2055,6 +2064,9 @@ export default function AppChat() {
             {view === "gerar-contrato" && (user.setor === "SCON" || user.setor === "ADMIN" || user.setor === "DEV"
               ? <div className="svdark" style={{ overflow: "visible", padding: 16 }}><GerarContrato usuario={user.nome} /></div>
               : <div className="svdark" style={{ padding: 24, fontSize: 14 }}>Esta tela é só da Seção de Contratos (SCON).</div>)}
+            {(view === "encerramento" || view === "rescisao" || view === "conta-vinculada") && <div className="svdark" style={{ overflow: "visible", padding: 16 }}>
+              <Procedimentos key={view} aba={view === "conta-vinculada" ? "conta_vinculada" : view} procId={params.get("proc")} usuario={user.nome} setor={user.setor ?? null}
+                onAbrir={(id) => setView(view, undefined, id)} /></div>}
             {view === "aditivos"      && <div className="svdark" style={{ overflow: "visible", padding: 16 }}><TermosAditivos aditivoId={params.get("aditivo")} usuario={user.nome} onAbrirAditivo={(id) => setView("aditivos", undefined, id)} onAbrir={abrirLink} /></div>}
             {view === "tcu"           && <div className="svdark" style={{ padding: 16 }}><PainelTcu key={`${view}-${alvo.n}`} buscaInicial={alvo.busca} podeAtualizar={isDev || ["SLIC", "SCON", "ADMIN"].includes(user.setor ?? "")} /></div>}
             {view === "agu"           && <div className="svdark" style={{ padding: 16 }}><PainelAgu key={`${view}-${alvo.n}`} buscaInicial={alvo.busca} podeAtualizar={isDev || ["SLIC", "SCON", "ADMIN"].includes(user.setor ?? "")} /></div>}

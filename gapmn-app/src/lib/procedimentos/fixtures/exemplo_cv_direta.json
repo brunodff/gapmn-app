@@ -1,0 +1,150 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – nomes, CPFs, contas e valores inventados. Empresa sem caixa para pagar 13º, férias e rescisão: movimentação direta aos empregados.",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_demo",
+ "contrato": "067/GAPMN-DACTAIV/2024",
+ "pag": "67298.000777/2024-11",
+ "objeto": "prestação de serviços de limpeza e conservação das áreas internas, com dedicação exclusiva de mão de obra",
+ "om_signataria": {
+  "nome": "Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo",
+  "sigla": "CINDACTA IV",
+  "ug": "[UG]",
+  "artigo": "do",
+  "endereco": "[endereço do CINDACTA IV]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "cargo_dirigente": "Comandante do Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo"
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO LIMPEZA E SERVIÇOS LTDA",
+  "cnpj": "22.222.222/0001-22",
+  "endereco": "na Avenida Exemplo, nº 500, Manaus – AM",
+  "representante": {
+   "nome": "JOÃO MENDES",
+   "cpf": "222.222.222-22",
+   "qualidade": "representante legal",
+   "tratamento": "Senhor"
+  }
+ },
+ "setor_financeiro": "Setor Financeiro",
+ "conta_vinculada": {
+  "existe": true,
+  "banco": "Banco do Brasil",
+  "agencia": "3563-7",
+  "conta": "99.999-0",
+  "gerente": null,
+  "endereco_agencia": null,
+  "percentual_encargos": 36.8
+ },
+ "lista": {},
+ "oficio": {},
+ "despacho": {},
+ "notificacao": {},
+ "empregados": [
+  {
+   "nome": "ANA PEREIRA LIMA",
+   "cpf": "111.111.111-01",
+   "funcao": "Servente",
+   "inicio_contrato": "01/11/2024",
+   "remuneracao": 1900,
+   "banco": "Banco do Brasil",
+   "agencia": "1234-5",
+   "conta": "12.345-6",
+   "saldo_provisionado": 4800,
+   "cadastrado_contratosgov": true,
+   "rubricas": [
+    {
+     "tipo": "13",
+     "ano": 2026,
+     "bruto": 1900,
+     "liquido": 1752.4
+    },
+    {
+     "tipo": "ferias",
+     "periodo_aquisitivo": [
+      "01/11/2025",
+      "31/10/2026"
+     ],
+     "aviso": "02/12/2026",
+     "inicio_gozo": "05/01/2027",
+     "bruto": 2533.33,
+     "liquido": 2318.1
+    }
+   ]
+  },
+  {
+   "nome": "BRUNO COSTA SILVA",
+   "cpf": "111.111.111-02",
+   "funcao": "Servente",
+   "inicio_contrato": "10/03/2026",
+   "remuneracao": 1900,
+   "banco": "Caixa Econômica Federal",
+   "agencia": "0625",
+   "conta": "00012345-7",
+   "saldo_provisionado": 2000,
+   "cadastrado_contratosgov": true,
+   "rubricas": [
+    {
+     "tipo": "13",
+     "ano": 2026,
+     "bruto": 1900,
+     "liquido": 1752.4
+    }
+   ]
+  },
+  {
+   "nome": "CARLA SOUZA RAMOS",
+   "cpf": "111.111.111-03",
+   "funcao": "Encarregada",
+   "inicio_contrato": "01/11/2024",
+   "saida": "20/11/2026",
+   "motivo_saida": "sem_justa_causa",
+   "remuneracao": 1900,
+   "banco": "Bradesco",
+   "agencia": "3711",
+   "conta": "0045678-9",
+   "saldo_provisionado": 4200,
+   "cadastrado_contratosgov": true,
+   "rubricas": [
+    {
+     "tipo": "13",
+     "ano": 2026,
+     "bruto": 1741.67,
+     "liquido": 1606.3
+    },
+    {
+     "tipo": "ferias",
+     "periodo_aquisitivo": [
+      "01/11/2026",
+      "31/10/2027"
+     ],
+     "bruto": 211.11,
+     "liquido": 211.11
+    },
+    {
+     "tipo": "multa_fgts",
+     "motivo": "sem_justa_causa",
+     "fgts_depositado_periodo": 4560,
+     "bruto": 1824
+    }
+   ]
+  }
+ ],
+ "pedido": {
+  "documento": "Ofício nº 45/2026 da contratada",
+  "data": "03/12/2026",
+  "data_documentos_completos": "08/12/2026",
+  "mes_ano_liberacao": "12/2026"
+ },
+ "condicoes": {
+  "conta_vinculada": true,
+  "pendencias": [
+   "13",
+   "ferias",
+   "rescisao"
+  ],
+  "empresa_ja_pagou": false,
+  "documentos_completos": true
+ }
+}

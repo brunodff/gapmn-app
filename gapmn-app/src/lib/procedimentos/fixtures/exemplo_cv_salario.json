@@ -1,0 +1,103 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – nomes, CPFs, contas e valores inventados. Salário de novembro e FGTS mensal atrasados: não é conta vinculada – retenção da fatura e pagamento direto.",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_demo",
+ "contrato": "067/GAPMN-DACTAIV/2024",
+ "pag": "67298.000777/2024-11",
+ "objeto": "prestação de serviços de limpeza e conservação das áreas internas, com dedicação exclusiva de mão de obra",
+ "om_signataria": {
+  "nome": "Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo",
+  "sigla": "CINDACTA IV",
+  "ug": "[UG]",
+  "artigo": "do",
+  "endereco": "[endereço do CINDACTA IV]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "cargo_dirigente": "Comandante do Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo"
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO LIMPEZA E SERVIÇOS LTDA",
+  "cnpj": "22.222.222/0001-22",
+  "endereco": "na Avenida Exemplo, nº 500, Manaus – AM",
+  "representante": {
+   "nome": "JOÃO MENDES",
+   "cpf": "222.222.222-22",
+   "qualidade": "representante legal",
+   "tratamento": "Senhor"
+  }
+ },
+ "setor_financeiro": "Setor Financeiro",
+ "conta_vinculada": {
+  "existe": true,
+  "banco": "Banco do Brasil",
+  "agencia": "3563-7",
+  "conta": "99.999-0",
+  "gerente": null,
+  "endereco_agencia": null,
+  "percentual_encargos": 36.8
+ },
+ "lista": {},
+ "oficio": {},
+ "despacho": {},
+ "notificacao": {
+  "numero": "03/2026",
+  "prazo_regularizacao_dias_uteis": 2,
+  "prazo_vencido_em": "14/12/2026",
+  "evidencias": "salários de novembro/2026 não pagos até o 5º dia útil (05/12/2026) a 3 empregados, conforme relatos colhidos em 08/12/2026, e FGTS de 11/2026 sem depósito no FGTS Digital"
+ },
+ "pagamento_direto": {
+  "fatura": {
+   "documento": "NF nº 1290 – competência 11/2026",
+   "valor": 48500
+  },
+  "itens": [
+   {
+    "empregado": "ANA PEREIRA LIMA",
+    "cpf": "111.111.111-01",
+    "competencia": "11/2026",
+    "verba": "Salário de novembro/2026",
+    "valor": 1752.4,
+    "banco": "Banco do Brasil",
+    "agencia": "1234-5",
+    "conta": "12.345-6"
+   },
+   {
+    "empregado": "BRUNO COSTA SILVA",
+    "cpf": "111.111.111-02",
+    "competencia": "11/2026",
+    "verba": "Salário de novembro/2026",
+    "valor": 1752.4,
+    "banco": "Caixa Econômica Federal",
+    "agencia": "0625",
+    "conta": "00012345-7"
+   },
+   {
+    "empregado": "DIEGO ALVES",
+    "cpf": "111.111.111-04",
+    "competencia": "11/2026",
+    "verba": "Salário de novembro/2026",
+    "valor": 1752.4,
+    "banco": "Banco do Brasil",
+    "agencia": "1234-5",
+    "conta": "67.890-1"
+   }
+  ],
+  "guias": [
+   {
+    "tipo": "FGTS Digital – depósito mensal",
+    "competencia": "11/2026",
+    "valor": 456
+   }
+  ]
+ },
+ "condicoes": {
+  "conta_vinculada": true,
+  "pendencias": [
+   "salario",
+   "encargos_mensais"
+  ],
+  "empresa_ja_pagou": false,
+  "documentos_completos": false
+ }
+}

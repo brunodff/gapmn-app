@@ -1,0 +1,135 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – contrato com dedicação exclusiva de mão de obra, verbas rescisórias pendentes e pedido de repactuação feito na vigência.",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_demo",
+ "contrato": "021/GAPMN-DACTAIV/2024",
+ "pag": "67298.000888/2024-22",
+ "om_signataria": {
+  "nome": "Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo",
+  "sigla": "CINDACTA IV",
+  "ug": "[UG]",
+  "artigo": "do",
+  "endereco": "[endereço do CINDACTA IV]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "cargo_dirigente": "Comandante do Quarto Centro Integrado de Defesa Aérea e Controle de Tráfego Aéreo",
+  "ordenador": {
+   "nome": "[NOME]",
+   "posto": "[Posto]",
+   "designacao": "[Bol. Int. nº]"
+  }
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO SERVIÇOS TERCEIRIZADOS LTDA",
+  "cnpj": "11.111.111/0001-11",
+  "endereco": "na Rua Exemplo, nº 200, Manaus – AM",
+  "representante": {
+   "nome": "MARIA SOUZA",
+   "cpf": "111.111.111-11",
+   "qualidade": "representante legal",
+   "tratamento": "Senhora"
+  }
+ },
+ "objeto": "prestação de serviços de limpeza e conservação, com dedicação exclusiva de mão de obra",
+ "licitacao": "Pregão Eletrônico nº 90020/2024",
+ "vigencia": {
+  "inicio": "01/11/2024",
+  "fim": "31/10/2026"
+ },
+ "valores": {
+  "inicial": 480000,
+  "global_atualizado": 512000,
+  "total_contratado": 992000,
+  "executado": 992000,
+  "pago": 950000
+ },
+ "historico": [
+  {
+   "documento": "Contrato inicial",
+   "data": "01/11/2024",
+   "descricao": "Vigência 01/11/2024 a 31/10/2025",
+   "valor": 480000
+  },
+  {
+   "documento": "1º Termo Aditivo",
+   "data": "25/10/2025",
+   "descricao": "Prorrogação por 12 meses",
+   "valor": 480000
+  },
+  {
+   "documento": "1º Apostilamento",
+   "data": "10/02/2026",
+   "descricao": "Repactuação CCT 2026",
+   "valor": 512000
+  }
+ ],
+ "empenhos": [
+  {
+   "numero": "2026NE000077",
+   "exercicio": 2026,
+   "empenhado": 512000,
+   "liquidado": 470000,
+   "pago": 470000,
+   "executado_nao_pago": 42000
+  }
+ ],
+ "garantia": {
+  "exige": true,
+  "modalidade": "fiança bancária",
+  "valor": 25600,
+  "emitente": "BANCO EXEMPLO S.A.",
+  "apolice": "CF-000",
+  "situacao": "auto"
+ },
+ "demo": {
+  "dedicacao_exclusiva": true,
+  "verbas_rescisorias_comprovadas": false,
+  "prazo_comprovacao_dias_uteis": 10,
+  "conta_vinculada": {
+   "existe": true,
+   "saldo": 38500,
+   "banco": "Banco do Brasil",
+   "agencia": "[agência]",
+   "conta": "[nº da conta vinculada]",
+   "gerente": null,
+   "conta_destino": null,
+   "banco_destino": null
+  }
+ },
+ "pendencias": {
+  "paai": null,
+  "multas": [],
+  "pedidos_reequilibrio": [
+   "repactuação pela CCT 2026/2026 pedida em 15/09/2026"
+  ]
+ },
+ "execucao": {
+  "objeto_integral": true,
+  "recebimento_definitivo": "[dd/mm/aaaa]",
+  "pendentes": [
+   {
+    "documento": "NF nº 5678 – out./2026",
+    "competencia": "10/2026",
+    "ne": "2026NE000077",
+    "situacao": "atestada",
+    "valor": 42000
+   }
+  ]
+ },
+ "encerramento": {
+  "motivo": "termino_vigencia",
+  "data": "31/10/2026",
+  "quitacao_mutua": false
+ },
+ "relatorio_final": {},
+ "lista": {},
+ "oficio": {},
+ "condicoes": {
+  "demo": true,
+  "verbas_comprovadas": false,
+  "conta_vinculada": true,
+  "garantia": true,
+  "executado_nao_pago": true
+ }
+}

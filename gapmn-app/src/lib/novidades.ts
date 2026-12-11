@@ -6,6 +6,8 @@
 export type Novidade = { data: string; texto: string };
 
 export const NOVIDADES: Novidade[] = [
+  { data: "2026-12-11", texto: "Contratos: abas Encerramento, Rescisão e Conta Vinculada, com a Lista e os documentos da SCON" },
+  { data: "2026-12-11", texto: "Conta Vinculada: vídeo e Guia do Fiscal na própria tela" },
   { data: "2026-12-10", texto: "Termos Aditivos: radar dos contratos que vencem em 150 dias e calendário da prorrogação" },
   { data: "2026-12-10", texto: "Termos Aditivos: limites de 25% pelo histórico, ajuda “?” na Lista e conferência antes de gerar" },
   { data: "2026-12-10", texto: "Termos Aditivos: página Aprender, com glossário e teste rápido" },

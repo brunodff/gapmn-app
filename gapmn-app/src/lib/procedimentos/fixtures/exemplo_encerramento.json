@@ -1,0 +1,142 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – valores, nomes e números inventados para teste do protótipo.",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_sem_demo",
+ "contrato": "015/GAPMN/2024",
+ "pag": "67298.000999/2024-11",
+ "om_signataria": {
+  "nome": "Grupamento de Apoio de Manaus",
+  "sigla": "GAP-MN",
+  "ug": "120630",
+  "artigo": "do",
+  "endereco": "na Avenida Rodrigo Otávio, nº 430, Crespo, Manaus – AM",
+  "endereco_postal": "Av. Rodrigo Otávio, 430 – Crespo",
+  "cep": "69073-177",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "telefone": "(92) 3614-0000",
+  "email": "gapmn@fab.mil.br",
+  "ordenador": {
+   "nome": "FULANA DE TAL",
+   "posto": "Coronel Intendente",
+   "designacao": "Bol. Int. nº 000, de 00/00/2026"
+  }
+ },
+ "contratada": {
+  "razao_social": "EMPRESA EXEMPLO DE MANUTENÇÃO LTDA",
+  "nome_fantasia": "EXEMPLO MANUTENÇÃO",
+  "cnpj": "00.000.000/0001-00",
+  "endereco": "na Rua Fictícia, nº 100, Centro, Manaus – AM",
+  "representante": {
+   "nome": "JOÃO DA SILVA",
+   "cpf": "000.000.000-00",
+   "qualidade": "sócio-administrador",
+   "tratamento": "Senhor"
+  }
+ },
+ "objeto": "prestação de serviço continuado de manutenção de aparelhos de ar-condicionado, sem dedicação exclusiva de mão de obra",
+ "licitacao": "Pregão Eletrônico nº 90010/2024",
+ "vigencia": {
+  "inicio": "01/12/2024",
+  "fim": "30/11/2026"
+ },
+ "valores": {
+  "inicial": 120000,
+  "global_atualizado": 126300,
+  "total_contratado": 246300,
+  "executado": 241800,
+  "pago": 231500
+ },
+ "historico": [
+  {
+   "documento": "Contrato inicial",
+   "data": "01/12/2024",
+   "descricao": "Vigência 01/12/2024 a 30/11/2025",
+   "valor": 120000
+  },
+  {
+   "documento": "1º Termo Aditivo",
+   "data": "20/11/2025",
+   "descricao": "Prorrogação por 12 meses",
+   "valor": 120000
+  },
+  {
+   "documento": "1º Apostilamento",
+   "data": "15/01/2026",
+   "descricao": "Reajuste IPCA 5,25%",
+   "valor": 126300
+  }
+ ],
+ "empenhos": [
+  {
+   "numero": "2025NE000101",
+   "exercicio": 2025,
+   "empenhado": 120000,
+   "liquidado": 118500,
+   "pago": 118500,
+   "executado_nao_pago": 0
+  },
+  {
+   "numero": "2026NE000045",
+   "exercicio": 2026,
+   "empenhado": 126300,
+   "liquidado": 113000,
+   "pago": 113000,
+   "executado_nao_pago": 10300
+  }
+ ],
+ "garantia": {
+  "exige": true,
+  "modalidade": "seguro-garantia",
+  "valor": 6000,
+  "emitente": "SEGURADORA EXEMPLO S.A.",
+  "apolice": "0000000-0",
+  "situacao": "auto"
+ },
+ "pendencias": {
+  "paai": null,
+  "multas": [],
+  "pedidos_reequilibrio": [],
+  "penalidades_aplicadas": null
+ },
+ "execucao": {
+  "objeto_integral": true,
+  "recebimento_definitivo": "05/12/2026",
+  "pendentes": [
+   {
+    "documento": "NF nº 1234 – medição de nov./2026",
+    "competencia": "11/2026",
+    "ne": "2026NE000045",
+    "situacao": "atestada, em liquidação",
+    "valor": 10300
+   }
+  ]
+ },
+ "encerramento": {
+  "motivo": "termino_vigencia",
+  "data": "30/11/2026",
+  "numero_termo": null,
+  "quitacao_mutua": false
+ },
+ "relatorio_final": {
+  "satisfacao": "Alto",
+  "necessidade_atendida": true,
+  "consecucao": "As demandas foram devidamente atendidas.",
+  "licoes": "Não há.",
+  "signatario": "SIGNATÁRIO FICTÍCIO"
+ },
+ "lista": {},
+ "nao_anexados": {},
+ "oficio": {
+  "numero": null,
+  "setor": "SCON",
+  "ordem": null,
+  "data": null
+ },
+ "condicoes": {
+  "demo": false,
+  "garantia": true,
+  "executado_nao_pago": true
+ }
+}

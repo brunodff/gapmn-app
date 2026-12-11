@@ -1,0 +1,94 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – extinção sem ônus por perda de vantajosidade no aniversário (art. 106, III, Lei 14.133; ON AGU 98/2025).",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_sem_demo",
+ "contrato": "044/GAPMN/2025",
+ "pag": "67298.000444/2025-55",
+ "om_signataria": {
+  "nome": "Grupamento de Apoio de Manaus",
+  "sigla": "GAP-MN",
+  "ug": "120630",
+  "artigo": "do",
+  "endereco": "[endereço do GAP-MN]",
+  "endereco_postal": "[endereço postal]",
+  "cep": "[CEP]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "ordenador": {
+   "nome": "[NOME]",
+   "posto": "[Posto]",
+   "designacao": "[Bol. Int. nº]"
+  }
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO LOCAÇÃO DE IMPRESSORAS LTDA",
+  "cnpj": "44.444.444/0001-44",
+  "endereco": "na Rua Imaginária, nº 500, Manaus – AM",
+  "representante": {
+   "nome": "PEDRO ALVES",
+   "cpf": "444.444.444-44",
+   "qualidade": "procurador",
+   "tratamento": "Senhor"
+  }
+ },
+ "objeto": "prestação de serviço de impressão corporativa (outsourcing de impressão)",
+ "licitacao": "Pregão Eletrônico nº 90044/2025",
+ "vigencia": {
+  "inicio": "15/04/2025",
+  "fim": "14/04/2030"
+ },
+ "valores": {
+  "inicial": 90000,
+  "global_atualizado": 90000,
+  "executado": 145000,
+  "pago": 137500
+ },
+ "empenhos": [
+  {
+   "numero": "2026NE000210",
+   "exercicio": 2026,
+   "empenhado": 90000,
+   "liquidado": 62500,
+   "pago": 55000,
+   "executado_nao_pago": 0
+  }
+ ],
+ "garantia": {
+  "exige": true,
+  "modalidade": "caução em dinheiro",
+  "valor": 4500,
+  "situacao": "liberar"
+ },
+ "rescisao": {
+  "modalidade": "sem_credito",
+  "data_referencia": "10/12/2026",
+  "com_onus": false,
+  "motivo_106": "perda de vantajosidade: a Ata de Registro de Preços nº 12/2026 da UASG 120630 oferece o mesmo serviço com preço 22% menor",
+  "elementos_objetivos": "pesquisa de preços de 05/12/2026 (IN SEGES/ME nº 65/2021) e ARP nº 12/2026 juntadas ao processo",
+  "data_ciencia": "[dd/mm/aaaa]",
+  "fatos": [
+   "pesquisa de preços de 05/12/2026 indica preço de mercado 22% inferior ao contratado",
+   "possibilidade de adesão à ARP nº 12/2026 sem interrupção do serviço"
+  ],
+  "multas_prejuizos": [],
+  "eventos": [
+   {
+    "evento": "Franquia mensal de impressão",
+    "previsto": "60 meses",
+    "executado": "20 meses",
+    "situacao": "em dia"
+   }
+  ],
+  "continuidade": "contratação pela ARP nº 12/2026, com início na data da extinção",
+  "motivacao": "O contrato deixou de ser vantajoso para a Administração, conforme pesquisa de preços que indica valores 22% inferiores aos contratados, razão pela qual será extinto na data de seu aniversário, sem ônus.",
+  "minuta": true
+ },
+ "lista": {},
+ "oficio": {},
+ "condicoes": {
+  "demo": false,
+  "garantia": true,
+  "executado_nao_pago": true
+ }
+}

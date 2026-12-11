@@ -1,0 +1,91 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – rescisão amigável por iniciativa da Administração (Lei 8.666), sem garantia.",
+ "lei": "8666",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_sem_demo",
+ "contrato": "008/GAPMN-HAMN/2022",
+ "pag": "67298.000555/2022-44",
+ "om_signataria": {
+  "nome": "Hospital de Aeronáutica de Manaus",
+  "sigla": "HAMN",
+  "ug": "[UG]",
+  "artigo": "do",
+  "endereco": "[endereço do HAMN]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "cargo_dirigente": "Diretor do Hospital de Aeronáutica de Manaus",
+  "ordenador": {
+   "nome": "[NOME]",
+   "posto": "[Posto]",
+   "designacao": "[Bol. Int. nº]"
+  }
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO LAVANDERIA HOSPITALAR LTDA",
+  "cnpj": "33.333.333/0001-33",
+  "endereco": "na Rua Hipotética, nº 400, Manaus – AM",
+  "representante": {
+   "nome": "ANA LIMA",
+   "cpf": "333.333.333-33",
+   "qualidade": "sócia-administradora",
+   "tratamento": "Senhora"
+  }
+ },
+ "objeto": "prestação de serviço continuado de lavanderia hospitalar",
+ "licitacao": "Pregão Eletrônico nº 15/2022",
+ "vigencia": {
+  "inicio": "01/06/2022",
+  "fim": "31/05/2027"
+ },
+ "valores": {
+  "inicial": 150000,
+  "global_atualizado": 171000,
+  "executado": 690000,
+  "pago": 675750
+ },
+ "empenhos": [
+  {
+   "numero": "2026NE000033",
+   "exercicio": 2026,
+   "empenhado": 171000,
+   "liquidado": 99750,
+   "pago": 85500,
+   "executado_nao_pago": 0
+  }
+ ],
+ "garantia": {
+  "exige": false
+ },
+ "rescisao": {
+  "modalidade": "amigavel",
+  "iniciativa": "administracao",
+  "hipoteses": [],
+  "interesse_administracao": "o serviço passará a ser atendido pelo novo contrato regional, já assinado sob a Lei nº 14.133, de 2021, com preço unitário 18% menor",
+  "data_prevista": "31/12/2026",
+  "fatos": [
+   "celebração do Contrato nº 040/GAPMN-HAMN/2026, com início em 01/01/2027, que absorve integralmente o objeto",
+   "manutenção do contrato atual geraria duplicidade de despesa a partir de 01/01/2027"
+  ],
+  "multas_prejuizos": [],
+  "eventos": [
+   {
+    "evento": "Lavanderia hospitalar (kg)",
+    "previsto": "60 meses",
+    "executado": "55 meses",
+    "situacao": "em dia"
+   }
+  ],
+  "continuidade": "o objeto passa a ser atendido pelo Contrato nº 040/GAPMN-HAMN/2026 a partir de 01/01/2027",
+  "motivacao": "A extinção consensual atende ao interesse da Administração, pois o objeto passará a ser atendido por novo contrato mais vantajoso, evitando a duplicidade de despesa, sem prejuízo à continuidade do serviço.",
+  "quitacao_mutua": true,
+  "prazo_resposta_dias_uteis": 5,
+  "minuta": true
+ },
+ "lista": {},
+ "oficio": {},
+ "condicoes": {
+  "demo": false,
+  "garantia": false,
+  "executado_nao_pago": true
+ }
+}

@@ -1,0 +1,7 @@
+Kit de Encerramento, Rescisão e Conta Vinculada da SCON (rev3, 10/12/2026)
+scon_comum.py: sha256 0ce17dc641af (original)
+docs_comuns.py: sha256 ea51f0422af4 (original)
+gerar_encerramento.py: sha256 df67df85d75a (original)
+gerar_rescisao.py: sha256 0e4cff2a9822 (original)
+gerar_conta_vinculada.py: sha256 95ad94a342ae (original)
+importado em 2026-12-11

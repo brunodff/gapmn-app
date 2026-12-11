@@ -1,0 +1,166 @@
+{
+ "_aviso": "EXEMPLO FICTÍCIO – rescisão unilateral por inadimplemento (Lei 14.133), com garantia e multa.",
+ "lei": "14133",
+ "tipo_contrato": "despesa",
+ "natureza": "servico_continuo_sem_demo",
+ "contrato": "030/GAPMN-BAMN/2025",
+ "pag": "67298.000777/2025-33",
+ "om_signataria": {
+  "nome": "Base Aérea de Manaus",
+  "sigla": "BAMN",
+  "ug": "[UG]",
+  "artigo": "da",
+  "endereco": "[endereço da BAMN]",
+  "endereco_postal": "[endereço postal]",
+  "cep": "[CEP]",
+  "cidade": "Manaus",
+  "uf": "AM",
+  "cargo_dirigente": "Comandante da Base Aérea de Manaus",
+  "ordenador": {
+   "nome": "[NOME]",
+   "posto": "[Posto]",
+   "designacao": "[Bol. Int. nº]"
+  }
+ },
+ "contratada": {
+  "razao_social": "EXEMPLO JARDINAGEM E PAISAGISMO LTDA",
+  "cnpj": "22.222.222/0001-22",
+  "endereco": "na Avenida Modelo, nº 300, Manaus – AM",
+  "representante": {
+   "nome": "CARLOS PEREIRA",
+   "cpf": "222.222.222-22",
+   "qualidade": "sócio-administrador",
+   "tratamento": "Senhor"
+  }
+ },
+ "objeto": "prestação de serviço continuado de roçada e manutenção de áreas verdes, sem dedicação exclusiva de mão de obra",
+ "licitacao": "Pregão Eletrônico nº 90030/2025",
+ "vigencia": {
+  "inicio": "01/03/2026",
+  "fim": "28/02/2027"
+ },
+ "valores": {
+  "inicial": 360000,
+  "global_atualizado": 360000,
+  "executado": 210000,
+  "pago": 180000
+ },
+ "empenhos": [
+  {
+   "numero": "2026NE000120",
+   "exercicio": 2026,
+   "empenhado": 300000,
+   "liquidado": 180000,
+   "pago": 180000,
+   "executado_nao_pago": 30000
+  }
+ ],
+ "garantia": {
+  "exige": true,
+  "modalidade": "seguro-garantia",
+  "valor": 18000,
+  "emitente": "SEGURADORA EXEMPLO S.A.",
+  "apolice": "1111111-1",
+  "validade": "31/05/2027",
+  "situacao": "auto",
+  "responsavel_emitente": "[NOME] – Setor de Sinistros",
+  "endereco_emitente": "[endereço da seguradora]"
+ },
+ "rescisao": {
+  "modalidade": "unilateral",
+  "hipoteses": [
+   "137_I",
+   "137_II"
+  ],
+  "fatos": [
+   "paralisação dos serviços nas áreas operacionais desde 03/11/2026, sem comunicação prévia",
+   "não atendimento às ordens de serviço nº 12 e nº 15/2026, emitidas pela fiscalização",
+   "equipe abaixo do mínimo previsto no Termo de Referência em setembro e outubro de 2026"
+  ],
+  "resumo_fatos": "paralisação dos serviços e descumprimento reiterado das ordens da fiscalização",
+  "clausulas_descumpridas": [
+   "cláusula 5.1 do contrato (execução dos serviços)",
+   "item 8.3 do Termo de Referência (equipe mínima)"
+  ],
+  "notificacoes_previas": [
+   {
+    "documento": "Notificação nº 3/2026 (e-mail com confirmação de leitura)",
+    "data": "10/10/2026",
+    "resumo": "equipe abaixo do mínimo"
+   },
+   {
+    "documento": "Notificação nº 5/2026 (AR)",
+    "data": "06/11/2026",
+    "resumo": "paralisação dos serviços"
+   }
+  ],
+  "notificacao": {
+   "data_recebimento": "16/11/2026"
+  },
+  "prazo_defesa_dias_uteis": 15,
+  "defesa": {
+   "apresentada": true,
+   "data": "03/12/2026",
+   "resumo": "dificuldades financeiras e atraso de fornecedores",
+   "analise": "as alegações não afastam o inadimplemento, por se tratarem de risco do próprio negócio"
+  },
+  "multas_prejuizos": [
+   {
+    "tipo": "multa",
+    "descricao": "Multa moratória – cláusula 12.2 (proposta no PAAI)",
+    "situacao": "em apuração",
+    "valor": 12000
+   },
+   {
+    "tipo": "prejuizo",
+    "descricao": "Custo da contratação emergencial do período descoberto",
+    "situacao": "estimado",
+    "valor": 9000
+   }
+  ],
+  "eventos": [
+   {
+    "evento": "Roçada mensal – áreas operacionais",
+    "previsto": "12 meses",
+    "executado": "8 meses",
+    "situacao": "paralisado desde 03/11/2026"
+   },
+   {
+    "evento": "Manutenção de jardins",
+    "previsto": "12 meses",
+    "executado": "7 meses",
+    "situacao": "parcial"
+   }
+  ],
+  "consequencias": {
+   "assuncao_objeto": false,
+   "ocupacao": false
+  },
+  "continuidade": "convocação dos licitantes remanescentes do Pregão Eletrônico nº 90030/2025, na ordem de classificação (art. 90, § 7º, da Lei nº 14.133, de 2021)",
+  "motivacao": "A CONTRATADA paralisou a execução dos serviços sem justa causa e descumpriu reiteradamente as ordens da fiscalização, mesmo após duas notificações, conforme o Parecer Técnico e os registros da fiscalização juntados ao processo.",
+  "parecer_numero": null,
+  "despacho_numero": null,
+  "decisorio_numero": null,
+  "manifestacao_cju": null,
+  "plurianual_emaer": false,
+  "minuta": true
+ },
+ "lista": {},
+ "oficio": {},
+ "condicoes": {
+  "demo": false,
+  "garantia": true,
+  "executado_nao_pago": true
+ },
+ "execucao": {
+  "pendentes": [
+   {
+    "documento": "Medição de out./2026",
+    "competencia": "10/2026",
+    "ne": "2026NE000120",
+    "situacao": "atestada",
+    "valor": 30000
+   }
+  ]
+ }
+}
